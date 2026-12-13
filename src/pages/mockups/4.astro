@@ -1,0 +1,414 @@
+---
+// Mockup 4 - "Klubbtavle": bento/tile board. Each kind of content (latest
+// news, training times, next event, quick actions) gets its own tile.
+import Layout from "../../layouts/Layout.astro";
+import MockupBar from "../../components/mockups/MockupBar.astro";
+import { Image } from "astro:assets";
+import fallbackImage from "../../assets/images/range_4.jpg";
+import targetImage from "../../assets/images/electronic_target_crop.jpg";
+import {
+  facebookUrl,
+  formatDate,
+  getLatestNews,
+  getUpcomingEvents,
+  newsHref,
+  trainingTimes,
+  withBase,
+} from "../../components/mockups/data";
+
+const [latest, ...rest] = await getLatestNews(4);
+const nextEvent = (await getUpcomingEvents(1))[0];
+---
+
+<Layout title="Mockup 4 · Klubbtavle" noindex>
+  <section class="m4-band" slot="hero">
+    <div class="container m4-band-inner">
+      <h1>Hamar Pistolklubb</h1>
+      <p>Pistolskyting på Ankerskogen – for nybegynnere og konkurranseskyttere.</p>
+    </div>
+  </section>
+
+  <div class="m4-board">
+    {latest && (
+      <a class="m4-tile m4-news" href={newsHref(latest.id)}>
+        <span class="m4-news-media" data-fit={latest.data.imageFit ?? "cover"}>
+          <Image src={latest.data.image ?? fallbackImage} alt="" width={720} loading="eager" />
+        </span>
+        <span class="m4-news-body">
+          <span class="m4-label m4-label-live">Siste nytt{latest.data.category && ` · ${latest.data.category}`}</span>
+          <span class="m4-news-title">{latest.data.title}</span>
+          {latest.data.summary && <span class="m4-news-summary">{latest.data.summary}</span>}
+          <span class="m4-muted">{formatDate(latest.data.date)}</span>
+        </span>
+      </a>
+    )}
+
+    <div class="m4-tile m4-times">
+      <span class="m4-label">Treningstider</span>
+      {trainingTimes.map((t) => (
+        <p><strong>{t.day}</strong><span>{t.hours}</span></p>
+      ))}
+      <a href={withBase("/skytebane")}>Skytebanen →</a>
+    </div>
+
+    <div class="m4-tile m4-event">
+      <span class="m4-label">Neste arrangement</span>
+      {nextEvent ? (
+        <>
+          <p class="m4-event-date">
+            <span>{nextEvent.data.date.toLocaleDateString("no-NO", { day: "numeric" })}</span>
+            {nextEvent.data.date.toLocaleDateString("no-NO", { month: "long" })}
+          </p>
+          <p><strong>{nextEvent.data.title}</strong></p>
+        </>
+      ) : (
+        <p>Ingen planlagte arrangementer akkurat nå.</p>
+      )}
+      <a href={withBase("/terminliste")}>Terminlisten →</a>
+    </div>
+
+    <div class="m4-tile m4-photo" aria-hidden="true">
+      <Image src={targetImage} alt="" width={480} />
+    </div>
+
+    <div class="m4-tile m4-stats">
+      <p><strong>1954</strong><span>Stiftet</span></p>
+      <p><strong>300+</strong><span>Medlemmer</span></p>
+    </div>
+
+    <div class="m4-tile m4-list">
+      <span class="m4-label">Flere nyheter</span>
+      <ul>
+        {rest.map((post) => (
+          <li>
+            <a href={newsHref(post.id)}>{post.data.title}</a>
+            <span class="m4-muted">{formatDate(post.data.date)}</span>
+          </li>
+        ))}
+      </ul>
+      <a href={withBase("/nyheter")}>Alle nyheter →</a>
+    </div>
+
+    <a class="m4-tile m4-member" href={withBase("/sikkerhetskurs")}>
+      <span class="m4-label">Bli medlem</span>
+      <span class="m4-big">Start med sikkerhetskurs</span>
+      <span>→</span>
+    </a>
+
+    <a class="m4-tile m4-fb" href={facebookUrl} target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-3a4 4 0 0 0-4 4v3H5v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      <span class="m4-big">Følg oss på Facebook</span>
+      <span class="sr-only"> (åpnes i ny fane)</span>
+    </a>
+  </div>
+
+  <MockupBar current="4" />
+</Layout>
+
+<style>
+  .m4-band {
+    background:
+      radial-gradient(circle at 85% 20%, rgba(212, 160, 23, 0.35), transparent 40%),
+      linear-gradient(120deg, var(--color-primary-dark), var(--color-primary) 60%, var(--color-accent-blue));
+    color: #fff;
+  }
+
+  .m4-band-inner {
+    padding-block: clamp(1.5rem, 4vw, 2.25rem);
+  }
+
+  .m4-band h1 {
+    margin: 0;
+    font-family: Orbitron, system-ui, sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    letter-spacing: 0.04em;
+  }
+
+  .m4-band p {
+    margin: 0.3rem 0 0;
+    opacity: 0.9;
+  }
+
+  .m4-board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(150px, auto);
+    grid-template-areas:
+      "news news times event"
+      "news news photo stats"
+      "list list member fb";
+    gap: 1rem;
+  }
+
+  .m4-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1.1rem;
+    border-radius: calc(var(--radius) * 1.4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    text-decoration: none;
+    overflow: hidden;
+  }
+
+  a.m4-tile {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  a.m4-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+  }
+
+  .m4-tile p {
+    margin: 0;
+  }
+
+  .m4-tile > a {
+    margin-top: auto;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .m4-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .m4-label-live {
+    color: #b91c1c;
+  }
+
+  .m4-label-live::before {
+    content: "● ";
+    animation: m4-blink 1.4s ease-in-out infinite;
+  }
+
+  @keyframes m4-blink {
+    50% { opacity: 0.3; }
+  }
+
+  .m4-muted {
+    color: var(--color-muted);
+    font-size: 0.82rem;
+  }
+
+  .m4-big {
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .m4-news {
+    grid-area: news;
+    padding: 0;
+    background: #fff;
+  }
+
+  .m4-news-media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+
+  .m4-news-media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .m4-news-media[data-fit="contain"] {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    background: #fff;
+  }
+
+  .m4-news-media[data-fit="contain"] :global(img) {
+    object-fit: contain;
+  }
+
+  .m4-news-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+  }
+
+  .m4-news-title {
+    font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .m4-news:hover .m4-news-title {
+    color: var(--color-primary);
+  }
+
+  .m4-news-summary {
+    color: #374151;
+  }
+
+  .m4-times {
+    grid-area: times;
+  }
+
+  .m4-times p {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+
+  .m4-times p span {
+    font-size: 0.88rem;
+    color: var(--color-muted);
+  }
+
+  .m4-event {
+    grid-area: event;
+    background: #fff8e6;
+    border-color: rgba(212, 160, 23, 0.45);
+  }
+
+  .m4-event-date span {
+    display: block;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #8a6a0c;
+  }
+
+  .m4-photo {
+    grid-area: photo;
+    padding: 0;
+  }
+
+  .m4-photo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .m4-stats {
+    grid-area: stats;
+    justify-content: center;
+    gap: 0.75rem;
+    background: var(--color-text);
+    color: #fff;
+    border: none;
+  }
+
+  .m4-stats p {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .m4-stats strong {
+    font-family: Orbitron, system-ui, sans-serif;
+    font-size: 1.6rem;
+    color: var(--color-accent-gold);
+  }
+
+  .m4-stats span {
+    font-size: 0.8rem;
+    opacity: 0.8;
+  }
+
+  .m4-list {
+    grid-area: list;
+  }
+
+  .m4-list ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .m4-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.45rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .m4-list li a {
+    color: var(--color-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m4-list li a:hover {
+    color: var(--color-primary);
+  }
+
+  .m4-list li .m4-muted {
+    flex-shrink: 0;
+  }
+
+  .m4-member {
+    grid-area: member;
+    background: var(--color-primary);
+    border: none;
+    color: #fff;
+  }
+
+  .m4-member .m4-label {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .m4-member > span:last-child {
+    margin-top: auto;
+    font-size: 1.4rem;
+  }
+
+  .m4-fb {
+    grid-area: fb;
+    justify-content: space-between;
+    background: var(--color-accent-blue);
+    border: none;
+    color: #fff;
+  }
+
+  .m4-fb svg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m4-label-live::before {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .m4-board {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        "news news"
+        "times event"
+        "list list"
+        "photo stats"
+        "member fb";
+    }
+  }
+
+  @media (max-width: 520px) {
+    .m4-board {
+      grid-template-columns: 1fr;
+      grid-template-areas: "news" "times" "event" "list" "member" "fb" "stats" "photo";
+    }
+
+    .m4-list li {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+</style>

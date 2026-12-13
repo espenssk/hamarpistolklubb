@@ -1,0 +1,683 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import UtkastVelger from "../../../components/UtkastVelger.astro";
+import { Image } from "astro:assets";
+import { sponsors } from "../../../data/sponsors";
+import { getFrontpageContent, withBasePath } from "../../../utils/utkastData";
+
+import rangeFeature from "../../../assets/images/range_4.jpg";
+import indoorFeature from "../../../assets/images/indoors_range_2.jpeg";
+
+const { news, totalNewsCount } = await getFrontpageContent();
+const leadStory = news[0];
+const boardStories = news.slice(1, 4);
+
+const steps = [
+  {
+    num: "01",
+    title: "Ta kontakt med oss",
+    body: "Send oss en melding via kontaktsiden. Du trenger verken eget våpen eller forkunnskaper for å prøve.",
+    linkLabel: "Gå til kontaktsiden →",
+    href: withBasePath("/kontakt"),
+  },
+  {
+    num: "02",
+    title: "Gjennomfør sikkerhetskurs",
+    body: "Kurset går over én lørdag med teori og skyting, etterfulgt av 4 praktiske treninger med utlånsvåpen.",
+    linkLabel: "Les om sikkerhetskurset →",
+    href: withBasePath("/sikkerhetskurs"),
+  },
+  {
+    num: "03",
+    title: "Tren og delta i miljøet",
+    body: "Bli med på tirsdags- og lørdagstreninger i Ankerskogen, sosiale stevner og konkurranser i NSF.",
+    linkLabel: "Se banetider og kart →",
+    href: withBasePath("/skytebane"),
+  },
+];
+---
+
+<Layout
+  title="Utkast 5: Nordisk Redaksjonell"
+  description="Forsidemockup 5 – varm skandinavisk magasinlayout med innrammet banefotografi og overlappende hovedsak over folden."
+  hideSponsorStrip
+  noindex
+>
+  <section class="m5-masthead" slot="hero">
+    <div class="m5-dateline container">
+      <span>Hamar Pistolklubb · Stiftet 1954 · Tilsluttet Norges Skytterforbund</span>
+      <span class="m5-dateline-live" data-live-training-badge>
+        Trening tirsdag kl. 18:00 & lørdag kl. 13:00
+      </span>
+    </div>
+
+    <div class="m5-hero-grid container">
+      <div class="m5-editorial-intro">
+        <p class="m5-kicker">Velkommen på standplass i Hamar</p>
+        <h1>Presisjon, trygghet og fellesskap siden 1954</h1>
+        <p class="m5-lead">
+          Hamar Pistolklubb er et inkluderende idrettslag for både nysgjerrige
+          nybegynnere og aktive konkurranseskyttere. I kjelleren på Ankerskogen
+          svømmehall disponerer vi moderne elektroniske skiver og et trygt
+          opplæringsmiljø med over 300 medlemmer.
+        </p>
+
+        <div class="m5-cta-row">
+          <a class="m5-btn-forest" href={withBasePath("/sikkerhetskurs")}>
+            Sikkerhetskurs for nye
+          </a>
+          <a class="m5-btn-stone" href={withBasePath("/om-klubben")}>
+            Historie & styret
+          </a>
+        </div>
+      </div>
+
+      <div class="m5-visual-stack">
+        <figure class="m5-photo-frame">
+          <Image
+            src={rangeFeature}
+            alt="Fra skytebanen til Hamar Pistolklubb"
+            width={760}
+            loading="eager"
+            fetchpriority="high"
+          />
+        </figure>
+
+        {leadStory && (
+          <article class="m5-overlap-story" aria-label="Nyeste oppslag fra klubben">
+            <div class="m5-story-stamp">
+              <span class="m5-stamp-badge">Siste oppslag · {leadStory.category}</span>
+              <time datetime={leadStory.isoDate}>{leadStory.formattedDate}</time>
+            </div>
+            <h2><a href={leadStory.href}>{leadStory.title}</a></h2>
+            <p>{leadStory.summary}</p>
+            <a class="m5-story-read" href={leadStory.href}>
+              Les hele oppslaget <span aria-hidden="true">→</span>
+            </a>
+          </article>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="m5-board" aria-labelledby="m5-board-heading">
+    <div class="m5-section-header">
+      <div>
+        <span class="m5-eyebrow">Oppslagstavla</span>
+        <h2 id="m5-board-heading">Flere oppdateringer fra klubben</h2>
+      </div>
+      <a href={withBasePath("/nyheter")} class="m5-archive-cta">
+        Se alle {totalNewsCount} oppslag →
+      </a>
+    </div>
+
+    <div class="m5-board-grid">
+      {boardStories.map((post) => (
+        <article class="m5-board-card">
+          <div class="m5-board-date">
+            <span class="m5-board-day">{post.dayNum}. {post.monthShort}</span>
+            <span class="m5-board-year">{post.year}</span>
+            <span class="m5-board-cat">{post.category}</span>
+          </div>
+          <h3><a href={post.href}>{post.title}</a></h3>
+          <p>{post.summary}</p>
+          <a class="m5-board-link" href={post.href}>Les saken →</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="m5-steps" aria-labelledby="m5-steps-heading">
+    <div class="m5-section-header">
+      <div>
+        <span class="m5-eyebrow">For nye medlemmer</span>
+        <h2 id="m5-steps-heading">Slik kommer du i gang med pistolskyting</h2>
+      </div>
+    </div>
+
+    <div class="m5-steps-grid">
+      {steps.map((s) => (
+        <div class="m5-step-card">
+          <span class="m5-step-num" aria-hidden="true">{s.num}</span>
+          <h3>{s.title}</h3>
+          <p>{s.body}</p>
+          <a href={s.href}>{s.linkLabel}</a>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="m5-range-split" aria-labelledby="m5-range-heading">
+    <div class="m5-range-copy">
+      <span class="m5-eyebrow">Innendørsbanen</span>
+      <h2 id="m5-range-heading">Ankerskogen svømmehall</h2>
+      <p>
+        10 standplasser med elektroniske skiver fra Megalink og pappskiver
+        (22LR til .38 Spesial), samt 10 elektroniske skiver for luftpistol.
+        Innesesongen varer fra september til ut april.
+      </p>
+      <div class="m5-hours-inline">
+        <div>
+          <strong>Tirsdag kl. 18:00 – 20:30</strong>
+          <span>Innslipp kl. 18:00 og 19:00</span>
+        </div>
+        <div>
+          <strong>Lørdag kl. 13:00 – 16:30</strong>
+          <span>Innslipp kl. 13:00 og 14:00</span>
+        </div>
+      </div>
+      <div class="m5-range-links">
+        <a href={withBasePath("/skytebane")}>Se kart og baneinfo →</a>
+        <a href={withBasePath("/terminliste")}>Se terminlisten →</a>
+        <a href={withBasePath("/vapensoknad")}>Info om våpensøknad →</a>
+      </div>
+    </div>
+    <div class="m5-range-photo">
+      <Image src={indoorFeature} alt="Innendørsbanen på Ankerskogen" width={540} />
+    </div>
+  </section>
+
+  <section class="m5-partners" aria-labelledby="m5-partners-heading">
+    <h2 id="m5-partners-heading">Våre samarbeidspartnere</h2>
+    <div class="m5-partner-row">
+      {sponsors.map((s) => (
+        <a href={s.href} target="_blank" rel="noopener" title={s.name}>
+          <Image src={s.image} alt={s.name} width={180} />
+          <span class="sr-only"> (åpnes i ny fane)</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <UtkastVelger active={5} />
+</Layout>
+
+<style>
+  /* Warm Scandinavian editorial masthead */
+  .m5-masthead {
+    background: #f5f4ee;
+    border-bottom: 1px solid #dfddd3;
+    padding-bottom: clamp(1.5rem, 3vw, 2.2rem);
+  }
+
+  .m5-dateline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-block: 0.55rem;
+    border-bottom: 1px solid #dfddd3;
+    font-size: 0.78rem;
+    color: #57534e;
+    letter-spacing: 0.02em;
+  }
+
+  .m5-dateline-live {
+    font-weight: 700;
+    color: #0d5c63;
+  }
+
+  .m5-hero-grid {
+    padding-top: clamp(1.2rem, 2.6vw, 1.85rem);
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: clamp(1.5rem, 3.5vw, 2.5rem);
+    align-items: center;
+  }
+
+  .m5-kicker {
+    margin: 0 0 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #9a6b12;
+  }
+
+  .m5-editorial-intro h1 {
+    margin: 0 0 0.7rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: clamp(1.65rem, 3.3vw, 2.35rem);
+    line-height: 1.14;
+    color: #1c2421;
+  }
+
+  .m5-lead {
+    margin: 0 0 1.2rem;
+    font-size: 0.97rem;
+    line-height: 1.58;
+    color: #4b534f;
+  }
+
+  .m5-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .m5-btn-forest {
+    display: inline-block;
+    padding: 0.64rem 1.2rem;
+    border-radius: 8px;
+    background: #0d5c63;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m5-btn-forest:hover {
+    background: #09444a;
+  }
+
+  .m5-btn-stone {
+    display: inline-block;
+    padding: 0.64rem 1.2rem;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid #d4d1c5;
+    color: #1c2421;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m5-btn-stone:hover {
+    border-color: #0d5c63;
+    color: #0d5c63;
+  }
+
+  /* Framed range photo + overlapping latest news story right above the fold */
+  .m5-visual-stack {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .m5-photo-frame {
+    margin: 0;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 3px solid transparent;
+    background:
+      linear-gradient(#fff, #fff) padding-box,
+      linear-gradient(135deg, var(--color-accent-blue), var(--color-accent-gold)) border-box;
+    box-shadow: 0 12px 28px rgba(28, 36, 33, 0.12);
+  }
+
+  .m5-photo-frame :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .m5-overlap-story {
+    position: relative;
+    margin: -2.4rem 0.9rem 0;
+    padding: 1rem 1.2rem;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #dfddd3;
+    border-left: 4px solid #b4821c;
+    box-shadow: 0 12px 30px rgba(28, 36, 33, 0.1);
+  }
+
+  .m5-story-stamp {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    color: #6b726e;
+    margin-bottom: 0.3rem;
+  }
+
+  .m5-stamp-badge {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #9a6b12;
+  }
+
+  .m5-overlap-story h2 {
+    margin: 0 0 0.3rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+
+  .m5-overlap-story h2 a {
+    color: #1c2421;
+    text-decoration: none;
+  }
+
+  .m5-overlap-story h2 a:hover {
+    color: #0d5c63;
+  }
+
+  .m5-overlap-story p {
+    margin: 0 0 0.45rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: #57534e;
+  }
+
+  .m5-story-read {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0d5c63;
+    text-decoration: none;
+  }
+
+  /* Editorial sections */
+  .m5-eyebrow {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #9a6b12;
+    margin-bottom: 0.2rem;
+  }
+
+  .m5-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .m5-section-header h2 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.3rem, 2.5vw, 1.6rem);
+  }
+
+  .m5-archive-cta {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0d5c63;
+    text-decoration: none;
+  }
+
+  .m5-board {
+    margin-top: -0.5rem;
+    margin-bottom: 2.75rem;
+  }
+
+  .m5-board-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .m5-board-card {
+    padding: 1.15rem 1.2rem;
+    border-radius: 10px;
+    background: #faf9f5;
+    border: 1px solid #e4e2d8;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .m5-board-date {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid #e4e2d8;
+    font-size: 0.76rem;
+  }
+
+  .m5-board-day {
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #1c2421;
+  }
+
+  .m5-board-year {
+    color: #78716c;
+  }
+
+  .m5-board-cat {
+    margin-left: auto;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: #eceae0;
+    color: #57534e;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .m5-board-card h3 {
+    margin: 0 0 0.45rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.06rem;
+    line-height: 1.3;
+  }
+
+  .m5-board-card h3 a {
+    color: #1c2421;
+    text-decoration: none;
+  }
+
+  .m5-board-card h3 a:hover {
+    color: #0d5c63;
+  }
+
+  .m5-board-card p {
+    margin: 0 0 0.85rem;
+    font-size: 0.86rem;
+    color: #57534e;
+    flex: 1;
+  }
+
+  .m5-board-link {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #0d5c63;
+    text-decoration: none;
+  }
+
+  /* 3 Steps */
+  .m5-steps {
+    margin-bottom: 2.75rem;
+  }
+
+  .m5-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+  }
+
+  .m5-step-card {
+    padding: 1.25rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .m5-step-num {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #b4821c;
+    line-height: 1;
+    margin-bottom: 0.55rem;
+  }
+
+  .m5-step-card h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .m5-step-card p {
+    margin: 0 0 0.85rem;
+    font-size: 0.87rem;
+    color: var(--color-muted);
+    flex: 1;
+  }
+
+  .m5-step-card a {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0d5c63;
+    text-decoration: none;
+  }
+
+  /* Range split */
+  .m5-range-split {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.4rem;
+    border-radius: 12px;
+    background: #f5f4ee;
+    border: 1px solid #dfddd3;
+    margin-bottom: 2.25rem;
+  }
+
+  .m5-range-copy h2 {
+    margin: 0 0 0.5rem;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .m5-range-copy p {
+    margin: 0 0 1rem;
+    font-size: 0.9rem;
+    color: #4b534f;
+  }
+
+  .m5-hours-inline {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .m5-hours-inline > div {
+    padding: 0.65rem 0.75rem;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid #dfddd3;
+    font-size: 0.84rem;
+  }
+
+  .m5-hours-inline strong {
+    display: block;
+  }
+
+  .m5-hours-inline span {
+    font-size: 0.76rem;
+    color: #6b726e;
+  }
+
+  .m5-range-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.2rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .m5-range-links a {
+    color: #0d5c63;
+    text-decoration: none;
+  }
+
+  .m5-range-photo {
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .m5-range-photo :global(img) {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+  }
+
+  .m5-partners {
+    text-align: center;
+    padding-top: 0.5rem;
+  }
+
+  .m5-partners h2 {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-muted);
+    margin: 0 0 1rem;
+  }
+
+  .m5-partner-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .m5-partner-row a {
+    display: inline-flex;
+    align-items: center;
+    height: 46px;
+  }
+
+  .m5-partner-row :global(img) {
+    max-height: 46px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  @media (max-width: 860px) {
+    .m5-dateline {
+      font-size: 0.72rem;
+    }
+
+    .m5-hero-grid {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      padding-top: 0.9rem;
+    }
+
+    .m5-lead {
+      margin-bottom: 0.85rem;
+      font-size: 0.92rem;
+    }
+
+    .m5-board-grid,
+    .m5-steps-grid,
+    .m5-range-split {
+      grid-template-columns: 1fr;
+    }
+
+    .m5-photo-frame {
+      aspect-ratio: 21 / 9;
+    }
+
+    .m5-btn-forest,
+    .m5-btn-stone {
+      padding: 0.52rem 0.9rem;
+      font-size: 0.88rem;
+    }
+
+    .m5-overlap-story {
+      margin: -1.6rem 0.5rem 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .m5-hours-inline {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

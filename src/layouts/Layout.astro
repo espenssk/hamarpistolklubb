@@ -13,6 +13,8 @@ interface Props {
   ogImage?: string;
   /** Hide the global footer sponsor strip, e.g. when a page shows its own sponsor section. */
   hideSponsorStrip?: boolean;
+  /** Ask search engines not to index the page (e.g. design mockups). */
+  noindex?: boolean;
 }
 
 const {
@@ -20,6 +22,7 @@ const {
   description = "Hamar Pistolklubb – bane, terminliste og informasjon.",
   ogImage = "/images/logo.png",
   hideSponsorStrip = false,
+  noindex = false,
 } = Astro.props;
 
 // BASE_URL always ends with "/" (e.g. "/" or "/hps-homepage/"). withBase()
@@ -55,6 +58,30 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0e7490" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {/*
+      Meta-delivered CSP: the only option on static GitHub Pages hosting
+      (no custom response headers available). Can't cover frame-ancestors
+      or report-uri (meta ignores those) - only a real HTTP header can, so
+      this is defense in depth, not a replacement for the header if the
+      site ever moves behind something that can set one (e.g. Cloudflare).
+      Origins are only what kontakt.astro (Web3Forms + hCaptcha) and the
+      Google Fonts/Maps embeds actually load - verified against the live
+      dev server's network log before landing this.
+    */}
+    <meta http-equiv="Content-Security-Policy" content={`
+      default-src 'self';
+      script-src 'self' https://web3forms.com https://*.hcaptcha.com 'sha256-bEyn/Jx47k9LFiWea/wVujuVWnZv8TAMijChzOGR2Po=';
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com;
+      img-src 'self' data: https://*.hcaptcha.com;
+      connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com;
+      frame-src https://*.hcaptcha.com https://www.google.com;
+      form-action 'self' https://api.web3forms.com;
+      base-uri 'self';
+      object-src 'none';
+    `.replace(/\s+/g, " ").trim()} />
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
     <link rel="apple-touch-icon" href={withBase("/images/logo.png")} />

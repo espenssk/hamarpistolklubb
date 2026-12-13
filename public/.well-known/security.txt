@@ -1,0 +1,4 @@
+Contact: https://hamarpistolklubb.no/kontakt
+Expires: 2027-09-09T00:00:00.000Z
+Preferred-Languages: no, en
+Canonical: https://hamarpistolklubb.no/.well-known/security.txt

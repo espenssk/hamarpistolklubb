@@ -1,0 +1,699 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import UtkastVelger from "../../../components/UtkastVelger.astro";
+import { Image } from "astro:assets";
+import { sponsors } from "../../../data/sponsors";
+import { getFrontpageContent, withBasePath } from "../../../utils/utkastData";
+
+import heroBackdrop from "../../../assets/images/range_1.jpg";
+import youthImg from "../../../assets/images/learning_youth.jpg";
+import indoorImg from "../../../assets/images/indoors_range_2.jpeg";
+import targetImg from "../../../assets/images/electronic_target_1.jpg";
+
+const { news, totalNewsCount } = await getFrontpageContent();
+const heroPrimary = news[0];
+const heroSecondary = news.slice(1, 3);
+const archiveRow = news.slice(3, 6);
+
+const pathways = [
+  {
+    title: "Ny skytter? Start med sikkerhetskurs",
+    desc: "Én lørdag med teori og praktisk skyting + 4 treninger. Klubben stiller med utlånsvåpen og hørselsvern.",
+    cta: "Les om sikkerhetskurs",
+    href: withBasePath("/sikkerhetskurs"),
+    image: youthImg,
+  },
+  {
+    title: "Ankerskogen innendørsbane",
+    desc: "10 standplasser med Megalink elektroniske skiver og 10 skiver for luftpistol. Trening tirsdag og lørdag.",
+    cta: "Se åpningstider og kart",
+    href: withBasePath("/skytebane"),
+    image: indoorImg,
+  },
+  {
+    title: "Terminliste og våpensøknad",
+    desc: "Oversikt over klubbaktiviteter, NSF-stevner og krav til aktivitet ved søknad om eget våpen.",
+    cta: "Se terminliste",
+    href: withBasePath("/terminliste"),
+    image: targetImg,
+  },
+];
+---
+
+<Layout
+  title="Utkast 2: Delt Hero & Nyhetskort"
+  description="Forsidemockup 2 – 50/50 delt toppseksjon med velkomst til venstre og de 3 siste nyhetene rett i heroen til høyre."
+  hideSponsorStrip
+  noindex
+>
+  <section class="m2-hero" slot="hero">
+    <Image
+      src={heroBackdrop}
+      alt=""
+      class="m2-backdrop"
+      width={1600}
+      height={900}
+      loading="eager"
+      fetchpriority="high"
+    />
+
+    <div class="m2-hero-inner container">
+      <div class="m2-welcome">
+        <span class="m2-kicker">Stiftet 1954 · Tilsluttet Norges Skytterforbund</span>
+        <h1>Prøv pistolskyting i et trygt og inkluderende miljø</h1>
+        <p class="m2-intro">
+          Hamar Pistolklubb samler over 300 medlemmer fra nysgjerrige
+          nybegynnere til erfarne konkurranseskyttere på Ankerskogen i Hamar.
+        </p>
+
+        <div class="m2-cta-group">
+          <a class="m2-cta-gold" href={withBasePath("/sikkerhetskurs")}>
+            Bli med på sikkerhetskurs
+          </a>
+          <a class="m2-cta-outline" href={withBasePath("/kontakt")}>
+            Kontakt klubben
+          </a>
+        </div>
+
+        <ul class="m2-facts" aria-label="Nøkkelfakta om klubben">
+          <li><strong>Tir & Lør</strong> Faste treninger</li>
+          <li><strong>10 + 10</strong> Elektroniske skiver</li>
+          <li><strong>22LR–.38</strong> + Luftpistol</li>
+        </ul>
+      </div>
+
+      <div class="m2-news-spotlight" aria-labelledby="m2-spotlight-heading">
+        <div class="m2-spotlight-header">
+          <span class="m2-spotlight-label" id="m2-spotlight-heading">
+            <span class="m2-dot" aria-hidden="true"></span>
+            Siste nytt fra klubben
+          </span>
+          <a href={withBasePath("/nyheter")} class="m2-spotlight-all">
+            Alle ({totalNewsCount}) →
+          </a>
+        </div>
+
+        {heroPrimary && (
+          <article class="m2-top-story">
+            <div class="m2-story-meta">
+              <span class="m2-cat">{heroPrimary.category}</span>
+              <time datetime={heroPrimary.isoDate}>{heroPrimary.formattedDate}</time>
+            </div>
+            <h2>
+              <a href={heroPrimary.href}>{heroPrimary.title}</a>
+            </h2>
+            <p>{heroPrimary.summary}</p>
+            <a class="m2-story-link" href={heroPrimary.href}>
+              Les oppslaget <span aria-hidden="true">→</span>
+            </a>
+          </article>
+        )}
+
+        <ul class="m2-sub-stories">
+          {heroSecondary.map((post) => (
+            <li>
+              <a href={post.href}>
+                <div class="m2-sub-meta">
+                  <span class="m2-sub-cat">{post.category}</span>
+                  <time datetime={post.isoDate}>{post.shortDate}</time>
+                </div>
+                <span class="m2-sub-title">{post.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="m2-training-strip" role="region" aria-label="Treningstider på Ankerskogen">
+    <div class="m2-strip-left">
+      <span class="m2-strip-tag" data-live-training-badge>Tirsdag kl. 18:00 & Lørdag kl. 13:00</span>
+      <span class="m2-strip-detail" data-live-training-detail>
+        Ankerskogen svømmehall (kjeller) · Innesesong september til april
+      </span>
+    </div>
+    <a href={withBasePath("/skytebane")} class="m2-strip-cta">Se banetider →</a>
+  </div>
+
+  <section class="m2-pathways" aria-labelledby="m2-pathways-heading">
+    <h2 id="m2-pathways-heading" class="sr-only">Snarveier til klubbtilbudet</h2>
+    <div class="m2-pathway-grid">
+      {pathways.map((item) => (
+        <article class="m2-path-card">
+          <a href={item.href} class="m2-path-img">
+            <Image src={item.image} alt="" width={520} />
+          </a>
+          <div class="m2-path-body">
+            <h3><a href={item.href}>{item.title}</a></h3>
+            <p>{item.desc}</p>
+            <a class="m2-path-link" href={item.href}>{item.cta} →</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="m2-more-news" aria-labelledby="m2-more-heading">
+    <div class="m2-more-header">
+      <h2 id="m2-more-heading">Tidligere oppslag og vaktlister</h2>
+      <a href={withBasePath("/nyheter")}>Gå til nyhetsarkivet →</a>
+    </div>
+    <div class="m2-archive-grid">
+      {archiveRow.map((post) => (
+        <article class="m2-archive-card">
+          <div class="m2-archive-meta">
+            <span class="m2-sub-cat">{post.category}</span>
+            <time datetime={post.isoDate}>{post.shortDate}</time>
+          </div>
+          <h3><a href={post.href}>{post.title}</a></h3>
+          <p>{post.summary}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="m2-sponsors" aria-labelledby="m2-sponsors-heading">
+    <div class="m2-sponsors-left">
+      <h2 id="m2-sponsors-heading">Samarbeidspartnere & støtte</h2>
+      <p>Støtt Hamar Pistolklubb via Grasrotandelen eller bruk medlemsfordelen hos Flügger farve.</p>
+    </div>
+    <div class="m2-sponsors-logos">
+      {sponsors.map((s) => (
+        <a href={s.href} target="_blank" rel="noopener" title={s.name}>
+          <Image src={s.image} alt={s.name} width={180} />
+          <span class="sr-only"> (åpnes i ny fane)</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <UtkastVelger active={2} />
+</Layout>
+
+<style>
+  /* Split 50/50 hero: keeps both the club welcome AND 3 live news articles
+     side-by-side in the initial viewport without scrolling. */
+  .m2-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: clamp(1.4rem, 3vw, 2.2rem);
+  }
+
+  .m2-hero :global(.m2-backdrop) {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .m2-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 82% 50%, rgba(20, 80, 163, 0.35), transparent 55%),
+      linear-gradient(105deg, rgba(11, 22, 34, 0.93) 0%, rgba(14, 34, 46, 0.86) 60%, rgba(15, 25, 35, 0.9) 100%);
+  }
+
+  .m2-hero-inner {
+    display: grid;
+    grid-template-columns: 1.08fr 0.96fr;
+    gap: clamp(1.25rem, 3vw, 2rem);
+    align-items: center;
+  }
+
+  .m2-welcome {
+    color: #fff;
+  }
+
+  .m2-kicker {
+    display: inline-block;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.75rem;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .m2-welcome h1 {
+    margin: 0 0 0.6rem;
+    font-size: clamp(1.5rem, 3.1vw, 2.15rem);
+    line-height: 1.15;
+  }
+
+  .m2-intro {
+    margin: 0 0 1.1rem;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.86);
+    max-width: 48ch;
+  }
+
+  .m2-cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .m2-cta-gold {
+    display: inline-block;
+    padding: 0.62rem 1.15rem;
+    border-radius: var(--radius);
+    background: #eab308;
+    color: #171717;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s ease;
+  }
+
+  .m2-cta-gold:hover {
+    background: #facc15;
+  }
+
+  .m2-cta-outline {
+    display: inline-block;
+    padding: 0.62rem 1.15rem;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m2-cta-outline:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .m2-facts {
+    list-style: none;
+    margin: 0;
+    padding: 0.75rem 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.4rem;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.76);
+  }
+
+  .m2-facts strong {
+    color: #fff;
+    display: block;
+    font-size: 0.92rem;
+  }
+
+  /* Right column: floating white news spotlight card inside the hero */
+  .m2-news-spotlight {
+    background: var(--color-bg);
+    color: var(--color-text);
+    border-radius: 12px;
+    padding: 1.1rem 1.2rem;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+    border-top: 4px solid var(--color-primary);
+  }
+
+  .m2-spotlight-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 0.75rem;
+  }
+
+  .m2-spotlight-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-primary-dark);
+  }
+
+  .m2-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #10b981;
+  }
+
+  .m2-spotlight-all {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m2-top-story {
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .m2-story-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.76rem;
+    color: var(--color-muted);
+    margin-bottom: 0.3rem;
+  }
+
+  .m2-cat {
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(14, 116, 144, 0.12);
+    color: var(--color-primary-dark);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+  }
+
+  .m2-top-story h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+
+  .m2-top-story h2 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .m2-top-story h2 a:hover {
+    color: var(--color-primary);
+  }
+
+  .m2-top-story p {
+    margin: 0 0 0.45rem;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+  }
+
+  .m2-story-link {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .m2-sub-stories {
+    list-style: none;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .m2-sub-stories a {
+    display: block;
+    padding: 0.45rem 0.55rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+    text-decoration: none;
+    color: var(--color-text);
+    transition: background 0.15s ease;
+  }
+
+  .m2-sub-stories a:hover {
+    background: #eaf3f5;
+  }
+
+  .m2-sub-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    color: var(--color-muted);
+    margin-bottom: 0.1rem;
+  }
+
+  .m2-sub-cat {
+    font-weight: 700;
+    color: var(--color-primary-dark);
+    text-transform: uppercase;
+    font-size: 0.68rem;
+  }
+
+  .m2-sub-title {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  /* Live training ribbon */
+  .m2-training-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    margin-top: -1rem;
+    margin-bottom: 1.75rem;
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .m2-strip-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    font-size: 0.88rem;
+  }
+
+  .m2-strip-tag {
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    background: var(--color-primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.78rem;
+  }
+
+  .m2-strip-detail {
+    color: var(--color-muted);
+  }
+
+  .m2-strip-cta {
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* 3 Action pathways */
+  .m2-pathway-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .m2-path-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .m2-path-img {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+  }
+
+  .m2-path-img :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+  }
+
+  .m2-path-card:hover .m2-path-img :global(img) {
+    transform: scale(1.03);
+  }
+
+  .m2-path-body {
+    padding: 1rem 1.1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .m2-path-body h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.02rem;
+    line-height: 1.3;
+  }
+
+  .m2-path-body h3 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .m2-path-body h3 a:hover {
+    color: var(--color-primary);
+  }
+
+  .m2-path-body p {
+    margin: 0 0 0.85rem;
+    font-size: 0.86rem;
+    color: var(--color-muted);
+    flex: 1;
+  }
+
+  .m2-path-link {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  /* More news row */
+  .m2-more-news {
+    margin-bottom: 2.25rem;
+  }
+
+  .m2-more-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .m2-more-header h2 {
+    margin: 0;
+  }
+
+  .m2-more-header a {
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m2-archive-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .m2-archive-card {
+    padding: 1rem 1.1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .m2-archive-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .m2-archive-card h3 {
+    margin: 0 0 0.35rem;
+    font-size: 0.98rem;
+    line-height: 1.3;
+  }
+
+  .m2-archive-card h3 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .m2-archive-card h3 a:hover {
+    color: var(--color-primary);
+  }
+
+  .m2-archive-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--color-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Sponsors footer card */
+  .m2-sponsors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.15rem 1.35rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .m2-sponsors-left {
+    max-width: 42ch;
+  }
+
+  .m2-sponsors-left h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.05rem;
+  }
+
+  .m2-sponsors-left p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+  }
+
+  .m2-sponsors-logos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .m2-sponsors-logos a {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+  }
+
+  .m2-sponsors-logos :global(img) {
+    max-height: 44px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  @media (max-width: 860px) {
+    .m2-hero-inner {
+      grid-template-columns: 1fr;
+    }
+
+    .m2-pathway-grid,
+    .m2-archive-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .m2-training-strip {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>

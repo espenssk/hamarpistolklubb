@@ -1,0 +1,77 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { mockups, withBase } from "../../components/mockups/data";
+---
+
+<Layout title="Forside-mockups" noindex>
+  <h1>Forside-mockups</h1>
+  <p class="lead">
+    Fem forslag til ny forside, alle bygget på dagens nettside. Felles for alle: minst én
+    av de siste nyhetene er synlig på forsiden, slik at siden føles levende og oppdatert.
+    Innholdet hentes fra de ekte nyhetssakene, så forsidene oppdaterer seg når nye saker
+    publiseres.
+  </p>
+
+  <ol class="mockup-list">
+    {mockups.map((m) => (
+      <li>
+        <a href={withBase(`/mockups/${m.slug}/`)}>
+          <span class="mockup-num">{m.slug}</span>
+          <span>
+            <strong>{m.name}</strong>
+            <span class="mockup-blurb">{m.blurb}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+
+  <p><a href={withBase("/")}>← Tilbake til dagens forside</a></p>
+</Layout>
+
+<style>
+  .mockup-list {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .mockup-list a {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .mockup-list a:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+  }
+
+  .mockup-num {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.2rem;
+  }
+
+  .mockup-blurb {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.92rem;
+  }
+</style>

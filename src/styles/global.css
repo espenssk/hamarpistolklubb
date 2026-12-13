@@ -656,13 +656,9 @@ th {
   justify-content: center;
   height: clamp(44px, 10vw, 56px);
   width: clamp(120px, 26vw, 160px);
-  border-radius: 6px;
-  background: #fff;
-  border: 1px solid var(--color-border);
   color: var(--color-muted);
   font-size: 0.85rem;
   text-decoration: none;
-  padding: 0.4rem;
 }
 
 .sponsor-logos a img {
