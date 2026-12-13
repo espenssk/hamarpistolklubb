@@ -178,9 +178,6 @@ const base = import.meta.env.BASE_URL;
   // Progressive enhancement: submit via fetch so we can show an inline
   // confirmation instead of a full-page redirect. Falls back to the normal
   // POST + redirect if JavaScript is unavailable.
-  const form = document.getElementById("contact-form") as HTMLFormElement | null;
-  const status = document.getElementById("form-status");
-  const subjectField = document.getElementById("subject") as HTMLInputElement | null;
 
   // Fixed lookup so the email subject reflects the topic without ever
   // using the raw <select> value/text directly (defense in depth).
@@ -192,62 +189,77 @@ const base = import.meta.env.BASE_URL;
     Annet: "Ny henvendelse - Annet",
   };
 
-  // Native validation already blocks submitting without consent; this only
-  // replaces the browser's default English wording.
-  const samtykke = document.getElementById("samtykke") as HTMLInputElement | null;
-  const setConsentMessage = () =>
-    samtykke?.setCustomValidity(
-      samtykke.checked ? "" : "Du må samtykke før du kan sende meldingen."
-    );
-  setConsentMessage();
-  samtykke?.addEventListener("change", setConsentMessage);
+  // Re-bound on astro:page-load so the enhancement also applies after
+  // client-side navigation; the ready flag prevents binding the submit
+  // handler twice, which would send the message twice.
+  function initContactForm() {
+    const form = document.getElementById("contact-form") as HTMLFormElement | null;
+    if (!form || form.dataset.formReady === "true") return;
+    form.dataset.formReady = "true";
 
-  form?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!status) return;
+    const status = document.getElementById("form-status");
+    const subjectField = document.getElementById("subject") as HTMLInputElement | null;
 
-    const topic = (form.querySelector<HTMLSelectElement>("#emne"))?.value;
-    if (subjectField && topic && subjectByTopic[topic]) {
-      subjectField.value = subjectByTopic[topic];
-    }
+    // Native validation already blocks submitting without consent; this only
+    // replaces the browser's default English wording.
+    const samtykke = document.getElementById("samtykke") as HTMLInputElement | null;
+    const setConsentMessage = () =>
+      samtykke?.setCustomValidity(
+        samtykke.checked ? "" : "Du må samtykke før du kan sende meldingen."
+      );
+    setConsentMessage();
+    samtykke?.addEventListener("change", setConsentMessage);
 
-    // hCaptcha renders a hidden textarea named "h-captcha-response" once
-    // solved. If it's empty, the widget hasn't been completed yet - block
-    // the submit instead of letting Web3Forms reject it after the fact.
-    const hCaptchaField = form.querySelector<HTMLTextAreaElement>("textarea[name='h-captcha-response']");
-    if (form.querySelector(".h-captcha") && !hCaptchaField?.value) {
-      status.textContent = "Bekreft at du ikke er en robot (hCaptcha) før du sender.";
-      status.dataset.state = "error";
-      return;
-    }
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!status) return;
 
-    status.textContent = "Sender...";
-    status.dataset.state = "";
-
-    const submitButton = form.querySelector("button[type='submit']") as HTMLButtonElement | null;
-    submitButton?.setAttribute("disabled", "true");
-
-    try {
-      const response = await fetch(form.action, {
-        method: "POST",
-        body: new FormData(form),
-        headers: { Accept: "application/json" },
-      });
-      const result = await response.json();
-
-      if (result.success) {
-        status.textContent = "Takk! Meldingen din er sendt – vi svarer så snart vi kan.";
-        status.dataset.state = "success";
-        form.reset();
-      } else {
-        throw new Error(result.message || "Ukjent feil");
+      const topic = (form.querySelector<HTMLSelectElement>("#emne"))?.value;
+      if (subjectField && topic && subjectByTopic[topic]) {
+        subjectField.value = subjectByTopic[topic];
       }
-    } catch (error) {
-      status.textContent = "Noe gikk galt. Prøv igjen, eller send oss en e-post direkte.";
-      status.dataset.state = "error";
-    } finally {
-      submitButton?.removeAttribute("disabled");
-    }
-  });
+
+      // hCaptcha renders a hidden textarea named "h-captcha-response" once
+      // solved. If it's empty, the widget hasn't been completed yet - block
+      // the submit instead of letting Web3Forms reject it after the fact.
+      const hCaptchaField = form.querySelector<HTMLTextAreaElement>("textarea[name='h-captcha-response']");
+      if (form.querySelector(".h-captcha") && !hCaptchaField?.value) {
+        status.textContent = "Bekreft at du ikke er en robot (hCaptcha) før du sender.";
+        status.dataset.state = "error";
+        return;
+      }
+
+      status.textContent = "Sender...";
+      status.dataset.state = "";
+
+      const submitButton = form.querySelector("button[type='submit']") as HTMLButtonElement | null;
+      submitButton?.setAttribute("disabled", "true");
+
+      try {
+        const response = await fetch(form.action, {
+          method: "POST",
+          body: new FormData(form),
+          headers: { Accept: "application/json" },
+        });
+        const result = await response.json();
+
+        if (result.success) {
+          status.textContent = "Takk! Meldingen din er sendt – vi svarer så snart vi kan.";
+          status.dataset.state = "success";
+          form.reset();
+        } else {
+          throw new Error(result.message || "Ukjent feil");
+        }
+      } catch (error) {
+        status.textContent = "Noe gikk galt. Prøv igjen, eller send oss en e-post direkte.";
+        status.dataset.state = "error";
+      } finally {
+        submitButton?.removeAttribute("disabled");
+      }
+    });
+  }
+
+  initContactForm();
+  document.addEventListener("astro:page-load", initContactForm);
 </script>
 

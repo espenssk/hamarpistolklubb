@@ -19,6 +19,15 @@ const base = process.env.BASE_PATH ?? '/';
 export default defineConfig({
   site,
   base,
+  vite: {
+    build: {
+      // Astro inlines bundled <script>s smaller than this limit, but the meta
+      // CSP in Layout.astro only allows same-origin script files, so inlined
+      // scripts would be blocked. Keep JS external; other assets use Vite's
+      // default limit.
+      assetsInlineLimit: (filePath) => (filePath.endsWith(".js") ? false : undefined),
+    },
+  },
   integrations: [
     sitemap({
       // Keep these out of the sitemap too, not just robots.txt - otherwise
