@@ -19,5 +19,15 @@ const base = process.env.BASE_PATH ?? '/';
 export default defineConfig({
   site,
   base,
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // Keep these out of the sitemap too, not just robots.txt - otherwise
+      // Search Console flags them as "indexed though blocked by robots.txt".
+      filter: (page) =>
+        !page.includes("/documents/") &&
+        !page.includes("/mockups/") &&
+        !page.replace(/\/$/, "").endsWith("/kontakt/takk") &&
+        !page.replace(/\/$/, "").endsWith("/search.json"),
+    }),
+  ],
 });

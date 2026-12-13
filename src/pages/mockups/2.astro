@@ -1,0 +1,348 @@
+---
+// Mockup 2 - "Avisforside": newspaper-style front page. A big lead story
+// with summary, a column of further headlines, and info boxes underneath.
+import Layout from "../../layouts/Layout.astro";
+import MockupBar from "../../components/mockups/MockupBar.astro";
+import { Image } from "astro:assets";
+import fallbackImage from "../../assets/images/range_2.jpg";
+import photo1 from "../../assets/images/electronic_target_crop.jpg";
+import photo2 from "../../assets/images/indroors_range_1.jpeg";
+import photo3 from "../../assets/images/learning_youth.jpg";
+import photo4 from "../../assets/images/range_1.jpg";
+import {
+  formatDate,
+  getLatestNews,
+  getUpcomingEvents,
+  newsHref,
+  trainingTimes,
+  withBase,
+} from "../../components/mockups/data";
+
+const [lead, ...others] = await getLatestNews(7);
+const upcomingEvents = await getUpcomingEvents(3);
+const photos = [photo1, photo2, photo3, photo4];
+---
+
+<Layout title="Mockup 2 · Avisforside" noindex>
+  <header class="m2-masthead">
+    <div>
+      <p class="m2-kicker">Pistolskyting på Ankerskogen siden 1954</p>
+      <h1>Nytt fra Hamar Pistolklubb</h1>
+    </div>
+    <div class="m2-masthead-ctas">
+      <a class="button" href={withBase("/sikkerhetskurs")}>Bli medlem</a>
+      <a href={withBase("/kontakt")}>Kontakt oss</a>
+    </div>
+  </header>
+
+  <div class="m2-front">
+    {lead && (
+      <article class="m2-lead">
+        <a class="m2-lead-media" href={newsHref(lead.id)} data-fit={lead.data.imageFit ?? "cover"}>
+          <Image src={lead.data.image ?? fallbackImage} alt="" width={960} loading="eager" />
+          <span class="m2-badge">Siste nytt</span>
+        </a>
+        <p class="m2-meta">
+          {lead.data.category && <span class="m2-cat">{lead.data.category}</span>}
+          <time datetime={lead.data.date.toISOString()}>{formatDate(lead.data.date)}</time>
+        </p>
+        <h2><a href={newsHref(lead.id)}>{lead.data.title}</a></h2>
+        {lead.data.summary && <p class="m2-ingress">{lead.data.summary}</p>}
+        <a class="m2-read" href={newsHref(lead.id)}>Les hele saken →</a>
+      </article>
+    )}
+
+    <aside class="m2-column" aria-labelledby="m2-more">
+      <h2 id="m2-more">Flere saker</h2>
+      <ol>
+        {others.map((post) => (
+          <li>
+            {post.data.category && <span class="m2-cat">{post.data.category}</span>}
+            <a href={newsHref(post.id)}>{post.data.title}</a>
+            <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+          </li>
+        ))}
+      </ol>
+      <a class="m2-read" href={withBase("/nyheter")}>Nyhetsarkivet →</a>
+    </aside>
+  </div>
+
+  <section class="m2-band">
+    <div class="m2-box">
+      <h2>Treningstider</h2>
+      {trainingTimes.map((t) => (
+        <p><strong>{t.day}</strong> {t.hours}<br /><small>{t.note}</small></p>
+      ))}
+      <a href={withBase("/skytebane")}>Skytebanen →</a>
+    </div>
+    <div class="m2-box">
+      <h2>Kommende</h2>
+      {upcomingEvents.length > 0 ? (
+        upcomingEvents.map((e) => (
+          <p><strong>{e.data.title}</strong><br /><small>{formatDate(e.data.date)}</small></p>
+        ))
+      ) : (
+        <p>Ingen planlagte arrangementer akkurat nå.</p>
+      )}
+      <a href={withBase("/terminliste")}>Terminlisten →</a>
+    </div>
+    <div class="m2-box m2-box-accent">
+      <h2>Ny i skyting?</h2>
+      <p>Alle nye medlemmer starter med sikkerhetskurs. Ingen forkunnskaper trengs.</p>
+      <a href={withBase("/sikkerhetskurs")}>Om sikkerhetskurset →</a>
+    </div>
+  </section>
+
+  <div class="m2-photos" aria-hidden="true">
+    {photos.map((p) => <Image src={p} alt="" width={480} />)}
+  </div>
+
+  <MockupBar current="2" />
+</Layout>
+
+<style>
+  .m2-masthead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 3px double var(--color-text);
+  }
+
+  .m2-kicker {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent-gold);
+  }
+
+  .m2-masthead h1 {
+    margin: 0.2rem 0 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+    line-height: 1.1;
+  }
+
+  .m2-masthead-ctas {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-weight: 600;
+  }
+
+  .m2-front {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+    gap: clamp(1.5rem, 4vw, 2.5rem);
+  }
+
+  .m2-lead-media {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .m2-lead-media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .m2-lead-media[data-fit="contain"] {
+    padding: clamp(1.5rem, 6%, 3rem);
+    background: #fff;
+  }
+
+  .m2-lead-media[data-fit="contain"] :global(img) {
+    object-fit: contain;
+  }
+
+  .m2-lead-media:hover :global(img) {
+    transform: scale(1.03);
+  }
+
+  .m2-badge {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 4px;
+    background: #b91c1c;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .m2-meta {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin: 1rem 0 0.25rem;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+  }
+
+  .m2-cat {
+    color: var(--color-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .m2-lead h2 {
+    margin: 0 0 0.5rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+    line-height: 1.15;
+  }
+
+  .m2-lead h2 a,
+  .m2-column li a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .m2-lead h2 a:hover,
+  .m2-column li a:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+  }
+
+  .m2-ingress {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+    color: #374151;
+  }
+
+  .m2-read {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m2-column {
+    border-left: 1px solid var(--color-border);
+    padding-left: clamp(1rem, 3vw, 1.75rem);
+  }
+
+  .m2-column h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .m2-column ol {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+
+  .m2-column li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .m2-column li a {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .m2-column time {
+    color: var(--color-muted);
+    font-size: 0.8rem;
+  }
+
+  .m2-band {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-top: 2.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--color-text);
+  }
+
+  .m2-box {
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+  }
+
+  .m2-box h2 {
+    margin: 0 0 0.6rem;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .m2-box p {
+    margin: 0 0 0.6rem;
+  }
+
+  .m2-box small {
+    color: var(--color-muted);
+  }
+
+  .m2-box a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m2-box-accent {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+  }
+
+  .m2-box-accent a {
+    color: #fff;
+  }
+
+  .m2-photos {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin-top: 2.5rem;
+  }
+
+  .m2-photos :global(img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    filter: grayscale(0.3);
+  }
+
+  @media (max-width: 860px) {
+    .m2-front {
+      grid-template-columns: 1fr;
+    }
+
+    .m2-column {
+      border-left: none;
+      padding-left: 0;
+    }
+
+    .m2-photos {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

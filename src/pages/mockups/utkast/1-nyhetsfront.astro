@@ -1,0 +1,818 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import NewsCard from "../../../components/NewsCard.astro";
+import SponsorTicker from "../../../components/SponsorTicker.astro";
+import UtkastVelger from "../../../components/UtkastVelger.astro";
+import { Image } from "astro:assets";
+import { buildICS } from "../../../utils/ics";
+import { getFrontpageContent, withBasePath } from "../../../utils/utkastData";
+
+import heroImageA from "../../../assets/images/range_0.jpg";
+import heroImageB from "../../../assets/images/range_3.jpg";
+
+const { news, totalNewsCount, upcomingEvents } = await getFrontpageContent();
+const [latest, ...restNews] = news;
+const secondaryNews = restNews.slice(0, 4);
+
+const proofPoints = [
+  { value: "1954", label: "Stiftet i Hamar" },
+  { value: "NSF", label: "Tilsluttet Skytterforbundet" },
+  { value: "300+", label: "Aktive medlemmer" },
+];
+---
+
+<Layout
+  title="Utkast 1: Levende Nyhetspuls"
+  description="Forsidemockup 1 – kompakt foto-hero med integrert nyhetsbånd og fremhevet hovedsak over folden."
+  hideSponsorStrip
+  noindex
+>
+  <section class="m1-hero" slot="hero">
+    <Image
+      src={heroImageA}
+      alt=""
+      class="m1-hero-img m1-hero-img-a"
+      width={1600}
+      height={900}
+      loading="eager"
+      fetchpriority="high"
+    />
+    <Image
+      src={heroImageB}
+      alt=""
+      class="m1-hero-img m1-hero-img-b"
+      width={1600}
+      height={900}
+      loading="eager"
+    />
+
+    <div class="m1-hero-body container">
+      <div class="m1-hero-copy">
+        <p class="m1-eyebrow">Hamar Pistolklubb · Ankerskogen</p>
+        <h1>Trygg skyteglede for nybegynnere og konkurranseskyttere</h1>
+        <p class="m1-lead">
+          Vi trener på innendørsbanen i Ankerskogen med elektroniske skiver fra
+          Megalink, utlånsvåpen på kurs og et inkluderende klubbmiljø siden 1954.
+        </p>
+      </div>
+      <div class="m1-hero-actions">
+        <a class="button m1-btn-primary" href={withBasePath("/sikkerhetskurs")}>
+          Sikkerhetskurs
+        </a>
+        <a class="m1-btn-ghost" href={withBasePath("/kontakt")}>
+          Kontakt oss
+        </a>
+      </div>
+    </div>
+
+    {latest && (
+      <div class="m1-pulse-bar" aria-label="Siste nytt og nøkkeltall">
+        <div class="m1-pulse-inner container">
+          <a class="m1-pulse-news" href={latest.href}>
+            <span class="m1-pulse-badge">
+              <span class="m1-pulse-dot" aria-hidden="true"></span>
+              Siste nytt
+            </span>
+            <time datetime={latest.isoDate} class="m1-pulse-date">{latest.shortDate}</time>
+            <span class="m1-pulse-title">{latest.title}</span>
+            <span class="m1-pulse-cta" aria-hidden="true">Les →</span>
+          </a>
+
+          <div class="m1-pulse-stats" aria-label="Om klubben">
+            {proofPoints.map((p) => (
+              <span class="m1-mini-stat">
+                <strong>{p.value}</strong> {p.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
+  </section>
+
+  <div class="m1-grid">
+    <section class="m1-news-col" aria-labelledby="m1-news-heading">
+      <div class="m1-section-head">
+        <div>
+          <h2 id="m1-news-heading">Aktuelt fra klubben</h2>
+          <p class="m1-section-sub">Oppdateringer, årsmøtepapirer, vaktlister og beskjeder</p>
+        </div>
+        <a class="m1-all-link" href={withBasePath("/nyheter")}>
+          Alle nyheter ({totalNewsCount}) →
+        </a>
+      </div>
+
+      {latest && (
+        <article class="m1-featured-card">
+          <a href={latest.href} class="m1-featured-media" data-fit={latest.imageFit}>
+            {latest.image ? (
+              <Image src={latest.image} alt="" width={720} />
+            ) : (
+              <div class="m1-featured-fallback">
+                <span>{latest.category}</span>
+              </div>
+            )}
+            <span class="m1-featured-pill">{latest.category}</span>
+          </a>
+          <div class="m1-featured-content">
+            <div class="m1-meta-row">
+              <span class="m1-fresh-tag">Nyeste oppslag</span>
+              <time datetime={latest.isoDate}>{latest.formattedDate}</time>
+            </div>
+            <h3><a href={latest.href}>{latest.title}</a></h3>
+            <p class="m1-featured-summary">{latest.summary}</p>
+            <a class="m1-read-more" href={latest.href}>
+              Les hele artikkelen <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
+      )}
+
+      <div class="m1-secondary-grid">
+        {secondaryNews.map((post) => (
+          <NewsCard
+            href={post.href}
+            title={post.title}
+            date={post.date}
+            category={post.category}
+            image={post.image}
+            imageFit={post.imageFit}
+          />
+        ))}
+      </div>
+    </section>
+
+    <aside class="m1-sidebar" aria-label="Treningstider og arrangementer">
+      <section class="m1-panel m1-panel-live" aria-labelledby="m1-range-heading">
+        <div class="m1-live-pill">
+          <span class="m1-live-indicator" aria-hidden="true"></span>
+          <span data-live-training-badge>Tirsdag 18:00 & Lørdag 13:00</span>
+        </div>
+        <h2 id="m1-range-heading">Ankerskogen skytebane</h2>
+        <p class="m1-live-detail" data-live-training-detail>
+          Innesesong september–april i kjelleren på Ankerskogen svømmehall.
+        </p>
+        <dl class="m1-hours">
+          <div>
+            <dt>Tirsdag</dt>
+            <dd>18:00 – 20:30 <span>Innslipp 18:00 & 19:00</span></dd>
+          </div>
+          <div>
+            <dt>Lørdag</dt>
+            <dd>13:00 – 16:30 <span>Innslipp 13:00 & 14:00</span></dd>
+          </div>
+        </dl>
+        <a class="m1-panel-link" href={withBasePath("/skytebane")}>
+          Kart, skiver og baneregler →
+        </a>
+      </section>
+
+      <section class="m1-panel" aria-labelledby="m1-events-heading">
+        <h2 id="m1-events-heading">Terminliste</h2>
+        {upcomingEvents.length > 0 ? (
+          <ul class="m1-events">
+            {upcomingEvents.map((event) => (
+              <li>
+                <div class="m1-ev-date">
+                  <strong>{event.data.date.toLocaleDateString("no-NO", { day: "numeric" })}</strong>
+                  <span>{event.data.date.toLocaleDateString("no-NO", { month: "short" })}</span>
+                </div>
+                <div>
+                  <p class="m1-ev-title">{event.data.title}</p>
+                  {event.data.location && <p class="m1-ev-loc">{event.data.location}</p>}
+                  <a href={buildICS(event)} download={`${event.id}.ics`}>+ Kalender</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="m1-muted">
+            Faste treninger går hver tirsdag og lørdag gjennom innesesongen. Se terminlisten for stevner via Norges Skytterforbund.
+          </p>
+        )}
+        <a class="button m1-full-btn" href={withBasePath("/terminliste")}>
+          Se terminlisten
+        </a>
+      </section>
+
+      <section class="m1-panel m1-panel-fb" aria-labelledby="m1-fb-heading">
+        <h2 id="m1-fb-heading">Korte beskjeder på Facebook</h2>
+        <p class="m1-muted">
+          Vaktbytter, bilder fra stevner og raske oppdateringer deles i Facebook-gruppa vår.
+        </p>
+        <a
+          class="m1-fb-btn"
+          href="https://www.facebook.com/groups/423546947796062"
+          target="_blank"
+          rel="noopener"
+        >
+          Besøk Facebook-gruppa ↗
+          <span class="sr-only"> (åpnes i ny fane)</span>
+        </a>
+      </section>
+    </aside>
+  </div>
+
+  <div class="m1-ticker-wrap">
+    <SponsorTicker />
+  </div>
+
+  <UtkastVelger active={1} />
+</Layout>
+
+<style>
+  /* Compact crossfading hero: keeps total hero height ~210px on desktop so the
+     featured news article sits completely above the fold on laptop screens. */
+  .m1-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+  }
+
+  .m1-hero :global(.m1-hero-img) {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+  }
+
+  .m1-hero :global(.m1-hero-img-a) {
+    animation: m1-fade 14s ease-in-out infinite;
+  }
+
+  .m1-hero :global(.m1-hero-img-b) {
+    animation: m1-fade 14s ease-in-out infinite;
+    animation-delay: -7s;
+  }
+
+  @keyframes m1-fade {
+    0%, 42% { opacity: 1; }
+    52%, 92% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m1-hero :global(.m1-hero-img) { animation: none; }
+    .m1-hero :global(.m1-hero-img-b) { opacity: 0; }
+  }
+
+  .m1-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      110deg,
+      rgba(12, 24, 31, 0.88) 0%,
+      rgba(18, 32, 38, 0.76) 55%,
+      rgba(25, 20, 10, 0.72) 100%
+    );
+  }
+
+  .m1-hero-body {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: clamp(1.1rem, 2.4vw, 1.65rem);
+  }
+
+  .m1-hero-copy {
+    max-width: 600px;
+  }
+
+  .m1-eyebrow {
+    margin: 0 0 0.3rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #7dd3fc;
+  }
+
+  .m1-hero h1 {
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+    line-height: 1.18;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .m1-lead {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .m1-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    flex-shrink: 0;
+  }
+
+  .m1-btn-primary {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+
+  .m1-btn-ghost {
+    display: inline-block;
+    padding: 0.6rem 1.1rem;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m1-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  /* Live breaking-news bar anchored to the bottom of the hero */
+  .m1-pulse-bar {
+    position: relative;
+    background: rgba(9, 17, 24, 0.82);
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .m1-pulse-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--color-accent-blue), var(--color-primary), var(--color-accent-gold));
+  }
+
+  .m1-pulse-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.55rem;
+  }
+
+  .m1-pulse-news {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.88rem;
+  }
+
+  .m1-pulse-news:hover .m1-pulse-title {
+    text-decoration: underline;
+  }
+
+  .m1-pulse-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(14, 116, 144, 0.45);
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .m1-pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #34d399;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    animation: m1-pulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes m1-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.85); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m1-pulse-dot { animation: none; }
+  }
+
+  .m1-pulse-date {
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .m1-pulse-title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m1-pulse-cta {
+    color: #7dd3fc;
+    font-weight: 700;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+
+  .m1-pulse-stats {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .m1-mini-stat strong {
+    color: #fff;
+  }
+
+  /* Main layout */
+  .m1-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.15fr) minmax(260px, 1fr);
+    gap: clamp(1.4rem, 3.5vw, 2.25rem);
+    align-items: start;
+    margin-top: -0.9rem;
+  }
+
+  .m1-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .m1-section-head h2 {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+
+  .m1-section-sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.86rem;
+    color: var(--color-muted);
+  }
+
+  .m1-all-link {
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .m1-all-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Horizontal featured story card right at the top of main */
+  .m1-featured-card {
+    display: grid;
+    grid-template-columns: minmax(200px, 0.95fr) 1.25fr;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    box-shadow: 0 6px 22px rgba(15, 23, 21, 0.06);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+  }
+
+  .m1-featured-media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 185px;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+    overflow: hidden;
+  }
+
+  .m1-featured-media :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .m1-featured-media[data-fit="contain"] {
+    background: #fff;
+    padding: 1.25rem;
+  }
+
+  .m1-featured-media[data-fit="contain"] :global(img) {
+    object-fit: contain;
+  }
+
+  .m1-featured-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .m1-featured-pill {
+    position: absolute;
+    left: 0.65rem;
+    bottom: 0.65rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    color: var(--color-primary-dark);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .m1-featured-content {
+    padding: 1.15rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .m1-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .m1-fresh-tag {
+    padding: 0.12rem 0.48rem;
+    border-radius: 4px;
+    background: rgba(14, 116, 144, 0.1);
+    color: var(--color-primary-dark);
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .m1-featured-content h3 {
+    margin: 0 0 0.45rem;
+    font-size: clamp(1.15rem, 2vw, 1.35rem);
+    line-height: 1.28;
+  }
+
+  .m1-featured-content h3 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .m1-featured-content h3 a:hover {
+    color: var(--color-primary);
+  }
+
+  .m1-featured-summary {
+    margin: 0 0 0.8rem;
+    font-size: 0.92rem;
+    color: var(--color-muted);
+    line-height: 1.5;
+  }
+
+  .m1-read-more {
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+    align-self: flex-start;
+  }
+
+  .m1-read-more:hover {
+    text-decoration: underline;
+  }
+
+  .m1-secondary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  /* Sidebar panels */
+  .m1-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .m1-panel {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    padding: 1.1rem 1.2rem;
+  }
+
+  .m1-panel h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.08rem;
+    line-height: 1.2;
+  }
+
+  .m1-panel-live {
+    background: linear-gradient(180deg, #f0f9ff 0%, var(--color-surface) 100%);
+    border-color: #bae6fd;
+  }
+
+  .m1-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #bae6fd;
+    color: var(--color-primary-dark);
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+  }
+
+  .m1-live-indicator {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--color-primary);
+  }
+
+  .m1-live-detail {
+    margin: 0 0 0.75rem;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+  }
+
+  .m1-hours {
+    margin: 0 0 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .m1-hours > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 7px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    font-size: 0.85rem;
+  }
+
+  .m1-hours dt {
+    font-weight: 700;
+  }
+
+  .m1-hours dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .m1-hours dd span {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  .m1-panel-link {
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m1-panel-link:hover {
+    text-decoration: underline;
+  }
+
+  .m1-muted {
+    margin: 0 0 0.9rem;
+    font-size: 0.88rem;
+    color: var(--color-muted);
+  }
+
+  .m1-events {
+    list-style: none;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .m1-events li {
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.55rem;
+    border-radius: 8px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    font-size: 0.86rem;
+  }
+
+  .m1-ev-date {
+    width: 2.6rem;
+    flex-shrink: 0;
+    line-height: 1.1;
+  }
+
+  .m1-ev-date strong {
+    display: block;
+    font-size: 1.15rem;
+    color: var(--color-primary);
+  }
+
+  .m1-ev-date span {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .m1-ev-title {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .m1-ev-loc {
+    margin: 0.1rem 0 0.2rem;
+    font-size: 0.78rem;
+    color: var(--color-muted);
+  }
+
+  .m1-full-btn {
+    width: 100%;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+
+  .m1-fb-btn {
+    display: inline-block;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .m1-fb-btn:hover {
+    border-color: var(--color-primary);
+  }
+
+  .m1-ticker-wrap {
+    margin-top: 2.25rem;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  @media (max-width: 900px) {
+    .m1-pulse-stats {
+      display: none;
+    }
+
+    .m1-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .m1-hero-body {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .m1-featured-card {
+      grid-template-columns: 1fr;
+    }
+
+    .m1-featured-media {
+      border-right: 0;
+      border-bottom: 1px solid var(--color-border);
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+    }
+
+    .m1-secondary-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

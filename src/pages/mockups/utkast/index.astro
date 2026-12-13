@@ -1,0 +1,430 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import UtkastVelger from "../../../components/UtkastVelger.astro";
+import { UTKAST_LIST, getFrontpageContent, withBasePath } from "../../../utils/utkastData";
+
+const { news } = await getFrontpageContent();
+const latest = news[0];
+---
+
+<Layout
+  title="5 Forsidemockups"
+  description="Sammenligning av 5 ulike forsidemockups for Hamar Pistolklubb med synlige nyheter over folden."
+  noindex
+>
+  <header class="hub-head">
+    <span class="hub-kicker">Designutforskning · Hamar Pistolklubb</span>
+    <h1>5 ulike forsidemockups med levende nyhetsfokus</h1>
+    <p class="lead">
+      Alle fem utkastene bygger videre på den eksisterende nettsiden (samme
+      innholdssamlinger, ekte bilder, navigasjon og farger), men løser
+      hovedutfordringen på hver sin måte: <strong>minst én ekte nyhetsartikkel
+      er alltid synlig over folden</strong> slik at forsiden umiddelbart oppleves
+      oppdatert og levende.
+    </p>
+    {latest && (
+      <p class="hub-live-note">
+        Aktiv hovedsak i samlingen akkurat nå: <strong>«{latest.title}»</strong> ({latest.formattedDate})
+      </p>
+    )}
+  </header>
+
+  <div class="hub-grid">
+    {UTKAST_LIST.map((item) => (
+      <article class="hub-card" style={`--card-accent: ${item.accent};`}>
+        <div class="hub-wireframe" aria-hidden="true" data-variant={item.num}>
+          {item.num === 1 && (
+            <div class="wf wf-1">
+              <div class="wf-bar"></div>
+              <div class="wf-ticker"><span class="wf-news-pill">NYHET</span></div>
+              <div class="wf-split">
+                <div class="wf-feat"><span class="wf-news-pill">HOVEDSAK</span></div>
+                <div class="wf-side"></div>
+              </div>
+            </div>
+          )}
+          {item.num === 2 && (
+            <div class="wf wf-2">
+              <div class="wf-hero-split">
+                <div class="wf-left"></div>
+                <div class="wf-right"><span class="wf-news-pill">3 NYHETER</span></div>
+              </div>
+              <div class="wf-row3"><div></div><div></div><div></div></div>
+            </div>
+          )}
+          {item.num === 3 && (
+            <div class="wf wf-3">
+              <div class="wf-bento">
+                <div class="wf-b1"></div>
+                <div class="wf-b2"><span class="wf-news-pill">AKTUELT NÅ</span></div>
+                <div class="wf-b3"></div>
+                <div class="wf-b4"></div>
+              </div>
+            </div>
+          )}
+          {item.num === 4 && (
+            <div class="wf wf-4">
+              <div class="wf-status"></div>
+              <div class="wf-portal">
+                <div class="wf-sw"><span class="wf-news-pill">4-SAKS VELGER</span></div>
+                <div class="wf-wel"></div>
+              </div>
+            </div>
+          )}
+          {item.num === 5 && (
+            <div class="wf wf-5">
+              <div class="wf-mag">
+                <div class="wf-mag-txt"></div>
+                <div class="wf-mag-img">
+                  <div class="wf-mag-card"><span class="wf-news-pill">SISTE SAK</span></div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div class="hub-card-body">
+          <div class="hub-card-head">
+            <span class="hub-num">Utkast {item.num}</span>
+            <h2>
+              <a href={withBasePath(`/mockups/utkast/${item.slug}/`)}>
+                {item.title}
+              </a>
+            </h2>
+          </div>
+
+          <p class="hub-tagline">{item.tagline}</p>
+
+          <div class="hub-why">
+            <strong>Slik virker forsiden dynamisk:</strong>
+            <p>{item.whyDynamic}</p>
+          </div>
+
+          <a class="button hub-open-btn" href={withBasePath(`/mockups/utkast/${item.slug}/`)}>
+            Åpne utkast {item.num} →
+          </a>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <div class="hub-compare">
+    <p>
+      Tips: Bruk den flytende velgeren nederst på skjermen inne på hvert utkast
+      for å hoppe raskt mellom utkast 1–5 og den nåværende forsiden.
+    </p>
+    <a class="hub-orig-link" href={withBasePath("/")}>
+      Se nåværende forside →
+    </a>
+  </div>
+
+  <UtkastVelger active="hub" />
+</Layout>
+
+<style>
+  .hub-head {
+    margin-bottom: 2rem;
+  }
+
+  .hub-kicker {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-primary);
+    margin-bottom: 0.35rem;
+  }
+
+  .hub-head h1 {
+    margin-bottom: 0.6rem;
+  }
+
+  .hub-live-note {
+    display: inline-block;
+    margin: 0.75rem 0 0;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: 0.88rem;
+  }
+
+  .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .hub-card {
+    border: 1px solid var(--color-border);
+    border-top: 4px solid var(--card-accent, var(--color-primary));
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  }
+
+  /* Miniature layout schematic showing above-the-fold news placement */
+  .hub-wireframe {
+    padding: 0.85rem;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .wf {
+    height: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .wf-news-pill {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--card-accent);
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .wf-1 .wf-bar {
+    height: 28px;
+    border-radius: 5px;
+    background: #334155;
+  }
+  .wf-1 .wf-ticker {
+    height: 18px;
+    border-radius: 4px;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    padding-inline: 6px;
+  }
+  .wf-1 .wf-split {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 5px;
+  }
+  .wf-1 .wf-feat {
+    border-radius: 5px;
+    background: #e0f2fe;
+    border: 1px solid #7dd3fc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-1 .wf-side {
+    border-radius: 5px;
+    background: #e2e8f0;
+  }
+
+  .wf-2 .wf-hero-split {
+    flex: 1.3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 6px;
+    background: #1e293b;
+  }
+  .wf-2 .wf-left {
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .wf-2 .wf-right {
+    border-radius: 4px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-2 .wf-row3 {
+    flex: 0.7;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .wf-2 .wf-row3 > div {
+    border-radius: 4px;
+    background: #e2e8f0;
+  }
+
+  .wf-3 .wf-bento {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    grid-template-rows: 1.3fr 0.9fr;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 6px;
+    background: #0c141a;
+  }
+  .wf-3 .wf-b1 {
+    border-radius: 4px;
+    background: #1e293b;
+  }
+  .wf-3 .wf-b2 {
+    grid-row: span 2;
+    border-radius: 4px;
+    background: #162834;
+    border-top: 2px solid #eab308;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-3 .wf-b3,
+  .wf-3 .wf-b4 {
+    display: none;
+  }
+  .wf-3 .wf-b3 {
+    display: block;
+    border-radius: 4px;
+    background: #1e293b;
+  }
+
+  .wf-4 .wf-status {
+    height: 14px;
+    border-radius: 4px;
+    background: #0b5563;
+  }
+  .wf-4 .wf-portal {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 6px;
+  }
+  .wf-4 .wf-sw {
+    border-radius: 5px;
+    background: #ccfbf1;
+    border: 1px solid #5eead4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-4 .wf-wel {
+    border-radius: 5px;
+    background: #e2e8f0;
+  }
+
+  .wf-5 .wf-mag {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 6px;
+    background: #f5f4ee;
+    border: 1px solid #dfddd3;
+  }
+  .wf-5 .wf-mag-txt {
+    border-radius: 4px;
+    background: #e7e5dc;
+  }
+  .wf-5 .wf-mag-img {
+    position: relative;
+    border-radius: 4px;
+    background: #a8a29e;
+    display: flex;
+    align-items: flex-end;
+    padding: 5px;
+  }
+  .wf-5 .wf-mag-card {
+    width: 100%;
+    padding: 5px;
+    border-radius: 4px;
+    background: #fff;
+    text-align: center;
+  }
+
+  .hub-card-body {
+    padding: 1.15rem 1.25rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .hub-num {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--card-accent);
+  }
+
+  .hub-card-head h2 {
+    margin: 0.15rem 0 0.5rem;
+    font-size: 1.2rem;
+  }
+
+  .hub-card-head h2 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .hub-card-head h2 a:hover {
+    color: var(--color-primary);
+  }
+
+  .hub-tagline {
+    margin: 0 0 0.85rem;
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+
+  .hub-why {
+    padding: 0.75rem 0.85rem;
+    border-radius: 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: 0.83rem;
+    margin-bottom: 1.1rem;
+    flex: 1;
+  }
+
+  .hub-why strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--color-text);
+  }
+
+  .hub-why p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .hub-open-btn {
+    text-align: center;
+    background: var(--card-accent);
+  }
+
+  .hub-compare {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: 0.9rem;
+  }
+
+  .hub-compare p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .hub-orig-link {
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+</style>
