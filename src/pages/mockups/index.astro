@@ -1,17 +1,19 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { mockups, withBase } from "../../components/mockups/data";
+import { UTKAST_LIST } from "../../utils/utkastData";
 ---
 
 <Layout title="Forside-mockups" noindex>
   <h1>Forside-mockups</h1>
   <p class="lead">
-    Fem forslag til ny forside, alle bygget på dagens nettside. Felles for alle: minst én
-    av de siste nyhetene er synlig på forsiden, slik at siden føles levende og oppdatert.
-    Innholdet hentes fra de ekte nyhetssakene, så forsidene oppdaterer seg når nye saker
-    publiseres.
+    Ti forslag til ny forside, fordelt på to serier og alle bygget på dagens nettside.
+    Felles for alle: minst én av de siste nyhetene er synlig på forsiden, slik at siden
+    føles levende og oppdatert. Innholdet hentes fra de ekte nyhetssakene, så forsidene
+    oppdaterer seg når nye saker publiseres.
   </p>
 
+  <h2>Serie 1</h2>
   <ol class="mockup-list">
     {mockups.map((m) => (
       <li>
@@ -20,6 +22,24 @@ import { mockups, withBase } from "../../components/mockups/data";
           <span>
             <strong>{m.name}</strong>
             <span class="mockup-blurb">{m.blurb}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+
+  <h2>Serie 2: Utkast</h2>
+  <p>
+    <a href={withBase("/mockups/utkast/")}>Se oversikten med skisser og sammenligning av alle fem utkastene →</a>
+  </p>
+  <ol class="mockup-list">
+    {UTKAST_LIST.map((u) => (
+      <li>
+        <a href={withBase(`/mockups/utkast/${u.slug}/`)}>
+          <span class="mockup-num">{u.num}</span>
+          <span>
+            <strong>{u.title}</strong>
+            <span class="mockup-blurb">{u.tagline}</span>
           </span>
         </a>
       </li>
