@@ -1,0 +1,779 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import Carousel from "../../../components/Carousel.astro";
+import SponsorTicker from "../../../components/SponsorTicker.astro";
+import UtkastVelger from "../../../components/UtkastVelger.astro";
+import { Image } from "astro:assets";
+import { getFrontpageContent, withBasePath } from "../../../utils/utkastData";
+
+import targetHero from "../../../assets/images/electronic_target_2.jpg";
+import indoors2 from "../../../assets/images/indoors_range_2.jpeg";
+import indoors3 from "../../../assets/images/indoors_range_3.jpeg";
+import range4 from "../../../assets/images/range_4.jpg";
+
+const { news, categories, totalNewsCount } = await getFrontpageContent();
+const bentoLead = news[0];
+const bentoQuick = news.slice(1, 4);
+const filterableNews = news.slice(0, 9);
+
+const rangeSlides = [
+  { image: indoors2, alt: "Standplass på innendørsbanen i Ankerskogen" },
+  { image: indoors3, alt: "Skytelinje i Ankerskogen" },
+  { image: range4, alt: "Fra skytebanen til Hamar Pistolklubb" },
+];
+---
+
+<Layout
+  title="Utkast 3: Standplass Bento"
+  description="Forsidemockup 3 – presisjonsinspirert mørk bento-grid med «Aktuelt nå» over folden og interaktivt kategorifilter."
+  hideSponsorStrip
+  noindex
+>
+  <section class="m3-stage" slot="hero" aria-label="Oversikt og siste nytt">
+    <div class="m3-bento container">
+      <div class="m3-tile m3-tile-hero">
+        <Image
+          src={targetHero}
+          alt=""
+          class="m3-tile-bg"
+          width={1100}
+          height={680}
+          loading="eager"
+          fetchpriority="high"
+        />
+        <div class="m3-hero-overlay">
+          <span class="m3-tech-kicker">HAMAR PISTOLKLUBB · EST. 1954 · NSF</span>
+          <h1>Presisjon, sikkerhet og mestring på standplass</h1>
+          <p>
+            Fra luftpistol og 22LR til grovkaliber – vi trener på Megalink
+            elektroniske skiver i Ankerskogen og ønsker både nye og erfarne
+            skyttere velkommen.
+          </p>
+          <div class="m3-actions">
+            <a class="m3-btn-cyan" href={withBasePath("/sikkerhetskurs")}>
+              Start med sikkerhetskurs
+            </a>
+            <a class="m3-btn-dark" href={withBasePath("/om-klubben")}>
+              Om klubben
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="m3-tile m3-tile-news" aria-labelledby="m3-live-news-title">
+        <div class="m3-news-top">
+          <span class="m3-live-chip" id="m3-live-news-title">
+            <span class="m3-beacon" aria-hidden="true"></span>
+            Aktuelt nå
+          </span>
+          <a href={withBasePath("/nyheter")} class="m3-news-all">
+            Arkiv ({totalNewsCount}) →
+          </a>
+        </div>
+
+        {bentoLead && (
+          <article class="m3-lead-article">
+            <div class="m3-lead-meta">
+              <span class="m3-tag">{bentoLead.category}</span>
+              <time datetime={bentoLead.isoDate}>{bentoLead.formattedDate}</time>
+            </div>
+            <h2><a href={bentoLead.href}>{bentoLead.title}</a></h2>
+            <p>{bentoLead.summary}</p>
+            <a class="m3-open-link" href={bentoLead.href}>
+              Les hele oppslaget →
+            </a>
+          </article>
+        )}
+
+        <div class="m3-mini-feed">
+          <span class="m3-mini-heading">Flere ferske saker</span>
+          <ul>
+            {bentoQuick.map((item) => (
+              <li>
+                <a href={item.href}>
+                  <time datetime={item.isoDate}>{item.shortDate}</time>
+                  <span>{item.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      <div class="m3-tile m3-tile-hours">
+        <div class="m3-tile-head">
+          <span class="m3-label-mono">ANKERSKOGEN</span>
+          <span class="m3-status-pill" data-live-training-badge>Tir 18:00 · Lør 13:00</span>
+        </div>
+        <div class="m3-hours-row">
+          <div>
+            <strong>Tirsdag 18:00–20:30</strong>
+            <span>Innslipp kl. 18:00 & 19:00</span>
+          </div>
+          <div>
+            <strong>Lørdag 13:00–16:30</strong>
+            <span>Innslipp kl. 13:00 & 14:00</span>
+          </div>
+        </div>
+        <a href={withBasePath("/skytebane")} class="m3-tile-foot">
+          10 Megalink + 10 luftpistol · Se banekart →
+        </a>
+      </div>
+
+      <div class="m3-tile m3-tile-course">
+        <span class="m3-label-mono">NY SKYTTER?</span>
+        <h2>Sikkerhetskurs</h2>
+        <p>Én lørdag + 4 treninger. Utlånsvåpen og utstyr lånes av klubben.</p>
+        <a href={withBasePath("/sikkerhetskurs")} class="m3-tile-foot m3-gold-link">
+          Påmelding & kursinfo →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="m3-feed-section" aria-labelledby="m3-feed-heading">
+    <div class="m3-feed-bar">
+      <div>
+        <h2 id="m3-feed-heading">Nyhetsstrøm</h2>
+        <p class="m3-feed-sub">Filtrer oppslag etter tema direkte på forsiden</p>
+      </div>
+
+      <div class="m3-filters" role="toolbar" aria-label="Filtrer nyheter etter kategori">
+        <button type="button" class="m3-filter is-selected" data-cat-filter="all">
+          Alle
+        </button>
+        {categories.map((cat) => (
+          <button type="button" class="m3-filter" data-cat-filter={cat.toLowerCase()}>
+            {cat}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="m3-cards-grid" id="m3-cards-grid">
+      {filterableNews.map((post, idx) => (
+        <article
+          class:list={["m3-card", { "m3-card-highlight": idx === 0 }]}
+          data-cat-item={post.categorySlug}
+        >
+          <div class="m3-card-top">
+            <span class="m3-card-cat">{post.category}</span>
+            <time datetime={post.isoDate}>{post.shortDate}</time>
+          </div>
+          <h3><a href={post.href}>{post.title}</a></h3>
+          <p>{post.summary}</p>
+          <a class="m3-card-more" href={post.href}>Les mer →</a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="m3-range-showcase" aria-labelledby="m3-showcase-heading">
+    <div class="m3-showcase-media">
+      <Carousel slides={rangeSlides} ratio="16 / 10" sizes="(max-width: 820px) 100vw, 520px" />
+    </div>
+    <div class="m3-showcase-info">
+      <h2 id="m3-showcase-heading">Trening, stevner og våpensøknad</h2>
+      <p>
+        Som medlem i Hamar Pistolklubb kan du skyte rekreasjonelt eller delta i
+        approberte stevner i regi av Norges Skytterforbund. Etter sikkerhetskurs
+        og nødvendig aktivitet bistår klubben med bekreftelse ved våpensøknad.
+      </p>
+      <div class="m3-quick-links">
+        <a href={withBasePath("/terminliste")}>Terminliste & stevner →</a>
+        <a href={withBasePath("/vapensoknad")}>Krav ved våpensøknad →</a>
+        <a href={withBasePath("/styreinfo")}>Årsmøte- og styredokumenter →</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="m3-ticker-bleed">
+    <SponsorTicker />
+  </div>
+
+  <UtkastVelger active={3} />
+</Layout>
+
+<script>
+  function initCategoryFilter() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-cat-filter]");
+    const cards = document.querySelectorAll<HTMLElement>("[data-cat-item]");
+    if (!buttons.length || !cards.length) return;
+
+    buttons.forEach((btn) => {
+      btn.onclick = () => {
+        const selected = btn.dataset.catFilter ?? "all";
+        buttons.forEach((b) => b.classList.toggle("is-selected", b === btn));
+        cards.forEach((card) => {
+          const match = selected === "all" || card.dataset.catItem === selected;
+          card.hidden = !match;
+        });
+      };
+    });
+  }
+
+  initCategoryFilter();
+  document.addEventListener("astro:page-load", initCategoryFilter);
+</script>
+
+<style>
+  /* Dark precision Bento stage directly below header */
+  .m3-stage {
+    background:
+      radial-gradient(circle at 14% 20%, rgba(14, 116, 144, 0.25), transparent 45%),
+      radial-gradient(circle at 88% 80%, rgba(212, 160, 23, 0.14), transparent 40%),
+      #0c141a;
+    padding-block: clamp(1rem, 2.2vw, 1.5rem);
+    border-bottom: 3px solid var(--color-primary);
+  }
+
+  .m3-bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .m3-tile {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #132029;
+    color: #f1f5f9;
+    overflow: hidden;
+  }
+
+  /* Tile 1: Main photo tile */
+  .m3-tile-hero {
+    grid-column: span 7;
+    position: relative;
+    isolation: isolate;
+    min-height: 250px;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .m3-tile-hero :global(.m3-tile-bg) {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .m3-tile-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      180deg,
+      rgba(10, 18, 24, 0.38) 0%,
+      rgba(10, 18, 24, 0.9) 85%
+    );
+  }
+
+  .m3-hero-overlay {
+    padding: 1.25rem 1.35rem;
+  }
+
+  .m3-tech-kicker {
+    display: inline-block;
+    font-family: "Orbitron", system-ui, sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: #38bdf8;
+    margin-bottom: 0.4rem;
+  }
+
+  .m3-hero-overlay h1 {
+    margin: 0 0 0.45rem;
+    font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+    line-height: 1.18;
+    color: #fff;
+  }
+
+  .m3-hero-overlay p {
+    margin: 0 0 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: rgba(241, 245, 249, 0.86);
+    max-width: 52ch;
+  }
+
+  .m3-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .m3-btn-cyan {
+    display: inline-block;
+    padding: 0.52rem 1rem;
+    border-radius: 8px;
+    background: #0ea5e9;
+    color: #082f49;
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+
+  .m3-btn-cyan:hover {
+    background: #38bdf8;
+  }
+
+  .m3-btn-dark {
+    display: inline-block;
+    padding: 0.52rem 1rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.88rem;
+    text-decoration: none;
+  }
+
+  .m3-btn-dark:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  /* Tile 2: Tall right-hand LIVE NEWS tile (spans 2 rows) */
+  .m3-tile-news {
+    grid-column: span 5;
+    grid-row: span 2;
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, #162834 0%, #101c24 100%);
+    border-top: 3px solid #eab308;
+  }
+
+  .m3-news-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+
+  .m3-live-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-family: "Orbitron", system-ui, sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fde047;
+  }
+
+  .m3-beacon {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+  }
+
+  .m3-news-all {
+    font-size: 0.78rem;
+    color: #7dd3fc;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .m3-lead-article {
+    padding: 0.85rem 0.95rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 0.85rem;
+  }
+
+  .m3-lead-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    color: rgba(241, 245, 249, 0.7);
+    margin-bottom: 0.35rem;
+  }
+
+  .m3-tag {
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.68rem;
+  }
+
+  .m3-lead-article h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.12rem;
+    line-height: 1.28;
+  }
+
+  .m3-lead-article h2 a {
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .m3-lead-article h2 a:hover {
+    color: #7dd3fc;
+  }
+
+  .m3-lead-article p {
+    margin: 0 0 0.55rem;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: rgba(241, 245, 249, 0.8);
+  }
+
+  .m3-open-link {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fde047;
+    text-decoration: none;
+  }
+
+  .m3-mini-feed {
+    margin-top: auto;
+  }
+
+  .m3-mini-heading {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(241, 245, 249, 0.58);
+    margin-bottom: 0.4rem;
+  }
+
+  .m3-mini-feed ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .m3-mini-feed a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 6px;
+    color: rgba(241, 245, 249, 0.9);
+    text-decoration: none;
+    font-size: 0.83rem;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .m3-mini-feed a:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+  }
+
+  .m3-mini-feed time {
+    font-size: 0.72rem;
+    color: #7dd3fc;
+    flex-shrink: 0;
+  }
+
+  .m3-mini-feed span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Tile 3: Range hours */
+  .m3-tile-hours {
+    grid-column: span 4;
+    padding: 0.95rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .m3-tile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .m3-label-mono {
+    font-family: "Orbitron", system-ui, sans-serif;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+  }
+
+  .m3-status-pill {
+    padding: 0.14rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(14, 165, 233, 0.18);
+    color: #7dd3fc;
+    font-size: 0.69rem;
+    font-weight: 700;
+  }
+
+  .m3-hours-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .m3-hours-row strong {
+    display: block;
+    color: #fff;
+  }
+
+  .m3-hours-row span {
+    font-size: 0.72rem;
+    color: #94a3b8;
+  }
+
+  .m3-tile-foot {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #7dd3fc;
+    text-decoration: none;
+  }
+
+  /* Tile 4: Safety course */
+  .m3-tile-course {
+    grid-column: span 3;
+    padding: 0.95rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .m3-tile-course h2 {
+    margin: 0.2rem 0;
+    font-size: 1.02rem;
+    color: #fff;
+  }
+
+  .m3-tile-course p {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    line-height: 1.38;
+  }
+
+  .m3-gold-link {
+    color: #fde047;
+  }
+
+  /* Interactive filterable news feed */
+  .m3-feed-section {
+    margin-top: -0.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .m3-feed-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .m3-feed-bar h2 {
+    margin: 0;
+  }
+
+  .m3-feed-sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.86rem;
+    color: var(--color-muted);
+  }
+
+  .m3-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .m3-filter {
+    padding: 0.36rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .m3-filter:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .m3-filter.is-selected {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+  }
+
+  .m3-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .m3-card[hidden] {
+    display: none;
+  }
+
+  .m3-card {
+    padding: 1.05rem 1.15rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .m3-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.07);
+  }
+
+  .m3-card-highlight {
+    border-color: var(--color-primary);
+    background: #f0f9ff;
+  }
+
+  .m3-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .m3-card-cat {
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--color-primary-dark);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+  }
+
+  .m3-card h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .m3-card h3 a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .m3-card h3 a:hover {
+    color: var(--color-primary);
+  }
+
+  .m3-card p {
+    margin: 0 0 0.75rem;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .m3-card-more {
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  /* Range showcase */
+  .m3-range-showcase {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .m3-showcase-media {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .m3-showcase-info h2 {
+    margin: 0 0 0.5rem;
+  }
+
+  .m3-showcase-info p {
+    margin: 0 0 1rem;
+    font-size: 0.92rem;
+    color: var(--color-muted);
+  }
+
+  .m3-quick-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .m3-quick-links a {
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .m3-quick-links a:hover {
+    text-decoration: underline;
+  }
+
+  .m3-ticker-bleed {
+    margin-top: 2.25rem;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  @media (max-width: 900px) {
+    .m3-tile-hero,
+    .m3-tile-news,
+    .m3-tile-hours,
+    .m3-tile-course {
+      grid-column: span 12;
+    }
+
+    .m3-cards-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .m3-range-showcase {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .m3-cards-grid,
+    .m3-hours-row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
