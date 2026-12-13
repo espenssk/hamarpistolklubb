@@ -215,26 +215,36 @@ const links = [
 </style>
 
 <script>
-  const input = document.getElementById("event-search") as HTMLInputElement | null;
-  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>("#events-table tbody tr"));
-  const noResults = document.getElementById("no-results");
-  const searchStatus = document.getElementById("search-status");
+  // Re-bound on astro:page-load so the filter keeps working after client-side
+  // navigation; the ready flag prevents binding the same input twice.
+  function initEventSearch() {
+    const input = document.getElementById("event-search") as HTMLInputElement | null;
+    if (!input || input.dataset.searchReady === "true") return;
+    input.dataset.searchReady = "true";
 
-  input?.addEventListener("input", () => {
-    const query = input.value.trim().toLowerCase();
-    let visibleCount = 0;
+    const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>("#events-table tbody tr"));
+    const noResults = document.getElementById("no-results");
+    const searchStatus = document.getElementById("search-status");
 
-    for (const row of rows) {
-      const matches = !query || (row.dataset.search ?? "").includes(query);
-      row.hidden = !matches;
-      if (matches) visibleCount += 1;
-    }
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLowerCase();
+      let visibleCount = 0;
 
-    if (noResults) noResults.hidden = visibleCount !== 0;
-    if (searchStatus) {
-      searchStatus.textContent = query
-        ? `${visibleCount} ${visibleCount === 1 ? "arrangement" : "arrangementer"} funnet.`
-        : "";
-    }
-  });
+      for (const row of rows) {
+        const matches = !query || (row.dataset.search ?? "").includes(query);
+        row.hidden = !matches;
+        if (matches) visibleCount += 1;
+      }
+
+      if (noResults) noResults.hidden = visibleCount !== 0;
+      if (searchStatus) {
+        searchStatus.textContent = query
+          ? `${visibleCount} ${visibleCount === 1 ? "arrangement" : "arrangementer"} funnet.`
+          : "";
+      }
+    });
+  }
+
+  initEventSearch();
+  document.addEventListener("astro:page-load", initEventSearch);
 </script>
