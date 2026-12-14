@@ -37,7 +37,14 @@ const icon = ICONS[slug] ?? DEFAULT_ICON;
 <article class:list={["news-card", { "news-card-featured": featured }]}>
   <a href={href} class="news-card-media" data-fit={imageFit}>
     {image ? (
-      <Image src={image} alt="" width={featured ? 960 : 640} />
+      <Image
+        src={image}
+        alt=""
+        width={featured ? 800 : 480}
+        quality={75}
+        loading={featured ? "eager" : "lazy"}
+        decoding="async"
+      />
     ) : (
       <span class={`news-card-placeholder cat-${slug || "default"}`} aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" set:html={icon} />

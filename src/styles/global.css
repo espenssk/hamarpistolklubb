@@ -777,6 +777,8 @@ td:first-child {
   background: var(--stone);
   padding: 3rem 0;
   border-top: 1px solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 .partners .container {
@@ -829,6 +831,8 @@ td:first-child {
   padding: 2.5rem 0;
   position: relative;
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 150px;
 }
 
 .social .container {
@@ -873,6 +877,8 @@ td:first-child {
   color: rgba(255, 255, 255, 0.75);
   padding: 3.2rem 0 0;
   border-top: 6px solid var(--red);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
 }
 
 .footer-grid {

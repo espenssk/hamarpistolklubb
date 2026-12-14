@@ -32,7 +32,7 @@ const { slides, ratio = "16 / 9", sizes = "(max-width: 720px) 100vw, 50vw" } = A
   aria-label="Bilder fra klubben"
 >
   <div class="carousel-track" id="carousel-track">
-    {slides.map((slide) => (
+    {slides.map((slide, i) => (
       <figure
         class="carousel-slide"
         style={`--slide-fit: ${slide.fit ?? "cover"}; --slide-position: ${slide.position ?? "center"};`}
@@ -41,8 +41,12 @@ const { slides, ratio = "16 / 9", sizes = "(max-width: 720px) 100vw, 50vw" } = A
           <Image
             src={slide.image}
             alt={slide.alt}
-            widths={[400, 640, 960, 1280, 1536]}
+            width={920}
+            widths={[420, 640, 920]}
             sizes={sizes}
+            quality={76}
+            loading={i === 0 ? "eager" : "lazy"}
+            decoding="async"
           />
         ) : (
           <div class="carousel-placeholder">{slide.alt}</div>

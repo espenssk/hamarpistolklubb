@@ -43,7 +43,16 @@ const withBase = (path: string) => base + path.replace(/^\//, "");
     </div>
 
     <figure class="range-photo">
-      <Image src={rangeImage} alt="Skytebanen til Hamar Pistolklubb" width={640} />
+      <Image
+        src={rangeImage}
+        alt="Skytebanen til Hamar Pistolklubb"
+        width={640}
+        widths={[420, 640]}
+        sizes="(max-width: 860px) 92vw, 480px"
+        quality={76}
+        loading="eager"
+        decoding="async"
+      />
       <figcaption>Hamar Pistolklubb · Siden 1954</figcaption>
     </figure>
   </div>

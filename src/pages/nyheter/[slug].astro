@@ -34,7 +34,16 @@ const eyebrow = post.data.category ? `${post.data.category} · ${formattedDate}`
   <article class="news-article">
     {post.data.image && (
       <figure class:list={["article-media", { "is-contain": post.data.imageFit === "contain" }]}>
-        <Image src={post.data.image} alt="" width={960} />
+        <Image
+          src={post.data.image}
+          alt=""
+          width={960}
+          widths={[480, 768, 960]}
+          sizes="(max-width: 820px) 94vw, 760px"
+          quality={76}
+          loading="eager"
+          decoding="async"
+        />
       </figure>
     )}
     <div class="article-prose">

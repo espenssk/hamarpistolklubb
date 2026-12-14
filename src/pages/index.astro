@@ -50,16 +50,17 @@ const rawNews = (await getCollection("nyheter"))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 6);
 
-const fallbackOpt = await getImage({ src: fallbackNewsImg, width: 960, format: "webp" });
+const fallbackOpt = await getImage({ src: fallbackNewsImg, width: 800, quality: 75, format: "webp" });
+const fallbackThumbOpt = await getImage({ src: fallbackNewsImg, width: 208, quality: 75, format: "webp" });
 
 const qrItems = await Promise.all(
   rawNews.map(async (post) => {
     const imgOpt = post.data.image
-      ? await getImage({ src: post.data.image, width: 960, format: "webp" })
+      ? await getImage({ src: post.data.image, width: 800, quality: 75, format: "webp" })
       : fallbackOpt;
     const thumbOpt = post.data.image
-      ? await getImage({ src: post.data.image, width: 320, format: "webp" })
-      : await getImage({ src: fallbackNewsImg, width: 320, format: "webp" });
+      ? await getImage({ src: post.data.image, width: 208, quality: 75, format: "webp" })
+      : fallbackThumbOpt;
 
     const longDate = post.data.date.toLocaleDateString("nb-NO", {
       day: "numeric",
@@ -138,9 +139,13 @@ const upcomingEvents = (await getCollection("terminliste"))
         class="photo"
         src={heroPhotoshoot}
         alt="Skyttere på pistolbanen"
-        width={1400}
+        width={1280}
+        widths={[480, 768, 1080, 1280]}
+        sizes="(max-width: 980px) 100vw, 50vw"
+        quality={76}
         loading="eager"
         fetchpriority="high"
+        decoding="async"
       />
 
       {leadItem && (
@@ -152,7 +157,7 @@ const upcomingEvents = (await getCollection("terminliste"))
 
           <button class="nwb-lead" type="button" data-qr-open="0">
             <div class:list={["nwb-thumb", { "is-contain": leadItem.contain }]}>
-              <img src={leadItem.thumb} alt="" loading="eager" />
+              <img src={leadItem.thumb} alt="" width="104" height="78" loading="eager" decoding="async" />
             </div>
             <div>
               <div class="nwb-meta">
@@ -314,7 +319,12 @@ const upcomingEvents = (await getCollection("terminliste"))
         <Image
           src={rangeStandplass}
           alt="Standplass 5 på innendørsbanen, med skjerm for elektroniske skiver"
-          width={900}
+          width={880}
+          widths={[420, 640, 880]}
+          sizes="(max-width: 980px) 92vw, 560px"
+          quality={76}
+          loading="lazy"
+          decoding="async"
         />
         <figcaption>Standplass 5 · Ankerskogen</figcaption>
       </figure>
@@ -377,7 +387,13 @@ const upcomingEvents = (await getCollection("terminliste"))
           <span id="qr-meta"></span>
           <button class="qr-close" type="button" data-qr-close aria-label="Lukk hurtigleser">&times;</button>
         </div>
-        <img class="qr-img" id="qr-img" src={leadItem.img} alt="" />
+        <img
+          class="qr-img"
+          id="qr-img"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          decoding="async"
+        />
         <div class="qr-body">
           <h2 id="qr-title"></h2>
           <p id="qr-text"></p>
@@ -1074,6 +1090,8 @@ const upcomingEvents = (await getCollection("terminliste"))
   /* Slik blir du skytter */
   .steps-sec {
     padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
   }
 
   .sec-top {
@@ -1168,6 +1186,8 @@ const upcomingEvents = (await getCollection("terminliste"))
     background: var(--black);
     color: #fff;
     padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
   }
 
   .events-sec .h-section {
@@ -1331,6 +1351,8 @@ const upcomingEvents = (await getCollection("terminliste"))
   /* Skytebane */
   .range-sec {
     padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
   }
 
   .range {
