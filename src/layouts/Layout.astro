@@ -14,6 +14,8 @@ interface Props {
   ogImage?: string;
   /** Hide the global partner + Facebook strips above the footer. */
   hideSponsorStrip?: boolean;
+  /** Hide only the global partner strip (e.g. when the homepage renders partners right below the hero). */
+  hidePartners?: boolean;
   /** Ask search engines not to index the page (e.g. design mockups or /marked). */
   noindex?: boolean;
   /** Render <main> without .container / page-main padding (used by full-bleed homepage). */
@@ -31,6 +33,7 @@ const {
   description = "Hamar Pistolklubb – innendørsbane i Ankerskogen, sikkerhetskurs, terminliste og medlemsinformasjon.",
   ogImage = "/images/og-bilde.jpg",
   hideSponsorStrip = false,
+  hidePartners = false,
   noindex = false,
   fullBleed = false,
   eyebrow,
@@ -44,8 +47,7 @@ const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 const norm = (p: string) => (p === "/" ? "/" : p.replace(/\/$/, ""));
 
-const navItems = [
-  { href: "/nyheter", label: "Nyheter" },
+const skytingMenu = [
   { href: "/skytebane", label: "Skytebane" },
   { href: "/terminliste", label: "Terminliste" },
 ];
@@ -59,6 +61,7 @@ const membershipMenu = [
 const aboutMenu = [
   { href: "/om-klubben", label: "Om klubben" },
   { href: "/styreinfo", label: "Styreinfo" },
+  { href: "/kontakt", label: "Kontakt oss" },
 ];
 
 const currentPath = norm(Astro.url.pathname);
@@ -160,16 +163,29 @@ const fontFaceCss = `
 
         <nav class="site-nav" aria-label="Hovedmeny" id="primary-nav">
           <ul class="nav-links">
-            <li>
-              <a href={base} aria-current={isMatch("/") ? "page" : undefined}>Hjem</a>
+            <li class="nav-dropdown">
+              <button
+                class="nav-dropdown-toggle"
+                type="button"
+                id="skyting-menu-toggle"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="skyting-menu"
+                aria-current={skytingMenu.some((item) => isMatch(item.href)) ? "page" : undefined}
+              >
+                Skyting
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <ul class="nav-dropdown-menu" id="skyting-menu" aria-labelledby="skyting-menu-toggle">
+                {skytingMenu.map((item) => (
+                  <li>
+                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </li>
-            {navItems.map((item) => (
-              <li>
-                <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
-                  {item.label}
-                </a>
-              </li>
-            ))}
             <li class="nav-dropdown">
               <button
                 class="nav-dropdown-toggle"
@@ -194,8 +210,8 @@ const fontFaceCss = `
               </ul>
             </li>
             <li>
-              <a href={withBase("/kontakt")} aria-current={isMatch("/kontakt") ? "page" : undefined}>
-                Kontakt
+              <a href={withBase("/nyheter")} aria-current={isMatch("/nyheter") ? "page" : undefined}>
+                Nyheter
               </a>
             </li>
             <li class="nav-dropdown">
@@ -208,7 +224,7 @@ const fontFaceCss = `
                 aria-controls="about-menu"
                 aria-current={aboutMenu.some((item) => isMatch(item.href)) ? "page" : undefined}
               >
-                Om oss
+                Om klubben
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <ul class="nav-dropdown-menu" id="about-menu" aria-labelledby="about-menu-toggle">
@@ -270,35 +286,37 @@ const fontFaceCss = `
 
     {!hideSponsorStrip && (
       <>
-        <section class="partners" aria-labelledby="partners-heading">
-          <div class="container">
-            <h2 class="label" id="partners-heading">Samarbeids&shy;partnere</h2>
-            <div class="logos">
-              {sponsors.map((s) => (
-                <a href={s.href} target="_blank" rel="noopener" title={s.name}>
-                  {s.image ? (
-                    <Image
-                      src={s.image}
-                      alt={s.name}
-                      width={260}
-                      widths={[160, 260]}
-                      sizes="160px"
-                      quality={76}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    s.name
-                  )}
-                  <span class="sr-only"> (åpnes i ny fane)</span>
-                </a>
-              ))}
-              <p class="grasrot">
-                Spiller du hos Norsk Tipping? Velg <b>Hamar Pistolklubb</b> som grasrotmottaker – org.nr. 919 817 518.
-              </p>
+        {!hidePartners && (
+          <section class="partners" aria-labelledby="partners-heading">
+            <div class="container">
+              <h2 class="label" id="partners-heading">Samarbeids&shy;partnere</h2>
+              <div class="logos">
+                {sponsors.map((s) => (
+                  <a href={s.href} target="_blank" rel="noopener" title={s.name}>
+                    {s.image ? (
+                      <Image
+                        src={s.image}
+                        alt={s.name}
+                        width={260}
+                        widths={[160, 260]}
+                        sizes="160px"
+                        quality={76}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      s.name
+                    )}
+                    <span class="sr-only"> (åpnes i ny fane)</span>
+                  </a>
+                ))}
+                <p class="grasrot">
+                  Spiller du hos Norsk Tipping? Velg <b>Hamar Pistolklubb</b> som grasrotmottaker – org.nr. 919 817 518.
+                </p>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section class="social" aria-labelledby="social-heading">
           <div class="container">
@@ -446,6 +464,7 @@ const fontFaceCss = `
 
       function closeAllDropdowns(exceptId?: string) {
         [
+          ["skyting-menu-toggle", "skyting-menu"],
           ["membership-menu-toggle", "membership-menu"],
           ["about-menu-toggle", "about-menu"],
         ].forEach(([tId, mId]) => {
@@ -608,6 +627,7 @@ const fontFaceCss = `
         closeMobileNav();
         initMobileNav();
         closeAllDropdowns();
+        initDropdown("skyting-menu-toggle", "skyting-menu");
         initDropdown("membership-menu-toggle", "membership-menu");
         initDropdown("about-menu-toggle", "about-menu");
         initSearch();
