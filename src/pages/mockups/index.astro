@@ -1,12 +1,9 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { mockups, withBase } from "../../components/mockups/data";
-import { UTKAST_LIST } from "../../utils/utkastData";
+
 const MERKEVARE_LIST = [
   { num: "02A", file: "02a-merkevare-rotator.html", title: "Merkevare · Rotator", blurb: "Auto-roterende nyhetsvindu oppå hero-bildet med fremdriftslinje og hurtigfaner – synlig uten å scrolle." },
-  { num: "02B", file: "02b-merkevare-feed.html", title: "Merkevare · Siste nytt-panel", blurb: "Fast innrammet nyhetsvindu i første skjermbilde med intern scroll og kategorifilter." },
-  { num: "02C", file: "02c-merkevare-forhandsvisning.html", title: "Merkevare · Forhåndsvisning", blurb: "Kompakt hero og interaktiv nyhetskonsoll med bildeforhåndsvisning over folden." },
-  { num: "02D", file: "02d-merkevare-dokk.html", title: "Merkevare · Nyhetsdokk", blurb: "Horisontal 3-korts nyhetshylle med bla-piler låst nederst i første skjermbilde." },
   { num: "02E", file: "02e-merkevare-oppslag.html", title: "Merkevare · Hurtigleser", blurb: "Hvitt «Aktuelt nå»-vindu og rød oppslagsstripe med sprettopp-leser uten å forlate forsiden." },
   { num: "02", file: "02-merkevare.html", title: "Merkevare (opprinnelig)", blurb: "Utgangspunktet i rødt og sort fra klubblogoen, med nyhetsseksjonen lenger ned på siden." },
   { num: "11", file: "11-avis.html", title: "Avis", blurb: "Redaksjonelt avisoppslag med papirtone, serifoverskrifter og løpende aktualitet." },
@@ -16,9 +13,8 @@ const MERKEVARE_LIST = [
 <Layout title="Forside-mockups" noindex>
   <h1>Forside-mockups</h1>
   <p class="lead">
-    Forslag til ny forside, fordelt på tre serier og alle bygget på dagens nettside.
-    Felles for alle: siste nytt løftes frem slik at forsiden føles levende og oppdatert
-    både på mobil og desktop.
+    Forslag til ny forside bygget på dagens nettside. Felles for alle: siste nytt
+    løftes frem slik at forsiden føles levende og oppdatert både på mobil og desktop.
   </p>
 
   <h2>Serie 1</h2>
@@ -36,25 +32,7 @@ const MERKEVARE_LIST = [
     ))}
   </ol>
 
-  <h2>Serie 2: Utkast</h2>
-  <p>
-    <a href={withBase("/mockups/utkast/")}>Se oversikten med skisser og sammenligning av alle fem utkastene →</a>
-  </p>
-  <ol class="mockup-list">
-    {UTKAST_LIST.map((u) => (
-      <li>
-        <a href={withBase(`/mockups/utkast/${u.slug}/`)}>
-          <span class="mockup-num">{u.num}</span>
-          <span>
-            <strong>{u.title}</strong>
-            <span class="mockup-blurb">{u.tagline}</span>
-          </span>
-        </a>
-      </li>
-    ))}
-  </ol>
-
-  <h2>Serie 3: Merkevare (nyhetsvindu over folden) og Avis</h2>
+  <h2>Merkevare (nyhetsvindu over folden) og Avis</h2>
   <p>
     <a href={withBase("/mockups/merkevare/")} data-astro-reload>Se visuell oversikt med desktop- og mobilbilder side om side →</a>
   </p>

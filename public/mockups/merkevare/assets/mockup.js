@@ -407,9 +407,6 @@
   const MOCKS = [
     ['02-merkevare.html', '02 Merkevare'],
     ['02a-merkevare-rotator.html', '02A Rotator'],
-    ['02b-merkevare-feed.html', '02B Panel'],
-    ['02c-merkevare-forhandsvisning.html', '02C Forhåndsvisning'],
-    ['02d-merkevare-dokk.html', '02D Dokk'],
     ['02e-merkevare-oppslag.html', '02E Hurtigleser'],
     ['11-avis.html', '11 Avis']
   ];

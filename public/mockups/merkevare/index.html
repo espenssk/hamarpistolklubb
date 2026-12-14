@@ -117,14 +117,11 @@
   <div class="wrap">
     <div class="top-row"><img src="assets/logo/logo-farge.svg" alt="Hamar Pistolklubb" width="161" height="40"><span class="eyebrow">Mockups · desember 2026</span></div>
     <h1>Merkevare med nyhetsvindu<span>– synlig med én gang, uten å scrolle</span></h1>
-    <p class="intro">Fem måter å legge et dynamisk <b>nyhetsvindu</b> inn i første skjermbilde på <b>02 · Merkevare</b> slik at medlemmer og besøkende ser ferske oppslag med én gang uten å måtte scrolle – sammen med opprinnelig <b>02 · Merkevare</b> og <b>11 · Avis</b>.</p>
+    <p class="intro">To måter å legge et dynamisk <b>nyhetsvindu</b> inn i første skjermbilde på <b>02 · Merkevare</b> slik at medlemmer og besøkende ser ferske oppslag med én gang uten å måtte scrolle – sammen med opprinnelig <b>02 · Merkevare</b> og <b>11 · Avis</b>.</p>
     <nav class="jump" aria-label="Gå til mockup">
       <a href="#c0" style="--c:#0e7490"><i>0</i>Dagens side</a>
       <a href="#c2" style="--c:#0E0E10"><i>02</i>Merkevare (original)</a>
       <a href="#c2a" style="--c:#E11F23"><i>A</i>Rotator</a>
-      <a href="#c2b" style="--c:#B9161A"><i>B</i>Siste nytt-panel</a>
-      <a href="#c2c" style="--c:#1A1A1D"><i>C</i>Forhåndsvisning</a>
-      <a href="#c2d" style="--c:#E11F23"><i>D</i>Nyhetsdokk</a>
       <a href="#c2e" style="--c:#991B1B"><i>E</i>Hurtigleser</a>
       <a href="#c11" style="--c:#B91C1C"><i>11</i>Avis</a>
     </nav>
@@ -156,7 +153,7 @@
       <span class="num">MOCKUP 02 · GRUNNLAG</span>
       <h2>Merkevare</h2>
       <p class="tagline">Rødt og sort – rett fra logoen (nyheter lenger ned på siden)</p>
-      <p class="desc">Utgangspunktet for de fem variantene under: sporty og selvsikker med logo-merket som badge, røde nøkkeltall og tre-stegs oppstart – men her krever det scrolling for å se om klubben har lagt ut noe nytt.</p>
+      <p class="desc">Utgangspunktet for variantene under: sporty og selvsikker med logo-merket som badge, røde nøkkeltall og tre-stegs oppstart – men her krever det scrolling for å se om klubben har lagt ut noe nytt.</p>
       <div class="swatches" aria-label="Fargepalett"><span style="background:#E11F23"></span><span style="background:#0E0E10"></span><span style="background:#FFFFFF"></span><span style="background:#F3F2EF"></span><span style="background:#F5C542"></span></div>
       <dl class="meta"><dt>Typografi</dt><dd>Orbitron · Barlow · Barlow Condensed</dd><dt>Nyheter</dt><dd>Egen seksjon under folden</dd></dl>
       <a class="open" href="02-merkevare.html">Åpne 02 Merkevare →</a>
@@ -164,9 +161,9 @@
   </section>
 
   <header class="round" id="nyhetsvindu">
-    <span class="eyebrow">Fem varianter av 02 Merkevare · 02A–02E</span>
+    <span class="eyebrow">Varianter av 02 Merkevare · 02A og 02E</span>
     <h2>Nyhetsvindu i første skjermbilde</h2>
-    <p>Alle fem beholder Merkevare-uttrykket, men løfter siste nytt opp i første skjermbilde slik at forsiden alltid føles levende uten at besøkende må scrolle. I Astro henter alle fem automatisk de nyeste sakene fra <code>getCollection("nyheter")</code>.</p>
+    <p>Begge beholder Merkevare-uttrykket, men løfter siste nytt opp i første skjermbilde slik at forsiden alltid føles levende uten at besøkende må scrolle. I Astro henter begge automatisk de nyeste sakene fra <code>getCollection("nyheter")</code>.</p>
   </header>
 
   <section class="concept" id="c2a" style="--c:#E11F23">
@@ -185,55 +182,7 @@
     </div>
   </section>
 
-  <section class="concept flip" id="c2b" style="--c:#B9161A">
-    <div class="shots">
-      <a class="browser" href="02b-merkevare-feed.html" aria-label="Åpne 02B, Merkevare Siste nytt-panel"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/02b-desktop.jpg" alt="Mockup 02B, Siste nytt-panel, på desktop"></a>
-      <a class="phone" href="02b-merkevare-feed.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/02b-mobile.jpg" alt=""></a>
-    </div>
-    <div class="info">
-      <span class="num">MOCKUP 02B · NYHETSVINDU</span>
-      <h2>Siste nytt-panel</h2>
-      <p class="tagline">Fast innrammet nyhetsfeed med intern scroll og filter</p>
-      <p class="desc">Dedikerer høyre halvdel av heroen til et skarpt innrammet «Nyhetsvindu»: nyeste sak med bilde ligger øverst, og medlemmer kan scrolle og filtrere i selve vinduet uten å scrolle resten av siden.</p>
-      <dl class="meta"><dt>Dynamikk</dt><dd>Intern scroll + kategorifilter (Alle, Info, Årsmøte, Vaktliste, Fordel)</dd><dt>Fordel</dt><dd>Rommer mange saker på liten flate</dd></dl>
-      <ul class="feat"><li>Fremhevet toppsak med bilde og rød <code>NY</code>-markør</li><li>Filtrer raskt frem vaktlister eller årsmøtedokumenter rett i heroen</li><li>Fast bunnlinje til Facebook-gruppa og hele arkivet</li></ul>
-      <a class="open" href="02b-merkevare-feed.html">Åpne 02B Panel →</a>
-    </div>
-  </section>
-
-  <section class="concept" id="c2c" style="--c:#1A1A1D">
-    <div class="shots">
-      <a class="browser" href="02c-merkevare-forhandsvisning.html" aria-label="Åpne 02C, Merkevare Forhåndsvisning"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/02c-desktop.jpg" alt="Mockup 02C, Forhåndsvisning, på desktop"></a>
-      <a class="phone" href="02c-merkevare-forhandsvisning.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/02c-mobile.jpg" alt=""></a>
-    </div>
-    <div class="info">
-      <span class="num">MOCKUP 02C · NYHETSVINDU</span>
-      <h2>Forhåndsvisning</h2>
-      <p class="tagline">Kompakt hero + interaktiv nyhetskonsoll over folden</p>
-      <p class="desc">Strammer inn høyden på heroen slik at en hel to-kolonners nyhetskonsoll får plass på første skjermbilde: klikk eller før pekeren over en overskrift til venstre for å se bilde og sammendrag til høyre.</p>
-      <dl class="meta"><dt>Dynamikk</dt><dd>Master–detail-forhåndsvisning ved klikk/hover</dd><dt>Fordel</dt><dd>Alle 4 siste overskrifter er synlige samtidig</dd></dl>
-      <ul class="feat"><li>Både velkomst og 4 nyheter er synlige uten å røre scrollhjulet</li><li>Gir eldre saker uten eget foto et ryddig og enhetlig oppsett</li><li>Tydelig rød markering av valgt sak</li></ul>
-      <a class="open" href="02c-merkevare-forhandsvisning.html">Åpne 02C Forhåndsvisning →</a>
-    </div>
-  </section>
-
-  <section class="concept flip" id="c2d" style="--c:#E11F23">
-    <div class="shots">
-      <a class="browser" href="02d-merkevare-dokk.html" aria-label="Åpne 02D, Merkevare Nyhetsdokk"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/02d-desktop.jpg" alt="Mockup 02D, Nyhetsdokk, på desktop"></a>
-      <a class="phone" href="02d-merkevare-dokk.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/02d-mobile.jpg" alt=""></a>
-    </div>
-    <div class="info">
-      <span class="num">MOCKUP 02D · NYHETSVINDU</span>
-      <h2>Nyhetsdokk</h2>
-      <p class="tagline">Horisontal 3-korts nyhetshylle låst nederst i første skjermbilde</p>
-      <p class="desc">Deler første skjermbilde horisontalt i to: Merkevare-hero øverst og en 3-kolonners «Siste fra klubben»-dokk nederst med piler som blar horisontalt gjennom eldre saker.</p>
-      <dl class="meta"><dt>Dynamikk</dt><dd>Horisontal <code>scroll-snap</code>-stripe med piler</dd><dt>Fordel</dt><dd>Tre hele saker lesbare ved første øyekast</dd></dl>
-      <ul class="feat"><li>Nyeste sak får bilde og rød <code>NYHET</code>-etikett lengst til venstre</li><li>Ingen klikk nødvendig for å lese de tre ferskeste oppdateringene</li><li>Sveipbart med fingeren på mobil</li></ul>
-      <a class="open" href="02d-merkevare-dokk.html">Åpne 02D Dokk →</a>
-    </div>
-  </section>
-
-  <section class="concept" id="c2e" style="--c:#991B1B">
+  <section class="concept flip" id="c2e" style="--c:#991B1B">
     <div class="shots">
       <a class="browser" href="02e-merkevare-oppslag.html" aria-label="Åpne 02E, Merkevare Hurtigleser"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/02e-desktop.jpg" alt="Mockup 02E, Hurtigleser, på desktop"></a>
       <a class="phone" href="02e-merkevare-oppslag.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/02e-mobile.jpg" alt=""></a>
@@ -249,7 +198,7 @@
     </div>
   </section>
 
-  <section class="concept flip" id="c11" style="--c:#B91C1C">
+  <section class="concept" id="c11" style="--c:#B91C1C">
     <div class="shots">
       <a class="browser" href="11-avis.html" aria-label="Åpne mockup 11, Avis"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/11-desktop.jpg" alt="Mockup 11, Avis, på desktop"></a>
       <a class="phone" href="11-avis.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/11-mobile.jpg" alt=""></a>
