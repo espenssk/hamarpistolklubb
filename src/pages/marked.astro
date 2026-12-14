@@ -49,7 +49,7 @@ import Layout from "../layouts/Layout.astro";
 
       <p class="mk-alert" id="mk-auth-msg" role="alert" hidden></p>
 
-      <form class="mk-form" id="mk-login-form">
+      <form class="mk-form" id="mk-login-form" novalidate>
         <label class="mk-field">
           <span>E-post</span>
           <input type="email" name="email" autocomplete="email" required placeholder="navn@eksempel.no" />
@@ -64,7 +64,7 @@ import Layout from "../layouts/Layout.astro";
         </div>
       </form>
 
-      <form class="mk-form" id="mk-register-form" hidden>
+      <form class="mk-form" id="mk-register-form" novalidate hidden>
         <p class="mk-hint">
           Nye kontoer godkjennes av administrator før du får tilgang til annonser.
         </p>
@@ -432,6 +432,13 @@ import Layout from "../layouts/Layout.astro";
   .mk-field textarea {
     resize: vertical;
     min-height: 100px;
+  }
+
+  .mk-field input[aria-invalid="true"],
+  .mk-field textarea[aria-invalid="true"] {
+    border-color: #dc2626;
+    background: #fef2f2;
+    outline: 2px solid rgba(220, 38, 38, 0.25);
   }
 
   .mk-form-actions {
