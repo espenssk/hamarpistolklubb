@@ -406,17 +406,16 @@
   /* ---------- Mockup-bytter ---------- */
   const MOCKS = [
     ['02-merkevare.html', '02 Merkevare'],
-    ['02a-merkevare-rotator.html', '02A Rotator'],
-    ['02e-merkevare-oppslag.html', '02E Hurtigleser'],
-    ['11-avis.html', '11 Avis']
+    ['02e-merkevare-oppslag.html', '02E Hurtigleser']
   ];
   function wireSwitcher() {
     if (document.body.hasAttribute('data-no-switcher') || location.search.includes('noswitch')) return;
     const here = decodeURIComponent(location.pathname.split('/').pop()) || 'index.html';
     const inMerkevare = /\/mockups\/merkevare(\/|$)/.test(location.pathname);
     const inMockups = /\/mockups(\/|$)/.test(location.pathname);
-    const origHref = inMerkevare ? '../../' : inMockups ? '../' : BASE;
-    const hubLink = inMerkevare ? `<a href="../" title="Alle mockup-serier">← Serier</a><span class="mk-sep" aria-hidden="true"></span>` : '';
+    const liveHref = inMerkevare ? '../../' : inMockups ? '../' : BASE;
+    const backupHref = inMerkevare ? '../original/' : BASE + 'mockups/original/';
+    const hubLink = inMerkevare ? `<a href="../" title="Alle mockups">← Mockups</a><span class="mk-sep" aria-hidden="true"></span>` : '';
     const nav = document.createElement('nav');
     nav.className = 'mk-switch';
     nav.setAttribute('aria-label', 'Bytt forslag');
@@ -424,8 +423,9 @@
       hubLink +
       `<a class="mk-home" href="index.html" title="Oversikt"${here === 'index.html' ? ' aria-current="page"' : ''}>◎<span> Oversikt</span></a>` +
       '<span class="mk-sep" aria-hidden="true"></span>' +
+      `<a href="${backupHref}" title="Opprinnelig forside (backup)">Opprinnelig</a>` +
       MOCKS.map(([f, name]) => `<a href="${f}" title="${name}"${f === here ? ' aria-current="page"' : ''}>${name}</a>`).join('') +
-      `<span class="mk-sep" aria-hidden="true"></span><a href="${origHref}" title="Åpne dagens nettside">Dagens side</a>`;
+      `<span class="mk-sep" aria-hidden="true"></span><a href="${liveHref}" title="Åpne nåværende nettside">Nåværende side</a>`;
     const style = document.createElement('style');
     style.textContent = `.mk-switch{position:fixed;left:50%;bottom:max(10px,calc(8px + env(safe-area-inset-bottom)));transform:translateX(-50%);z-index:900;display:flex;gap:3px;align-items:center;padding:5px;border-radius:999px;background:rgba(17,17,17,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.3);font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:calc(100vw - 16px);overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none}
       .mk-switch::-webkit-scrollbar{display:none}

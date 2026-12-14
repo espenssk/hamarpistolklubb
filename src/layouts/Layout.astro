@@ -3,33 +3,46 @@ import "../styles/global.css";
 import { Image } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
 
-import logoHorizontal from "../assets/images/logo-horizontal.svg";
+import logoFarge from "../assets/images/logo-farge.svg";
+import logoHvit from "../assets/images/logo-hvit.svg";
 import { sponsors } from "../data/sponsors";
 
 interface Props {
   title: string;
   description?: string;
-  /** Path to a social preview image, relative to /public (defaults to the logo). */
+  /** Path to a social preview image, relative to /public (defaults to og-bilde.jpg). */
   ogImage?: string;
-  /** Hide the global footer sponsor strip, e.g. when a page shows its own sponsor section. */
+  /** Hide the global partner + Facebook strips above the footer. */
   hideSponsorStrip?: boolean;
-  /** Ask search engines not to index the page (e.g. design mockups). */
+  /** Ask search engines not to index the page (e.g. design mockups or /marked). */
   noindex?: boolean;
+  /** Render <main> without .container / page-main padding (used by full-bleed homepage). */
+  fullBleed?: boolean;
+  /** Compact dark Merkevare subpage banner props */
+  eyebrow?: string;
+  heading?: string;
+  lead?: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
 const {
   title,
-  description = "Hamar Pistolklubb – bane, terminliste og informasjon.",
-  ogImage = "/images/logo.png",
+  description = "Hamar Pistolklubb – innendørsbane i Ankerskogen, sikkerhetskurs, terminliste og medlemsinformasjon.",
+  ogImage = "/images/og-bilde.jpg",
   hideSponsorStrip = false,
   noindex = false,
+  fullBleed = false,
+  eyebrow,
+  heading,
+  lead,
+  backHref,
+  backLabel,
 } = Astro.props;
 
-// BASE_URL always ends with "/" (e.g. "/" or "/hps-homepage/"). withBase()
-// turns a root-relative path like "/kontakt" into a link that works under
-// whichever base astro.config.mjs is set to build with.
 const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
+const norm = (p: string) => (p === "/" ? "/" : p.replace(/\/$/, ""));
 
 const navItems = [
   { href: "/nyheter", label: "Nyheter" },
@@ -48,30 +61,28 @@ const aboutMenu = [
   { href: "/styreinfo", label: "Styreinfo" },
 ];
 
-const currentPath = Astro.url.pathname;
+const currentPath = norm(Astro.url.pathname);
+const isMatch = (href: string) => {
+  const target = norm(withBase(href));
+  if (href === "/") return currentPath === norm(base);
+  return currentPath === target || currentPath.startsWith(`${target}/`);
+};
+
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImageURL = new URL(withBase(ogImage), Astro.site);
 ---
 
-<html lang="no">
+<html lang="nb">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0e7490" />
+    <meta name="theme-color" content="#0E0E10" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    {/*
-      Meta-delivered CSP: the only option on static GitHub Pages hosting
-      (no custom response headers available). Can't cover frame-ancestors
-      or report-uri (meta ignores those) - only a real HTTP header can, so
-      this is defense in depth, not a replacement for the header if the
-      site ever moves behind something that can set one (e.g. Cloudflare).
-      Origins are only what kontakt.astro (Web3Forms + hCaptcha) and the
-      Google Fonts/Maps embeds actually load - verified against the live
-      dev server's network log before landing this.
-    */}
-    <meta http-equiv="Content-Security-Policy" content={`
+    <meta
+      http-equiv="Content-Security-Policy"
+      content={`
       default-src 'self';
       script-src 'self' https://web3forms.com https://*.hcaptcha.com 'sha256-bEyn/Jx47k9LFiWea/wVujuVWnZv8TAMijChzOGR2Po=';
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
@@ -82,17 +93,21 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
       form-action 'self' https://api.web3forms.com;
       base-uri 'self';
       object-src 'none';
-    `.replace(/\s+/g, " ").trim()} />
+    `.replace(/\s+/g, " ").trim()}
+    />
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
-    <link rel="apple-touch-icon" href={withBase("/images/logo.png")} />
+    <link rel="apple-touch-icon" href={withBase("/images/apple-touch-icon.png")} />
     <link rel="manifest" href={withBase("/site.webmanifest")} />
     <title>{title} · Hamar Pistolklubb</title>
 
-    <!-- Display font matching the logo's blocky, tracked caps style -->
+    <!-- 02E Merkevare typography: Orbitron, Barlow & Barlow Condensed -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Orbitron:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -113,36 +128,34 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
   <body>
     <a class="skip-link" href="#main-content">Hopp til innhold</a>
 
+    <div class="topbar">
+      <div class="container">
+        <p class="live" id="nt-root">
+          <span class="dot"></span>
+          <span id="nt-line">Trening tirsdag kl. 18:00 og lørdag kl. 13:00 · Ankerskogen</span>
+        </p>
+        <nav aria-label="Snarveier">
+          <a href="https://app.skyting.no/" target="_blank" rel="noopener">SkytterAdmin</a>
+          <a href="https://app.rubic.no/" target="_blank" rel="noopener">RUBIC</a>
+          <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook</a>
+        </nav>
+      </div>
+    </div>
+
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href={base}>
-          <Image class="logo" src={logoHorizontal} alt="Hamar Pistolklubb" width={4164} height={1037} />
+        <a class="brand" href={base} aria-label="Hamar Pistolklubb – forsiden">
+          <Image class="logo" src={logoFarge} alt="Hamar Pistolklubb" width={161} height={40} />
         </a>
 
-        <button
-          class="nav-toggle"
-          type="button"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-          id="nav-toggle"
-        >
-          <span class="sr-only">Åpne meny</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-
-        <nav aria-label="Hovedmeny" id="primary-nav">
+        <nav class="site-nav" aria-label="Hovedmeny" id="primary-nav">
           <ul class="nav-links">
             <li>
-              <a href={base} aria-current={currentPath === base ? "page" : undefined}>
-                Hjem
-              </a>
+              <a href={base} aria-current={isMatch("/") ? "page" : undefined}>Hjem</a>
             </li>
             {navItems.map((item) => (
               <li>
-                <a
-                  href={withBase(item.href)}
-                  aria-current={currentPath === withBase(item.href) ? "page" : undefined}
-                >
+                <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
                   {item.label}
                 </a>
               </li>
@@ -155,18 +168,15 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
                 aria-haspopup="true"
                 aria-expanded="false"
                 aria-controls="membership-menu"
-                aria-current={membershipMenu.some((item) => withBase(item.href) === currentPath) ? "page" : undefined}
+                aria-current={membershipMenu.some((item) => isMatch(item.href)) ? "page" : undefined}
               >
                 Medlemskap
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <ul class="nav-dropdown-menu" id="membership-menu" aria-labelledby="membership-menu-toggle">
                 {membershipMenu.map((item) => (
                   <li>
-                    <a
-                      href={withBase(item.href)}
-                      aria-current={currentPath === withBase(item.href) ? "page" : undefined}
-                    >
+                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
                       {item.label}
                     </a>
                   </li>
@@ -174,7 +184,7 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
               </ul>
             </li>
             <li>
-              <a href={withBase("/kontakt")} aria-current={currentPath === withBase("/kontakt") ? "page" : undefined}>
+              <a href={withBase("/kontakt")} aria-current={isMatch("/kontakt") ? "page" : undefined}>
                 Kontakt
               </a>
             </li>
@@ -186,69 +196,139 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
                 aria-haspopup="true"
                 aria-expanded="false"
                 aria-controls="about-menu"
-                aria-current={aboutMenu.some((item) => withBase(item.href) === currentPath) ? "page" : undefined}
+                aria-current={aboutMenu.some((item) => isMatch(item.href)) ? "page" : undefined}
               >
                 Om oss
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <ul class="nav-dropdown-menu" id="about-menu" aria-labelledby="about-menu-toggle">
                 {aboutMenu.map((item) => (
                   <li>
-                    <a
-                      href={withBase(item.href)}
-                      aria-current={currentPath === withBase(item.href) ? "page" : undefined}
-                    >
+                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
                       {item.label}
                     </a>
                   </li>
                 ))}
               </ul>
             </li>
-            <li>
-              <button
-                class="search-toggle"
-                type="button"
-                id="search-toggle"
-                aria-haspopup="dialog"
-              >
-                <span class="sr-only">Søk på nettsiden</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              </button>
-            </li>
           </ul>
         </nav>
+
+        <button class="icon-btn" type="button" id="search-toggle" aria-haspopup="dialog" aria-label="Søk på nettsiden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+
+        <a class="btn btn-red header-cta" href={withBase("/sikkerhetskurs")}>Bli medlem</a>
+
+        <button
+          class="icon-btn nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+          id="nav-toggle"
+        >
+          <span class="sr-only">Åpne meny</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
       </div>
     </header>
 
     <slot name="hero" />
 
-    <main class="container" id="main-content" transition:animate="fade">
-      <slot />
-    </main>
-
-    {!hideSponsorStrip && (
-      <section class="sponsor-strip">
+    {heading && (
+      <section class="page-hero">
         <div class="container">
-          <h2>Samarbeidspartnere</h2>
-          <div class="sponsor-logos">
-            {sponsors.map((s) => (
-              <a href={s.href} target="_blank" rel="noopener">
-                {s.image ? <Image src={s.image} alt={s.name} width={320} /> : s.name}
-                <span class="sr-only"> (åpnes i ny fane)</span>
-              </a>
-            ))}
-          </div>
+          {backHref && (
+            <a class="page-hero-back" href={backHref}>
+              &larr; {backLabel ?? "Tilbake"}
+            </a>
+          )}
+          {eyebrow && <p class="eyebrow label">{eyebrow}</p>}
+          <h1>{heading}</h1>
+          {lead && <p class="page-hero-lead">{lead}</p>}
         </div>
       </section>
     )}
 
+    <main
+      class={fullBleed ? undefined : "container page-main"}
+      id="main-content"
+      transition:animate="fade"
+    >
+      <slot />
+    </main>
+
+    {!hideSponsorStrip && (
+      <>
+        <section class="partners" aria-labelledby="partners-heading">
+          <div class="container">
+            <h2 class="label" id="partners-heading">Samarbeids&shy;partnere</h2>
+            <div class="logos">
+              {sponsors.map((s) => (
+                <a href={s.href} target="_blank" rel="noopener" title={s.name}>
+                  {s.image ? <Image src={s.image} alt={s.name} width={220} /> : s.name}
+                  <span class="sr-only"> (åpnes i ny fane)</span>
+                </a>
+              ))}
+              <p class="grasrot">
+                Spiller du hos Norsk Tipping? Velg <b>Hamar Pistolklubb</b> som grasrotmottaker – org.nr. 919 817 518.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="social" aria-labelledby="social-heading">
+          <div class="container">
+            <div>
+              <h2 id="social-heading">Følg oss</h2>
+              <p>Vaktlister, bilder og kortere beskjeder legges ut i Facebook-gruppa vår.</p>
+            </div>
+            <a class="btn btn-white" href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21z"/></svg>
+              Facebook-gruppa<span class="sr-only"> (åpnes i ny fane)</span>
+            </a>
+          </div>
+        </section>
+      </>
+    )}
+
     <footer class="site-footer">
-      <div class="container">
+      <div class="container footer-grid">
+        <div>
+          <Image class="footer-logo" src={logoHvit} alt="Hamar Pistolklubb" width={185} height={46} />
+          <p>Pistolskyting i Hamar siden 1954. Tilsluttet Norges Sportsskytterforbund (NSF).</p>
+        </div>
+        <div>
+          <h3>Klubben</h3>
+          <ul>
+            <li><a href={withBase("/om-klubben")}>Om klubben</a></li>
+            <li><a href={withBase("/styreinfo")}>Styreinfo</a></li>
+            <li><a href={withBase("/kontakt")}>Kontakt oss</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Medlemskap</h3>
+          <ul>
+            <li><a href={withBase("/sikkerhetskurs")}>Sikkerhetskurs</a></li>
+            <li><a href={withBase("/vapensoknad")}>Våpensøknad</a></li>
+            <li><a href={withBase("/marked")}>Kjøp og salg</a></li>
+            <li><a href="https://app.rubic.no/" target="_blank" rel="noopener">RUBIC<span class="sr-only"> (åpnes i ny fane)</span></a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Stevner</h3>
+          <ul>
+            <li><a href={withBase("/terminliste")}>Terminliste</a></li>
+            <li><a href="https://www.skyting.no/pistol/terminliste-pistol-2/" target="_blank" rel="noopener">Terminliste NSF<span class="sr-only"> (åpnes i ny fane)</span></a></li>
+            <li><a href="https://app.skyting.no/" target="_blank" rel="noopener">SkytterAdmin<span class="sr-only"> (åpnes i ny fane)</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="container footer-bottom">
         <span>&copy; {new Date().getFullYear()} Hamar Pistolklubb</span>
-        <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">
-          Facebook<span class="sr-only"> (åpnes i ny fane)</span>
-        </a>
-        <span class="footer-links">
+        <span>
+          <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook<span class="sr-only"> (åpnes i ny fane)</span></a>
+          {" · "}
           <a href={withBase("/kontakt")}>Kontakt oss</a>
         </span>
       </div>
@@ -262,7 +342,7 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
           <input
             type="search"
             id="search-input"
-            placeholder="Søk på nettsiden…"
+            placeholder="Søk etter nyheter, kurs, banetider…"
             autocomplete="off"
             aria-label="Søk på nettsiden"
           />
@@ -277,6 +357,54 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
     </div>
 
     <script>
+      const DAYS = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
+      const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
+      const SESSIONS: Record<number, { start: [number, number]; end: [number, number] }> = {
+        2: { start: [18, 0], end: [20, 30] },
+        6: { start: [13, 0], end: [16, 30] },
+      };
+      const inSeason = (d: Date) => d.getMonth() >= 8 || d.getMonth() <= 3;
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const hm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+      function updateNextTraining() {
+        const root = document.getElementById("nt-root");
+        const line = document.getElementById("nt-line");
+        if (!root || !line) return;
+
+        const now = new Date();
+        for (let i = 0; i < 400; i++) {
+          const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+          const s = SESSIONS[day.getDay()];
+          if (!s || !inSeason(day)) continue;
+          const start = new Date(day);
+          start.setHours(s.start[0], s.start[1], 0, 0);
+          const end = new Date(day);
+          end.setHours(s.end[0], s.end[1], 0, 0);
+          if (end <= now) continue;
+
+          const isOpen = now >= start;
+          root.classList.toggle("is-open", isOpen);
+          if (isOpen) {
+            line.textContent = `Åpent nå på Ankerskogen · frem til kl. ${hm(end)}`;
+          } else if (!inSeason(now)) {
+            line.textContent = `Innesesong åpner ${day.getDate()}. ${MONTHS_SHORT[day.getMonth()]} kl. ${hm(start)} · Ankerskogen`;
+          } else if (i === 0) {
+            line.textContent = `Trening i dag kl. ${hm(start)}–${hm(end)} · Ankerskogen`;
+          } else if (i === 1) {
+            line.textContent = `Neste trening: i morgen (${DAYS[day.getDay()]}) kl. ${hm(start)} · Ankerskogen`;
+          } else {
+            line.textContent = `Neste trening: ${DAYS[day.getDay()]} ${day.getDate()}. ${MONTHS_SHORT[day.getMonth()]} kl. ${hm(start)} · Ankerskogen`;
+          }
+          return;
+        }
+      }
+
+      updateNextTraining();
+      document.addEventListener("astro:page-load", updateNextTraining);
+    </script>
+
+    <script>
       function closeMobileNav() {
         const toggle = document.getElementById("nav-toggle");
         const nav = document.getElementById("primary-nav");
@@ -286,15 +414,31 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
 
       function initMobileNav() {
         const toggle = document.getElementById("nav-toggle");
-        if (!toggle) return;
+        const nav = document.getElementById("primary-nav");
+        if (!toggle || !nav) return;
 
-        toggle.onclick = () => {
-          const nav = document.getElementById("primary-nav");
-          if (!nav) return;
+        toggle.onclick = (e) => {
+          e.stopPropagation();
           const isOpen = nav.classList.toggle("is-open");
           toggle.setAttribute("aria-expanded", String(isOpen));
         };
       }
+
+      document.addEventListener("click", (e) => {
+        const nav = document.getElementById("primary-nav");
+        const toggle = document.getElementById("nav-toggle");
+        if (
+          nav?.classList.contains("is-open") &&
+          !nav.contains(e.target as Node) &&
+          !toggle?.contains(e.target as Node)
+        ) {
+          closeMobileNav();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeMobileNav();
+      });
 
       initMobileNav();
       document.addEventListener("astro:page-load", () => {
@@ -304,57 +448,52 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
     </script>
 
     <script>
-      // Nav dropdowns ("Medlemskap"): toggle on click, close on
-      // Escape, outside click, or navigation (re-bound on astro:page-load
-      // for view transitions).
+      function closeAllDropdowns(exceptId?: string) {
+        [
+          ["membership-menu-toggle", "membership-menu"],
+          ["about-menu-toggle", "about-menu"],
+        ].forEach(([tId, mId]) => {
+          if (tId === exceptId) return;
+          document.getElementById(tId)?.setAttribute("aria-expanded", "false");
+          document.getElementById(mId)?.classList.remove("is-open");
+        });
+      }
+
       function initDropdown(toggleId: string, menuId: string) {
         const toggle = document.getElementById(toggleId);
         const menu = document.getElementById(menuId);
-        if (!toggle || !menu) return;
-        if (toggle.dataset.dropdownReady === "true") return;
+        if (!toggle || !menu || toggle.dataset.dropdownReady === "true") return;
         toggle.dataset.dropdownReady = "true";
-
-        function close() {
-          toggle!.setAttribute("aria-expanded", "false");
-          menu!.classList.remove("is-open");
-        }
-
-        function open() {
-          toggle!.setAttribute("aria-expanded", "true");
-          menu!.classList.add("is-open");
-        }
 
         toggle.addEventListener("click", (event) => {
           event.stopPropagation();
           const isOpen = toggle.getAttribute("aria-expanded") === "true";
-          if (isOpen) close();
-          else open();
+          closeAllDropdowns(toggleId);
+          toggle.setAttribute("aria-expanded", String(!isOpen));
+          menu.classList.toggle("is-open", !isOpen);
         });
-
-        document.addEventListener("click", (event) => {
-          const target = event.target as Node;
-          if (!menu.contains(target) && !toggle.contains(target)) close();
-        });
-
-        document.addEventListener("keydown", (event) => {
-          if (event.key === "Escape") close();
-        });
-
-        document.addEventListener("astro:page-load", close);
       }
 
-      initDropdown("membership-menu-toggle", "membership-menu");
-      initDropdown("about-menu-toggle", "about-menu");
-      document.addEventListener("astro:page-load", () => {
+      document.addEventListener("click", (event) => {
+        const target = event.target as HTMLElement | null;
+        if (!target?.closest(".nav-dropdown")) closeAllDropdowns();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeAllDropdowns();
+      });
+
+      function setupDropdowns() {
+        closeAllDropdowns();
         initDropdown("membership-menu-toggle", "membership-menu");
         initDropdown("about-menu-toggle", "about-menu");
-      });
+      }
+
+      setupDropdowns();
+      document.addEventListener("astro:page-load", setupDropdowns);
     </script>
 
     <script>
-      // Lightweight site search: fetches a prebuilt JSON index once, then
-      // filters client-side. Works across full page loads and Astro's
-      // client-side view transitions (re-bound on astro:page-load).
       type SearchEntry = { url: string; title: string; text: string };
 
       let index: SearchEntry[] | null = null;
@@ -375,6 +514,47 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         return `${start > 0 ? "…" : ""}${text.slice(start, start + length)}…`;
       }
 
+      function openSearch() {
+        const dialog = document.getElementById("search-dialog");
+        const input = document.getElementById("search-input") as HTMLInputElement | null;
+        const results = document.getElementById("search-results");
+        const empty = document.getElementById("search-empty");
+        if (!dialog || !input || !results) return;
+
+        lastFocused = document.activeElement as HTMLElement | null;
+        dialog.hidden = false;
+        document.body.style.overflow = "hidden";
+        input.value = "";
+        results.replaceChildren();
+        if (empty) empty.hidden = true;
+        input.focus();
+        loadIndex();
+      }
+
+      function closeSearch() {
+        const dialog = document.getElementById("search-dialog");
+        if (!dialog || dialog.hidden) return;
+        dialog.hidden = true;
+        document.body.style.overflow = "";
+        lastFocused?.focus();
+      }
+
+      document.addEventListener("keydown", (event) => {
+        const dialog = document.getElementById("search-dialog");
+        if (!dialog) return;
+        const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+        const typing = tag === "input" || tag === "textarea" || tag === "select";
+        if (
+          ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing)) &&
+          dialog.hidden
+        ) {
+          event.preventDefault();
+          openSearch();
+        } else if (event.key === "Escape" && !dialog.hidden) {
+          closeSearch();
+        }
+      });
+
       function initSearch() {
         const dialog = document.getElementById("search-dialog");
         const backdrop = document.getElementById("search-backdrop");
@@ -384,41 +564,17 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         const results = document.getElementById("search-results");
         const empty = document.getElementById("search-empty");
         if (!dialog || !openBtn || !input || !results) return;
+        if (dialog.dataset.searchReady === "true") return;
+        dialog.dataset.searchReady = "true";
 
-        async function open() {
-          lastFocused = document.activeElement as HTMLElement | null;
-          dialog!.hidden = false;
-          document.body.style.overflow = "hidden";
-          input!.value = "";
-          results!.innerHTML = "";
-          if (empty) empty.hidden = true;
-          input!.focus();
-          await loadIndex();
-        }
-
-        function close() {
-          dialog!.hidden = true;
-          document.body.style.overflow = "";
-          lastFocused?.focus();
-        }
-
-        openBtn.addEventListener("click", open);
-        closeBtn?.addEventListener("click", close);
-        backdrop?.addEventListener("click", close);
-
-        document.addEventListener("keydown", (event) => {
-          if (event.key === "/" && dialog!.hidden && document.activeElement?.tagName !== "INPUT") {
-            event.preventDefault();
-            open();
-          } else if (event.key === "Escape" && !dialog!.hidden) {
-            close();
-          }
-        });
+        openBtn.addEventListener("click", openSearch);
+        closeBtn?.addEventListener("click", closeSearch);
+        backdrop?.addEventListener("click", closeSearch);
 
         input.addEventListener("input", async () => {
           const query = input.value.trim();
           if (!query) {
-            results!.innerHTML = "";
+            results.replaceChildren();
             if (empty) empty.hidden = true;
             return;
           }
@@ -434,11 +590,7 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
 
           if (empty) empty.hidden = matches.length !== 0;
 
-          // Built with DOM APIs (not innerHTML + template string) so
-          // untrusted content - e.g. a news post title/body authored by a
-          // non-technical editor via the GitHub web UI - can never be
-          // interpreted as HTML, only ever inserted as plain text.
-          results!.replaceChildren(
+          results.replaceChildren(
             ...matches.map((entry) => {
               const li = document.createElement("li");
               const link = document.createElement("a");
@@ -461,7 +613,10 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
       }
 
       initSearch();
-      document.addEventListener("astro:page-load", initSearch);
+      document.addEventListener("astro:page-load", () => {
+        document.body.style.overflow = "";
+        initSearch();
+      });
     </script>
   </body>
 </html>

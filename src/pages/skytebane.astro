@@ -12,57 +12,132 @@ const times = [
 
 const slides = [
   { image: indoorsRange2, alt: "Innendørsbanen på Ankerskogen" },
-  // Near-square crop: show the whole frame instead of cropping it further.
   { image: electronicTargetCrop, alt: "Elektroniske skiver på standplass", fit: "contain" as const },
   { image: indoorsRange3, alt: "Innendørsbanen på Ankerskogen" },
 ];
 ---
 
-<Layout title="Skytebane" description="Åpningstider og fasiliteter på Hamar Pistolklubbs innendørsbane i Ankerskogen svømmehall.">
-  <h1>Ankerskogen, Hamar</h1>
-
-  <p class="lead">
-    Vår innendørsbane ligger i kjelleren på Ankerskogen svømmehall. Banen har
-    10 standplasser med både pappskiver og elektroniske skiver fra
-    Megalink, samt 10 elektroniske skiver for luftpistol. Vi skyter med
-    kaliber fra 22LR til 38 Spesial, fra september til slutten av april.
-  </p>
-
-  <table>
-    <caption class="sr-only">Treningstider på Ankerskogen</caption>
-    <thead>
-      <tr>
-        <th>Dag</th>
-        <th>Treningstid</th>
-        <th>Merknad</th>
-      </tr>
-    </thead>
-    <tbody>
-      {times.map((t) => (
-        <tr>
-          <td>{t.day}</td>
-          <td>{t.hours}</td>
-          <td>{t.note}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-
-  <div class="split">
-    <div class="split-carousel">
-      <Carousel slides={slides} ratio="4 / 3" sizes="(max-width: 720px) 100vw, 472px" />
-    </div>
-    <div class="map-embed">
-      <iframe
-        title="Kart til Ankerskogen svømmehall"
-        src="https://www.google.com/maps?q=60.804315,11.065741&z=16&output=embed"
-        width="100%"
-        height="100%"
-        style="border:0;"
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-      ></iframe>
-    </div>
+<Layout
+  title="Skytebane"
+  description="Åpningstider og fasiliteter på Hamar Pistolklubbs innendørsbane i Ankerskogen svømmehall."
+  eyebrow="Innendørsbane · Ankerskogen svømmehall"
+  heading="Ankerskogen, Hamar"
+  lead="Vår innendørsbane ligger i kjelleren på Ankerskogen svømmehall. Vi skyter fra september til slutten av april med kaliber fra .22LR til .38 Spesial samt luftpistol."
+>
+  <div class="range-specs">
+    <div><b>10</b><span>Standplasser (25 m)</span></div>
+    <div><b>10</b><span>Elektroniske luftskiver</span></div>
+    <div><b>Megalink</b><span>Elektroniske skiver</span></div>
+    <div><b>.22LR–.38</b><span>Tillatte kaliber</span></div>
   </div>
+
+  <section class="schedule-section" aria-labelledby="schedule-heading">
+    <h2 class="h-section" id="schedule-heading">Treningstider</h2>
+    <p class="schedule-sub">Innesesong fra september til utgangen av april.</p>
+
+    <table class="schedule-table">
+      <caption class="sr-only">Treningstider på Ankerskogen</caption>
+      <thead>
+        <tr>
+          <th>Dag</th>
+          <th>Treningstid</th>
+          <th>Merknad</th>
+        </tr>
+      </thead>
+      <tbody>
+        {times.map((t) => (
+          <tr>
+            <td>{t.day}</td>
+            <td class="hours-col">{t.hours}</td>
+            <td>{t.note}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="media-section" aria-labelledby="find-heading">
+    <h2 class="h-section" id="find-heading">Bilder og kart</h2>
+    <p class="schedule-sub">Adresse: Ankerskogvegen 7, 2319 Hamar (i kjelleren på Ankerskogen svømmehall).</p>
+
+    <div class="split">
+      <div class="split-carousel">
+        <Carousel slides={slides} ratio="4 / 3" sizes="(max-width: 820px) 100vw, 580px" />
+      </div>
+      <div class="map-embed">
+        <iframe
+          title="Kart til Ankerskogen svømmehall"
+          src="https://www.google.com/maps?q=60.804315,11.065741&z=16&output=embed"
+          width="100%"
+          height="100%"
+          style="border:0;"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+    </div>
+  </section>
 </Layout>
+
+<style>
+  .range-specs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--stone);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--red);
+    margin-bottom: 2.5rem;
+  }
+
+  .range-specs div {
+    padding: 1.15rem 1.25rem;
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .range-specs div + div {
+    border-left: 1px solid var(--line);
+  }
+
+  .range-specs b {
+    font: 900 clamp(1.35rem, 2.3vw, 1.85rem) / 1.05 var(--display);
+    color: var(--red);
+  }
+
+  .range-specs span {
+    font: 700 0.84rem/1.2 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+
+  .schedule-section {
+    margin-bottom: 2.75rem;
+  }
+
+  .schedule-sub {
+    color: var(--gray);
+    margin: 0.55rem 0 1.25rem;
+  }
+
+  .hours-col {
+    font: 700 1.15rem var(--cond);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 820px) {
+    .range-specs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .range-specs div:nth-child(3) {
+      border-left: 0;
+    }
+
+    .range-specs div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+  }
+</style>
 
