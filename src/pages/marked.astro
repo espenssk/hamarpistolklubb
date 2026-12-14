@@ -307,9 +307,86 @@ import Layout from "../layouts/Layout.astro";
 </Layout>
 
 <script>
-  import { initMarkedPage } from "../utils/markedClient";
-  initMarkedPage();
-  document.addEventListener("astro:page-load", initMarkedPage);
+  let clientPromise: Promise<{ initMarkedPage: () => void }> | null = null;
+
+  function loadMarked() {
+    if (!clientPromise) {
+      clientPromise = import("../utils/markedClient");
+    }
+    return clientPromise.then((m) => m.initMarkedPage());
+  }
+
+  function hasSavedSessionOrCallback(): boolean {
+    try {
+      if (
+        location.hash.includes("access_token") ||
+        location.hash.includes("type=recovery") ||
+        location.search.includes("code=")
+      ) {
+        return true;
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i) ?? "";
+        if (key.startsWith("sb-") && key.endsWith("-auth-token")) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function bootstrapMarked() {
+    const root = document.getElementById("marked-app");
+    if (!root || root.dataset.ready === "true" || root.dataset.bootstrapped === "true") return;
+
+    if (hasSavedSessionOrCallback()) {
+      root.dataset.bootstrapped = "true";
+      loadMarked();
+      return;
+    }
+
+    // Logged-out fast path: reveal login/signup instantly (0ms spinner, 0KB Supabase download)
+    // and load the Supabase SDK chunk as soon as the user interacts with the card.
+    root.dataset.bootstrapped = "true";
+    const loadingView = document.getElementById("mk-loading");
+    const authView = document.getElementById("mk-auth");
+    const loginForm = document.getElementById("mk-login-form") as HTMLFormElement | null;
+    const registerForm = document.getElementById("mk-register-form") as HTMLFormElement | null;
+    if (loadingView) loadingView.hidden = true;
+    if (authView) authView.hidden = false;
+
+    const tabs = root.querySelectorAll<HTMLButtonElement>("[data-auth-tab]");
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (root.dataset.ready === "true") return;
+        const isReg = btn.dataset.authTab === "register";
+        tabs.forEach((b) => {
+          const active = (b.dataset.authTab === "register") === isReg;
+          b.setAttribute("aria-selected", String(active));
+          b.classList.toggle("is-active", active);
+        });
+        if (loginForm) loginForm.hidden = isReg;
+        if (registerForm) registerForm.hidden = !isReg;
+        loadMarked();
+      });
+    });
+
+    const triggerLoad = () => {
+      loadMarked();
+    };
+    root.addEventListener("focusin", triggerLoad, { once: true });
+    root.addEventListener("pointerdown", triggerLoad, { once: true });
+
+    [loginForm, registerForm].forEach((form) => {
+      form?.addEventListener("submit", async (e) => {
+        if (root.dataset.ready === "true") return;
+        e.preventDefault();
+        await loadMarked();
+        form.requestSubmit();
+      });
+    });
+  }
+
+  bootstrapMarked();
+  document.addEventListener("astro:page-load", bootstrapMarked);
 </script>
 
 <style is:global>

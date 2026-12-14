@@ -53,13 +53,11 @@ const upcomingEvents = (await getCollection("terminliste"))
     <meta name="robots" content="noindex, nofollow" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none';"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none';"
     />
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
     <title>Opprinnelig forside (arkiv-mockup) · Hamar Pistolklubb</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
+    <style is:inline set:html={`@font-face{font-family:'Orbitron';font-style:normal;font-weight:700 900;font-display:swap;src:url('${withBase("/fonts/orbitron-latin-700-900.woff2")}') format('woff2')}`} />
   </head>
   <body class="orig-body">
     <a class="skip-link" href="#main-content">Hopp til innhold</a>
@@ -120,8 +118,10 @@ const upcomingEvents = (await getCollection("terminliste"))
         src={heroImage}
         alt=""
         class="hero-image hero-image-a"
-        width={1600}
-        height={900}
+        width={1100}
+        widths={[640, 1100]}
+        sizes="100vw"
+        quality={74}
         loading="eager"
         fetchpriority="high"
       />
@@ -129,9 +129,11 @@ const upcomingEvents = (await getCollection("terminliste"))
         src={heroImage2}
         alt=""
         class="hero-image hero-image-b"
-        width={1600}
-        height={900}
-        loading="eager"
+        width={1100}
+        widths={[640, 1100]}
+        sizes="100vw"
+        quality={74}
+        loading="lazy"
       />
       <div class="hero-content container">
         <h1 class="brand-heading">Velkommen til Hamar Pistolklubb</h1>
