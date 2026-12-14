@@ -19,6 +19,16 @@ const base = process.env.BASE_PATH ?? '/';
 export default defineConfig({
   site,
   base,
+  compressHTML: true,
+  prefetch: {
+    prefetchAll: false,
+    defaultStrategy: "hover",
+  },
+  build: {
+    // Inline page CSS directly into <head> to eliminate render-blocking CSS
+    // network round-trips on mobile/4G (meta CSP allows style-src 'unsafe-inline').
+    inlineStylesheets: "always",
+  },
   vite: {
     build: {
       // Astro inlines bundled <script>s smaller than this limit, but the meta

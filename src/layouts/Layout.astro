@@ -70,6 +70,18 @@ const isMatch = (href: string) => {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImageURL = new URL(withBase(ogImage), Astro.site);
+
+const fontOrbitron = withBase("/fonts/orbitron-latin-700-900.woff2");
+const fontBarlowCond700 = withBase("/fonts/barlow-condensed-latin-700.woff2");
+const fontBarlow400 = withBase("/fonts/barlow-latin-400.woff2");
+const fontBarlow700 = withBase("/fonts/barlow-latin-700.woff2");
+
+const fontFaceCss = `
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:700 900;font-display:swap;src:url('${fontOrbitron}') format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600 700;font-display:swap;src:url('${fontBarlowCond700}') format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url('${fontBarlow400}') format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600 700;font-display:swap;src:url('${fontBarlow700}') format('woff2')}
+`.trim();
 ---
 
 <html lang="nb">
@@ -85,8 +97,8 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
       content={`
       default-src 'self';
       script-src 'self' https://web3forms.com https://*.hcaptcha.com 'sha256-bEyn/Jx47k9LFiWea/wVujuVWnZv8TAMijChzOGR2Po=';
-      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-      font-src 'self' https://fonts.gstatic.com;
+      style-src 'self' 'unsafe-inline';
+      font-src 'self';
       img-src 'self' data: blob: https://*.hcaptcha.com https://hrberuwikxvcfvzhvthg.supabase.co;
       connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com https://hrberuwikxvcfvzhvthg.supabase.co;
       frame-src https://*.hcaptcha.com https://www.google.com;
@@ -101,13 +113,11 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
     <link rel="manifest" href={withBase("/site.webmanifest")} />
     <title>{title} · Hamar Pistolklubb</title>
 
-    <!-- 02E Merkevare typography: Orbitron, Barlow & Barlow Condensed -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Orbitron:wght@700;800;900&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Self-hosted WOFF2 fonts: zero third-party DNS/TLS or render-blocking CSS -->
+    <link rel="preload" href={fontOrbitron} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fontBarlowCond700} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fontBarlow400} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={fontFaceCss} />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -266,7 +276,20 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
             <div class="logos">
               {sponsors.map((s) => (
                 <a href={s.href} target="_blank" rel="noopener" title={s.name}>
-                  {s.image ? <Image src={s.image} alt={s.name} width={220} /> : s.name}
+                  {s.image ? (
+                    <Image
+                      src={s.image}
+                      alt={s.name}
+                      width={260}
+                      widths={[160, 260]}
+                      sizes="160px"
+                      quality={76}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    s.name
+                  )}
                   <span class="sr-only"> (åpnes i ny fane)</span>
                 </a>
               ))}
@@ -295,7 +318,7 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
     <footer class="site-footer">
       <div class="container footer-grid">
         <div>
-          <Image class="footer-logo" src={logoHvit} alt="Hamar Pistolklubb" width={185} height={46} />
+          <Image class="footer-logo" src={logoHvit} alt="Hamar Pistolklubb" width={185} height={46} loading="lazy" decoding="async" />
           <p>Pistolskyting i Hamar siden 1954. Tilsluttet Norges Sportsskytterforbund (NSF).</p>
         </div>
         <div>
@@ -357,6 +380,8 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
     </div>
 
     <script>
+      // Single consolidated layout script (topbar live status, mobile nav, dropdowns, and search)
+      // — cuts 4 separate JS network requests per page down to 1.
       const DAYS = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
       const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
       const SESSIONS: Record<number, { start: [number, number]; end: [number, number] }> = {
@@ -400,11 +425,6 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         }
       }
 
-      updateNextTraining();
-      document.addEventListener("astro:page-load", updateNextTraining);
-    </script>
-
-    <script>
       function closeMobileNav() {
         const toggle = document.getElementById("nav-toggle");
         const nav = document.getElementById("primary-nav");
@@ -424,30 +444,6 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         };
       }
 
-      document.addEventListener("click", (e) => {
-        const nav = document.getElementById("primary-nav");
-        const toggle = document.getElementById("nav-toggle");
-        if (
-          nav?.classList.contains("is-open") &&
-          !nav.contains(e.target as Node) &&
-          !toggle?.contains(e.target as Node)
-        ) {
-          closeMobileNav();
-        }
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeMobileNav();
-      });
-
-      initMobileNav();
-      document.addEventListener("astro:page-load", () => {
-        closeMobileNav();
-        initMobileNav();
-      });
-    </script>
-
-    <script>
       function closeAllDropdowns(exceptId?: string) {
         [
           ["membership-menu-toggle", "membership-menu"],
@@ -474,28 +470,7 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         });
       }
 
-      document.addEventListener("click", (event) => {
-        const target = event.target as HTMLElement | null;
-        if (!target?.closest(".nav-dropdown")) closeAllDropdowns();
-      });
-
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeAllDropdowns();
-      });
-
-      function setupDropdowns() {
-        closeAllDropdowns();
-        initDropdown("membership-menu-toggle", "membership-menu");
-        initDropdown("about-menu-toggle", "about-menu");
-      }
-
-      setupDropdowns();
-      document.addEventListener("astro:page-load", setupDropdowns);
-    </script>
-
-    <script>
       type SearchEntry = { url: string; title: string; text: string };
-
       let index: SearchEntry[] | null = null;
       let lastFocused: HTMLElement | null = null;
 
@@ -538,22 +513,6 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         document.body.style.overflow = "";
         lastFocused?.focus();
       }
-
-      document.addEventListener("keydown", (event) => {
-        const dialog = document.getElementById("search-dialog");
-        if (!dialog) return;
-        const tag = (document.activeElement?.tagName ?? "").toLowerCase();
-        const typing = tag === "input" || tag === "textarea" || tag === "select";
-        if (
-          ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing)) &&
-          dialog.hidden
-        ) {
-          event.preventDefault();
-          openSearch();
-        } else if (event.key === "Escape" && !dialog.hidden) {
-          closeSearch();
-        }
-      });
 
       function initSearch() {
         const dialog = document.getElementById("search-dialog");
@@ -612,11 +571,50 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
         });
       }
 
-      initSearch();
-      document.addEventListener("astro:page-load", () => {
-        document.body.style.overflow = "";
-        initSearch();
+      document.addEventListener("click", (event) => {
+        const target = event.target as HTMLElement | null;
+        if (!target?.closest(".nav-dropdown")) closeAllDropdowns();
+        const nav = document.getElementById("primary-nav");
+        const toggle = document.getElementById("nav-toggle");
+        if (
+          nav?.classList.contains("is-open") &&
+          !nav.contains(event.target as Node) &&
+          !toggle?.contains(event.target as Node)
+        ) {
+          closeMobileNav();
+        }
       });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          closeMobileNav();
+          closeAllDropdowns();
+          closeSearch();
+          return;
+        }
+        const dialog = document.getElementById("search-dialog");
+        if (!dialog || !dialog.hidden) return;
+        const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+        const typing = tag === "input" || tag === "textarea" || tag === "select";
+        if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing)) {
+          event.preventDefault();
+          openSearch();
+        }
+      });
+
+      function setupLayout() {
+        document.body.style.overflow = "";
+        updateNextTraining();
+        closeMobileNav();
+        initMobileNav();
+        closeAllDropdowns();
+        initDropdown("membership-menu-toggle", "membership-menu");
+        initDropdown("about-menu-toggle", "about-menu");
+        initSearch();
+      }
+
+      setupLayout();
+      document.addEventListener("astro:page-load", setupLayout);
     </script>
   </body>
 </html>

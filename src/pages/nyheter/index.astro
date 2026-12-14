@@ -35,7 +35,7 @@ const archive = [...archiveMap.entries()]
     <div class="nyheter-list" id="nyheter-list">
       <p class="filter-status" id="filter-status" hidden></p>
       {posts.length === 0 && <p class="lead">Ingen nyheter enda.</p>}
-      {posts.map((post) => {
+      {posts.map((post, idx) => {
         const d = post.data.date;
         const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         return (
@@ -51,7 +51,14 @@ const archive = [...archiveMap.entries()]
                 tabindex="-1"
                 aria-hidden="true"
               >
-                <Image src={post.data.image} alt="" width={360} />
+                <Image
+                  src={post.data.image}
+                  alt=""
+                  width={320}
+                  quality={75}
+                  loading={idx < 2 ? "eager" : "lazy"}
+                  decoding="async"
+                />
               </a>
             )}
             <div class="nyheter-body">
