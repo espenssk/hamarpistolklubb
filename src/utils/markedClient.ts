@@ -13,6 +13,57 @@ interface PendingImage {
   previewUrl: string;
 }
 
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGvxguKAmxyThw-t";
+
+interface TurnstileApi {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      theme?: "light" | "dark" | "auto";
+      callback?: (token: string) => void;
+      "expired-callback"?: () => void;
+      "error-callback"?: () => void;
+    }
+  ) => string;
+  reset: (widgetId?: string) => void;
+  remove: (widgetId: string) => void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let turnstileScriptPromise: Promise<TurnstileApi | null> | null = null;
+
+function loadTurnstileApi(): Promise<TurnstileApi | null> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (turnstileScriptPromise) return turnstileScriptPromise;
+
+  turnstileScriptPromise = new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      "script[src*='challenges.cloudflare.com/turnstile']"
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.turnstile ?? null), { once: true });
+      existing.addEventListener("error", () => resolve(null), { once: true });
+      return;
+    }
+
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve(window.turnstile ?? null);
+    s.onerror = () => resolve(null);
+    document.head.appendChild(s);
+  });
+
+  return turnstileScriptPromise;
+}
+
 const TYPE_LABELS: Record<ListingType, string> = {
   selges: "Selges",
   onskes_kjopt: "Ønskes kjøpt",
@@ -115,6 +166,56 @@ export function initMarkedPage() {
   let lightboxUrls: string[] = [];
   let lightboxIndex = 0;
 
+  // Cloudflare Turnstile state
+  let activeAuthTab: "login" | "register" = !registerForm.hidden ? "register" : "login";
+  let turnstileWidgetId: string | null = null;
+  let captchaToken = "";
+  let turnstileLoadedOk = false;
+
+  async function mountTurnstileForActiveTab() {
+    if (authView.hidden || !document.body.contains(root)) return;
+    const slotId = activeAuthTab === "register" ? "mk-register-turnstile" : "mk-login-turnstile";
+    const slot = document.getElementById(slotId);
+    if (!slot) return;
+
+    const api = await loadTurnstileApi();
+    if (!api || !document.body.contains(slot)) return;
+    turnstileLoadedOk = true;
+
+    if (turnstileWidgetId) {
+      try {
+        api.remove(turnstileWidgetId);
+      } catch {}
+      turnstileWidgetId = null;
+    }
+    captchaToken = "";
+    slot.replaceChildren();
+
+    turnstileWidgetId = api.render(slot, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: "light",
+      callback: (token) => {
+        captchaToken = token;
+      },
+      "expired-callback": () => {
+        captchaToken = "";
+      },
+      "error-callback": () => {
+        captchaToken = "";
+        turnstileLoadedOk = false;
+      },
+    });
+  }
+
+  function resetTurnstile() {
+    captchaToken = "";
+    if (turnstileWidgetId && window.turnstile) {
+      try {
+        window.turnstile.reset(turnstileWidgetId);
+      } catch {}
+    }
+  }
+
   function showAlert(message: string, kind: "info" | "error" | "success" = "info") {
     globalAlert.textContent = message;
     globalAlert.dataset.kind = kind;
@@ -133,10 +234,14 @@ export function initMarkedPage() {
     recoveryView.hidden = view !== "recovery";
     pendingView.hidden = view !== "pending";
     boardView.hidden = view !== "board";
+    if (view === "auth") {
+      mountTurnstileForActiveTab();
+    }
   }
 
   // ---------- Auth tab switching ----------
   function setAuthTab(tab: "login" | "register") {
+    activeAuthTab = tab;
     authTabs.forEach((btn) => {
       const active = btn.dataset.authTab === tab;
       btn.setAttribute("aria-selected", String(active));
@@ -145,6 +250,7 @@ export function initMarkedPage() {
     loginForm.hidden = tab !== "login";
     registerForm.hidden = tab !== "register";
     showAuthMsg("");
+    mountTurnstileForActiveTab();
   }
 
   authTabs.forEach((btn) => {
@@ -197,18 +303,28 @@ export function initMarkedPage() {
       markInvalid(passwordInput, "Skriv inn passordet ditt.");
       return;
     }
+    if (turnstileLoadedOk && !captchaToken) {
+      showAuthMsg("Vent et øyeblikk eller kryss av sikkerhetssjekken (Turnstile) før du logger inn.", "error");
+      return;
+    }
 
     const btn = loginForm.querySelector("button[type='submit']") as HTMLButtonElement;
     const origText = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Logger inn…";
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: captchaToken ? { captchaToken } : undefined,
+      });
       if (error) {
         showAuthMsg(
           error.message.includes("Email not confirmed")
             ? "E-posten din er ikke bekreftet ennå. Sjekk innboksen (og søppelpost) for bekreftelseslenken."
-            : "Feil e-post eller passord.",
+            : error.message.toLowerCase().includes("captcha")
+              ? "Sikkerhetssjekken (Captcha) må fullføres på nytt. Prøv igjen."
+              : "Feil e-post eller passord.",
           "error"
         );
         return;
@@ -218,6 +334,7 @@ export function initMarkedPage() {
     } catch (err) {
       showAuthMsg(`Nettverksfeil ved innlogging: ${err instanceof Error ? err.message : String(err)}`, "error");
     } finally {
+      resetTurnstile();
       btn.disabled = false;
       btn.textContent = origText;
     }
@@ -252,6 +369,10 @@ export function initMarkedPage() {
       markInvalid(passwordInput, "Passordet må være minst 8 tegn.");
       return;
     }
+    if (turnstileLoadedOk && !captchaToken) {
+      showAuthMsg("Vent et øyeblikk eller kryss av sikkerhetssjekken (Turnstile) før du sender forespørsel.", "error");
+      return;
+    }
 
     const btn = registerForm.querySelector("button[type='submit']") as HTMLButtonElement;
     const origText = btn.textContent;
@@ -264,6 +385,7 @@ export function initMarkedPage() {
         password,
         options: {
           emailRedirectTo: redirectTo,
+          captchaToken: captchaToken || undefined,
           data: { full_name, phone },
         },
       });
@@ -286,6 +408,7 @@ export function initMarkedPage() {
     } catch (err) {
       showAuthMsg(`Nettverksfeil: ${err instanceof Error ? err.message : String(err)}`, "error");
     } finally {
+      resetTurnstile();
       btn.disabled = false;
       btn.textContent = origText;
     }
@@ -299,14 +422,25 @@ export function initMarkedPage() {
       emailInput.focus();
       return;
     }
+    if (turnstileLoadedOk && !captchaToken) {
+      showAuthMsg("Vent et øyeblikk på sikkerhetssjekken (Turnstile) og trykk «Glemt passord?» på nytt.", "error");
+      return;
+    }
     forgotBtn.disabled = true;
-    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-    forgotBtn.disabled = false;
-    if (error) {
-      showAuthMsg(`Kunne ikke sende lenke: ${error.message}`, "error");
-    } else {
-      showAuthMsg("Tilbakestillingslenke er sendt på e-post.", "success");
+    try {
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo,
+        captchaToken: captchaToken || undefined,
+      });
+      if (error) {
+        showAuthMsg(`Kunne ikke sende lenke: ${error.message}`, "error");
+      } else {
+        showAuthMsg("Tilbakestillingslenke er sendt på e-post.", "success");
+      }
+    } finally {
+      resetTurnstile();
+      forgotBtn.disabled = false;
     }
   });
 

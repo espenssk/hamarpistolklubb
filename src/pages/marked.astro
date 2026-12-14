@@ -51,6 +51,7 @@ import Layout from "../layouts/Layout.astro";
           <span>Passord</span>
           <input type="password" name="password" autocomplete="current-password" required placeholder="••••••••" />
         </label>
+        <div class="mk-turnstile" id="mk-login-turnstile"></div>
         <div class="mk-form-actions">
           <button type="submit" class="button">Logg inn</button>
           <button type="button" class="mk-link-btn" id="mk-forgot-btn">Glemt passord?</button>
@@ -77,6 +78,7 @@ import Layout from "../layouts/Layout.astro";
           <span>Passord * (minst 8 tegn)</span>
           <input type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="Minst 8 tegn" />
         </label>
+        <div class="mk-turnstile" id="mk-register-turnstile"></div>
         <div class="mk-form-actions">
           <button type="submit" class="button">Send forespørsel om bruker</button>
         </div>
@@ -374,6 +376,12 @@ import Layout from "../layouts/Layout.astro";
     };
     root.addEventListener("focusin", triggerLoad, { once: true });
     root.addEventListener("pointerdown", triggerLoad, { once: true });
+    // Also warm up after first paint so Cloudflare Turnstile solves in the background
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(triggerLoad, { timeout: 900 });
+    } else {
+      setTimeout(triggerLoad, 350);
+    }
 
     [loginForm, registerForm].forEach((form) => {
       form?.addEventListener("submit", async (e) => {
@@ -517,6 +525,16 @@ import Layout from "../layouts/Layout.astro";
     align-items: center;
     gap: 0.75rem 1rem;
     margin-top: 0.25rem;
+  }
+
+  .mk-turnstile {
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+  }
+
+  .mk-turnstile:empty {
+    min-height: 0;
   }
 
   .mk-form-actions .button,
