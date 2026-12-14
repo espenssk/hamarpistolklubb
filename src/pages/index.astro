@@ -114,6 +114,19 @@ const upcomingEvents = (await getCollection("terminliste"))
 
 <Layout title="Hjem" fullBleed>
   <section class="hero">
+    <Image
+      class="photo"
+      src={heroPhotoshoot}
+      alt="Skyttere på pistolbanen"
+      width={1400}
+      widths={[640, 960, 1280, 1400]}
+      sizes="100vw"
+      quality={78}
+      loading="eager"
+      fetchpriority="high"
+      decoding="async"
+    />
+
     <div class="hero-copy">
       <h1>
         <span class="sm">Velkommen til</span>
@@ -134,19 +147,6 @@ const upcomingEvents = (await getCollection("terminliste"))
     </div>
 
     <div class="hero-media">
-      <Image
-        class="photo"
-        src={heroPhotoshoot}
-        alt="Skyttere på pistolbanen"
-        width={1280}
-        widths={[480, 768, 1080, 1280]}
-        sizes="(max-width: 980px) 100vw, 50vw"
-        quality={76}
-        loading="eager"
-        fetchpriority="high"
-        decoding="async"
-      />
-
       {leadItem && (
         <aside class="nw-board" aria-labelledby="board-heading">
           <div class="nwb-head">
@@ -519,17 +519,56 @@ const upcomingEvents = (await getCollection("terminliste"))
     background: var(--black);
     color: #fff;
     position: relative;
+    overflow: hidden;
+  }
+
+  .hero :global(img.photo) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 65% 35%;
+    z-index: 0;
+  }
+
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      90deg,
+      var(--black) 0%,
+      var(--black) 20%,
+      rgba(14, 14, 16, 0) 80%,
+      rgba(14, 14, 16, 0) 100%
+    );
+    pointer-events: none;
   }
 
   .hero-copy {
     position: relative;
-    overflow: hidden;
     padding: clamp(1.8rem, 3.8vw, 3rem) clamp(1.5rem, 3.5vw, 3rem) clamp(1.8rem, 3.8vw, 3rem)
       max(clamp(1rem, 4vw, 2rem), calc((100vw - var(--max)) / 2));
     display: flex;
     flex-direction: column;
     justify-content: center;
-    z-index: 1;
+    z-index: 2;
+  }
+
+  .hero-copy h1,
+  .hero-lead {
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+  }
+
+  .actions .btn-outline {
+    background: rgba(14, 14, 16, 0.45);
+  }
+
+  .actions .btn-outline:hover {
+    background: #fff;
+    color: var(--black);
   }
 
   .hero-copy::after {
@@ -595,32 +634,11 @@ const upcomingEvents = (await getCollection("terminliste"))
 
   .hero-media {
     position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     padding: 1.4rem max(clamp(1rem, 4vw, 2rem), calc((100vw - var(--max)) / 2)) 1.4rem 1.25rem;
-  }
-
-  .hero-media :global(img.photo) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 32% 35%;
-  }
-
-  .hero-media::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      var(--black) 0%,
-      rgba(14, 14, 16, 0.08) 18%,
-      rgba(14, 14, 16, 0.04) 55%,
-      rgba(14, 14, 16, 0.22) 100%
-    );
   }
 
   /* Nyhetsvindu 02E: Hvitt Aktuelt-vindu */
@@ -1411,14 +1429,6 @@ const upcomingEvents = (await getCollection("terminliste"))
     .hero-media {
       padding: 0.5rem clamp(1rem, 4vw, 2rem) 1.6rem;
       justify-content: stretch;
-    }
-
-    .hero-media :global(img.photo) {
-      opacity: 0.5;
-    }
-
-    .hero-media::after {
-      background: linear-gradient(180deg, var(--black) 0%, rgba(14, 14, 16, 0.28) 45%, rgba(14, 14, 16, 0.48) 100%);
     }
 
     .nw-board {
