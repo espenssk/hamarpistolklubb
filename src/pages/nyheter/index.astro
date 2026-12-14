@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
 
 const posts = (await getCollection("nyheter")).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
@@ -9,13 +10,9 @@ const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 
 const recentPosts = posts.slice(0, 5);
-
-// Unique categories, in the order they first appear among the newest posts.
 const categories = [...new Set(posts.map((p) => p.data.category).filter(Boolean))] as string[];
 
-// Group posts by year-month for the "Arkiv" widget, e.g. key "2026-03",
-// label "mars 2026" - newest first.
-const archiveFormatter = new Intl.DateTimeFormat("no-NO", { month: "long", year: "numeric" });
+const archiveFormatter = new Intl.DateTimeFormat("nb-NO", { month: "long", year: "numeric" });
 const archiveMap = new Map<string, string>();
 for (const post of posts) {
   const d = post.data.date;
@@ -27,33 +24,67 @@ const archive = [...archiveMap.entries()]
   .map(([key, label]) => ({ key, label }));
 ---
 
-<Layout title="Nyheter" description="Siste nytt fra Hamar Pistolklubb.">
-  <h1>Nyheter</h1>
-
+<Layout
+  title="Nyheter"
+  description="Siste nytt, oppslag og kunngjøringer fra Hamar Pistolklubb."
+  eyebrow="Aktuelt · Nyhetsarkiv"
+  heading="Nyheter"
+  lead="Siste nytt, årsmøteinnkallinger, vaktlister og meldinger fra styret i Hamar Pistolklubb."
+>
   <div class="nyheter-layout">
     <div class="nyheter-list" id="nyheter-list">
-      <p class="lead filter-status" id="filter-status" hidden></p>
+      <p class="filter-status" id="filter-status" hidden></p>
       {posts.length === 0 && <p class="lead">Ingen nyheter enda.</p>}
       {posts.map((post) => {
         const d = post.data.date;
         const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         return (
-          <div
-            class="card nyheter-item"
+          <article
+            class:list={["nyheter-item", { "has-thumb": Boolean(post.data.image) }]}
             data-category={post.data.category ?? ""}
             data-archive={yearMonth}
           >
-            <h2><a href={withBase(`/nyheter/${post.id}/`)}>{post.data.title}</a></h2>
-            <p class="lead">
-              {post.data.date.toLocaleDateString("no-NO")}
-              {post.data.summary ? ` · ${post.data.summary}` : ""}
-            </p>
-          </div>
+            {post.data.image && (
+              <a
+                class:list={["nyheter-thumb", { "is-contain": post.data.imageFit === "contain" }]}
+                href={withBase(`/nyheter/${post.id}/`)}
+                tabindex="-1"
+                aria-hidden="true"
+              >
+                <Image src={post.data.image} alt="" width={360} />
+              </a>
+            )}
+            <div class="nyheter-body">
+              <div class="nyheter-meta">
+                {post.data.category && <span class="nyheter-cat">{post.data.category}</span>}
+                <time datetime={d.toISOString().slice(0, 10)}>
+                  {d.toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" })}
+                </time>
+              </div>
+              <h2><a href={withBase(`/nyheter/${post.id}/`)}>{post.data.title}</a></h2>
+              {post.data.summary && <p>{post.data.summary}</p>}
+              <a class="nyheter-read" href={withBase(`/nyheter/${post.id}/`)}>Les saken &rarr;</a>
+            </div>
+          </article>
         );
       })}
     </div>
 
-    <aside class="nyheter-sidebar" aria-label="Nyheter - filtrering og oversikt">
+    <aside class="nyheter-sidebar" aria-label="Nyheter – filtrering og oversikt">
+      {categories.length > 0 && (
+        <section class="sidebar-widget">
+          <h2>Kategorier</h2>
+          <div class="cat-pills">
+            <a href={withBase("/nyheter/")}>Alle</a>
+            {categories.map((category) => (
+              <a href={`?kategori=${encodeURIComponent(category)}`} data-filter-category={category}>
+                {category}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section class="sidebar-widget">
         <h2>Nyeste innlegg</h2>
         <ul>
@@ -61,27 +92,12 @@ const archive = [...archiveMap.entries()]
             <li>
               <a href={withBase(`/nyheter/${post.id}/`)}>{post.data.title}</a>
               <span class="widget-date">
-                {post.data.date.toLocaleDateString("no-NO", { day: "numeric", month: "long", year: "numeric" })}
+                {post.data.date.toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" })}
               </span>
             </li>
           ))}
         </ul>
       </section>
-
-      {categories.length > 0 && (
-        <section class="sidebar-widget">
-          <h2>Kategorier</h2>
-          <ul>
-            {categories.map((category) => (
-              <li>
-                <a href={`?kategori=${encodeURIComponent(category)}`} data-filter-category={category}>
-                  {category}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {archive.length > 0 && (
         <section class="sidebar-widget">
@@ -104,31 +120,129 @@ const archive = [...archiveMap.entries()]
 <style>
   .nyheter-layout {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(220px, 1fr);
-    gap: clamp(1.5rem, 4vw, 2.5rem);
+    grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr);
+    gap: clamp(1.75rem, 4vw, 2.75rem);
     align-items: start;
   }
 
-  .nyheter-list > .card + .card {
-    margin-top: 1rem;
+  .nyheter-list {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .nyheter-item {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--red);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.35rem;
+    display: grid;
+    gap: 1.15rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .nyheter-item:hover {
+    box-shadow: 0 12px 28px -18px rgba(14, 14, 16, 0.35);
+  }
+
+  .nyheter-item.has-thumb {
+    grid-template-columns: 160px 1fr;
+    align-items: center;
+  }
+
+  .nyheter-thumb {
+    display: block;
+    width: 160px;
+    aspect-ratio: 4 / 3;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--stone);
+  }
+
+  .nyheter-thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .nyheter-thumb.is-contain {
+    background: #fff;
+    padding: 0.65rem;
+  }
+
+  .nyheter-thumb.is-contain :global(img) {
+    object-fit: contain;
+  }
+
+  .nyheter-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font: 700 0.78rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 0.4rem;
+  }
+
+  .nyheter-cat {
+    background: var(--red);
+    color: #fff;
+    padding: 0.2rem 0.48rem;
+    border-radius: 2px;
+  }
+
+  .nyheter-body h2 {
+    font: 700 clamp(1.2rem, 2.2vw, 1.45rem) / 1.2 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .nyheter-body h2 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .nyheter-body h2 a:hover {
+    color: var(--red);
+  }
+
+  .nyheter-body p {
+    margin: 0.45rem 0 0;
+    color: #44444a;
+  }
+
+  .nyheter-read {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 0.6rem;
+    font: 700 0.84rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--red);
+    text-decoration: none;
+  }
+
+  .nyheter-read:hover {
+    text-decoration: underline;
   }
 
   .filter-status {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0 0 1rem;
-  }
-
-  .filter-status a {
+    margin: 0;
+    padding: 0.85rem 1.1rem;
+    background: var(--stone);
+    border-left: 4px solid var(--red);
     font-weight: 600;
   }
 
   .sidebar-widget {
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--ink);
     border-radius: var(--radius);
-    background: var(--color-surface);
-    padding: clamp(1rem, 2.5vw, 1.25rem);
+    background: var(--stone);
+    padding: 1.15rem 1.25rem;
   }
 
   .sidebar-widget + .sidebar-widget {
@@ -136,53 +250,98 @@ const archive = [...archiveMap.entries()]
   }
 
   .sidebar-widget h2 {
-    margin: 0 0 0.75rem;
+    font: 800 0.92rem/1 var(--display);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 0.9rem;
+  }
+
+  .cat-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .cat-pills a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0.35rem 0.7rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: 700 0.82rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .cat-pills a:hover,
+  .cat-pills a.is-active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
   }
 
   .sidebar-widget ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
+    display: grid;
+    gap: 0.65rem;
   }
 
   .sidebar-widget li {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    gap: 0.15rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--line);
   }
 
-  .sidebar-widget a {
+  .sidebar-widget li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .sidebar-widget ul a {
+    color: var(--ink);
+    font-weight: 600;
     text-decoration: none;
+    line-height: 1.3;
   }
 
-  .sidebar-widget a:hover {
-    text-decoration: underline;
-  }
-
-  .sidebar-widget a.is-active {
-    font-weight: 700;
-    color: var(--color-primary-dark);
+  .sidebar-widget ul a:hover,
+  .sidebar-widget ul a.is-active {
+    color: var(--red);
   }
 
   .widget-date {
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: var(--color-muted);
+    font: 700 0.76rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray);
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 880px) {
     .nyheter-layout {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .nyheter-item.has-thumb {
+      grid-template-columns: 1fr;
+    }
+
+    .nyheter-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
     }
   }
 </style>
 
 <script>
-  // Client-side filtering by category/archive month via URL query params
-  // (?kategori=X / ?arkiv=YYYY-MM) - works on a static export since there's
-  // no server involved, just show/hide the already-rendered cards.
   function applyFilter() {
     const params = new URLSearchParams(window.location.search);
     const category = params.get("kategori");
@@ -198,24 +357,21 @@ const archive = [...archiveMap.entries()]
       if (visible) visibleCount++;
     });
 
-    document.querySelectorAll<HTMLAnchorElement>("[data-filter-category], [data-filter-archive]").forEach((link) => {
-      const isActive =
-        (link.dataset.filterCategory && link.dataset.filterCategory === category) ||
-        (link.dataset.filterArchive && link.dataset.filterArchive === archive);
-      link.classList.toggle("is-active", Boolean(isActive));
-    });
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-filter-category], [data-filter-archive]")
+      .forEach((link) => {
+        const isActive =
+          (link.dataset.filterCategory && link.dataset.filterCategory === category) ||
+          (link.dataset.filterArchive && link.dataset.filterArchive === archive);
+        link.classList.toggle("is-active", Boolean(isActive));
+      });
 
     const status = document.getElementById("filter-status");
     if (status) {
       if (category || archive) {
-        // Built with DOM APIs (not innerHTML + template string) so an
-        // attacker-controlled ?kategori=/?arkiv= value can never be
-        // interpreted as HTML - it's always inserted as plain text.
         status.replaceChildren();
         status.append(`Viser ${visibleCount} innlegg`);
-        if (category) {
-          status.append(" i «", category, "»");
-        }
+        if (category) status.append(" i «", category, "»");
         status.append(". ");
         const link = document.createElement("a");
         link.href = `${import.meta.env.BASE_URL}nyheter/`;

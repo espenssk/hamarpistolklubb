@@ -1,0 +1,495 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import { buildICS } from "../../utils/ics";
+import { sponsors } from "../../data/sponsors";
+import logoHorizontal from "../../assets/images/logo-horizontal.svg";
+import heroImage from "../../assets/images/range_0.jpg";
+import heroImage2 from "../../assets/images/range_3.jpg";
+import NewsCard from "../../components/NewsCard.astro";
+
+const base = import.meta.env.BASE_URL;
+const withBase = (path: string) => base + path.replace(/^\//, "");
+
+const proofPoints = [
+  { value: "1954", label: "Stiftet" },
+  { value: "NSF", label: "Tilsluttet Norges Skytterforbund" },
+  { value: "300+", label: "Medlemmer" },
+];
+
+const navItems = [
+  { href: "/nyheter", label: "Nyheter" },
+  { href: "/skytebane", label: "Skytebane" },
+  { href: "/terminliste", label: "Terminliste" },
+];
+
+const membershipMenu = [
+  { href: "/sikkerhetskurs", label: "Sikkerhetskurs" },
+  { href: "/vapensoknad", label: "Våpensøknad" },
+  { href: "/marked", label: "Kjøp og salg" },
+];
+
+const aboutMenu = [
+  { href: "/om-klubben", label: "Om klubben" },
+  { href: "/styreinfo", label: "Styreinfo" },
+];
+
+const news = (await getCollection("nyheter"))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 6);
+
+const now = new Date();
+const upcomingEvents = (await getCollection("terminliste"))
+  .filter((event) => event.data.date.valueOf() >= now.valueOf())
+  .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf())
+  .slice(0, 5);
+---
+
+<!doctype html>
+<html lang="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none';"
+    />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <title>Opprinnelig forside (arkiv-mockup) · Hamar Pistolklubb</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body class="orig-body">
+    <a class="skip-link" href="#main-content">Hopp til innhold</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href={base}>
+          <Image class="logo" src={logoHorizontal} alt="Hamar Pistolklubb" width={4164} height={1037} />
+        </a>
+
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="orig-nav"
+          id="orig-nav-toggle"
+        >
+          <span class="sr-only">Åpne meny</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <nav aria-label="Hovedmeny" id="orig-nav">
+          <ul class="nav-links">
+            <li><a href={withBase("/mockups/original/")} aria-current="page">Hjem</a></li>
+            {navItems.map((item) => (
+              <li><a href={withBase(item.href)}>{item.label}</a></li>
+            ))}
+            <li class="nav-dropdown">
+              <button class="nav-dropdown-toggle" type="button" id="orig-mem-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="orig-mem-menu">
+                Medlemskap
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <ul class="nav-dropdown-menu" id="orig-mem-menu" aria-labelledby="orig-mem-toggle">
+                {membershipMenu.map((item) => (
+                  <li><a href={withBase(item.href)}>{item.label}</a></li>
+                ))}
+              </ul>
+            </li>
+            <li><a href={withBase("/kontakt")}>Kontakt</a></li>
+            <li class="nav-dropdown">
+              <button class="nav-dropdown-toggle" type="button" id="orig-about-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="orig-about-menu">
+                Om oss
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <ul class="nav-dropdown-menu" id="orig-about-menu" aria-labelledby="orig-about-toggle">
+                {aboutMenu.map((item) => (
+                  <li><a href={withBase(item.href)}>{item.label}</a></li>
+                ))}
+              </ul>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero">
+      <Image
+        src={heroImage}
+        alt=""
+        class="hero-image hero-image-a"
+        width={1600}
+        height={900}
+        loading="eager"
+        fetchpriority="high"
+      />
+      <Image
+        src={heroImage2}
+        alt=""
+        class="hero-image hero-image-b"
+        width={1600}
+        height={900}
+        loading="eager"
+      />
+      <div class="hero-content container">
+        <h1 class="brand-heading">Velkommen til Hamar Pistolklubb</h1>
+        <p class="lead">
+          Hamar Pistolklubb er stedet for deg som vil prøve pistolskyting –
+          enten du er nysgjerrig nybegynner eller erfaren
+          konkurranseutøver. Vi trener på Ankerskogen, legger vekt på trygg
+          og sikker skyteopplæring, og har et sosialt og inkluderende
+          miljø.
+        </p>
+        <a class="button" href={withBase("/kontakt")}>Kontakt oss</a>
+      </div>
+
+      <div class="hero-stats" aria-label="Om klubben i korte trekk">
+        <div class="hero-stats-inner container">
+          {proofPoints.map((p) => (
+            <div class="hero-stat">
+              <span class="hero-stat-value">{p.value}</span>
+              <span class="hero-stat-label">{p.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <main class="container" id="main-content">
+      <div class="home-layout">
+        {news.length > 0 && (
+          <section class="home-news">
+            <div class="news-grid">
+              {news.map((post, index) => (
+                <NewsCard
+                  href={withBase(`/nyheter/${post.id}/`)}
+                  title={post.data.title}
+                  date={post.data.date}
+                  category={post.data.category}
+                  image={post.data.image}
+                  imageFit={post.data.imageFit}
+                  featured={index === 0}
+                />
+              ))}
+              <a class="news-card news-card-viewall" href={withBase("/nyheter")}>
+                <span class="news-card-viewall-media" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                </span>
+                <span class="news-card-viewall-label">Se alle nyheter</span>
+              </a>
+            </div>
+          </section>
+        )}
+
+        <div class="home-side">
+          <section class="home-sponsors" aria-labelledby="home-sponsors-heading">
+            <h2 id="home-sponsors-heading">Samarbeidspartnere</h2>
+            <div class="home-sponsors-grid">
+              {sponsors.map((s) => (
+                <a href={s.href} target="_blank" rel="noopener" title={s.name}>
+                  {s.image ? <Image src={s.image} alt={s.name} width={160} /> : s.name}
+                  <span class="sr-only"> (åpnes i ny fane)</span>
+                </a>
+              ))}
+            </div>
+          </section>
+
+          <aside class="home-events" aria-labelledby="events-heading">
+            <h2 id="events-heading">Kommende arrangementer</h2>
+            {upcomingEvents.length > 0 ? (
+              <ul class="event-list">
+                {upcomingEvents.map((event) => (
+                  <li class="event-item">
+                    <div class="event-date">
+                      <span class="event-day">{event.data.date.toLocaleDateString("no-NO", { day: "numeric" })}</span>
+                      <span class="event-month">{event.data.date.toLocaleDateString("no-NO", { month: "short" })}</span>
+                    </div>
+                    <div class="event-body">
+                      <p class="event-title">{event.data.title}</p>
+                      {event.data.location && <p class="event-location">{event.data.location}</p>}
+                      <a class="ics-link" href={buildICS(event)} download={`${event.id}.ics`}>
+                        + Kalender
+                      </a>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p class="lead" style="flex: 1;">Ingen planlagte arrangementer akkurat nå.</p>
+            )}
+            <a class="button" href={withBase("/terminliste")}>Se hele terminlisten</a>
+          </aside>
+
+          <section class="home-social" aria-labelledby="home-social-heading">
+            <h2 id="home-social-heading">Følg oss</h2>
+            <p>Vaktlister, bilder og kortere beskjeder legges ut i Facebook-gruppa vår.</p>
+            <a
+              class="home-social-link"
+              href="https://www.facebook.com/groups/423546947796062"
+              target="_blank"
+              rel="noopener"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-3a4 4 0 0 0-4 4v3H5v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+              Facebook<span class="sr-only"> (åpnes i ny fane)</span>
+            </a>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <span>&copy; {new Date().getFullYear()} Hamar Pistolklubb · Opprinnelig design (arkiv-mockup)</span>
+        <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">
+          Facebook<span class="sr-only"> (åpnes i ny fane)</span>
+        </a>
+        <span class="footer-links">
+          <a href={withBase("/kontakt")}>Kontakt oss</a>
+        </span>
+      </div>
+    </footer>
+
+    <nav class="mk-switch" aria-label="Bytt mockup">
+      <a href={withBase("/mockups/")}>← Mockups</a>
+      <span class="mk-sep" aria-hidden="true"></span>
+      <a href={withBase("/mockups/merkevare/")}>◎<span> Oversikt</span></a>
+      <span class="mk-sep" aria-hidden="true"></span>
+      <a href={withBase("/mockups/original/")} aria-current="page">Opprinnelig</a>
+      <a href={withBase("/mockups/merkevare/02-merkevare.html")}>02 Merkevare</a>
+      <a href={withBase("/mockups/merkevare/02e-merkevare-oppslag.html")}>02E Hurtigleser</a>
+      <span class="mk-sep" aria-hidden="true"></span>
+      <a href={base}>Nåværende side</a>
+    </nav>
+
+    <script>
+      const navToggle = document.getElementById("orig-nav-toggle");
+      const origNav = document.getElementById("orig-nav");
+      navToggle?.addEventListener("click", () => {
+        if (!origNav) return;
+        const open = origNav.classList.toggle("is-open");
+        navToggle.setAttribute("aria-expanded", String(open));
+      });
+
+      function bindOrigDropdown(toggleId: string, menuId: string) {
+        const toggle = document.getElementById(toggleId);
+        const menu = document.getElementById(menuId);
+        if (!toggle || !menu) return;
+        const close = () => {
+          toggle.setAttribute("aria-expanded", "false");
+          menu.classList.remove("is-open");
+        };
+        toggle.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = toggle.getAttribute("aria-expanded") === "true";
+          isOpen ? close() : (toggle.setAttribute("aria-expanded", "true"), menu.classList.add("is-open"));
+        });
+        document.addEventListener("click", (e) => {
+          if (!menu.contains(e.target as Node) && !toggle.contains(e.target as Node)) close();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") close();
+        });
+      }
+      bindOrigDropdown("orig-mem-toggle", "orig-mem-menu");
+      bindOrigDropdown("orig-about-toggle", "orig-about-menu");
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .orig-body {
+    --color-bg: #ffffff;
+    --color-text: #1f2421;
+    --color-muted: #5b645e;
+    --color-primary: #0e7490;
+    --color-primary-dark: #0b5563;
+    --color-border: #e3e7e4;
+    --color-surface: #f6f8f6;
+    --color-accent-blue: #1450a3;
+    --color-accent-gold: #d4a017;
+    --radius: 10px;
+    --max-width: 960px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding-bottom: 3.5rem;
+    background: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.6;
+  }
+
+  .orig-body * { box-sizing: border-box; }
+  .orig-body .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  .orig-body .skip-link {
+    position: absolute; top: -3rem; left: 1rem; background: var(--color-primary);
+    color: #fff; padding: 0.6rem 1rem; border-radius: 0 0 var(--radius) var(--radius);
+    z-index: 100; text-decoration: none;
+  }
+  .orig-body .skip-link:focus { top: 0; }
+  .orig-body a { color: var(--color-primary); }
+  .orig-body .container {
+    max-width: var(--max-width);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 1.5rem);
+  }
+  .orig-body .site-header {
+    border-bottom: 1px solid var(--color-border);
+    position: sticky; top: 0; background: var(--color-bg); z-index: 10;
+  }
+  .orig-body .header-inner {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 0.85rem; padding-block: clamp(1rem, 3vw, 1.5rem) clamp(0.75rem, 2vw, 1.1rem);
+    position: relative;
+  }
+  .orig-body .brand { display: flex; align-items: center; text-decoration: none; }
+  .orig-body .logo { height: clamp(36px, 6vw, 48px); width: auto; object-fit: contain; }
+  .orig-body .nav-links {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 0.5rem 1.75rem; list-style: none; margin: 0; padding: 0;
+  }
+  .orig-body .nav-links a {
+    text-decoration: none; color: var(--color-muted); font-size: 0.95rem;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .orig-body .nav-links a:hover,
+  .orig-body .nav-links a[aria-current="page"] { color: var(--color-primary); }
+  .orig-body .nav-dropdown { position: relative; }
+  .orig-body .nav-dropdown-toggle {
+    display: inline-flex; align-items: center; gap: 0.3rem; border: none; background: none;
+    padding: 0; color: var(--color-muted); font: inherit; font-size: 0.95rem;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer;
+  }
+  .orig-body .nav-dropdown-toggle svg { width: 12px; height: 12px; transition: transform 0.15s ease; }
+  .orig-body .nav-dropdown-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .orig-body .nav-dropdown-menu {
+    display: none; position: absolute; top: calc(100% + 0.75rem); left: 50%; translate: -50% 0;
+    min-width: 160px; background: var(--color-bg); border: 1px solid var(--color-border);
+    border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    list-style: none; margin: 0; padding: 0.4rem; z-index: 20;
+  }
+  .orig-body .nav-dropdown-menu.is-open { display: block; }
+  .orig-body .nav-dropdown-menu a {
+    display: block; padding: 0.5rem 0.75rem; border-radius: 8px; text-decoration: none;
+    color: var(--color-text); font-size: 0.9rem; font-weight: 500; text-transform: none;
+    letter-spacing: normal; text-align: left; white-space: nowrap;
+  }
+  .orig-body .nav-dropdown-menu a:hover { background: var(--color-surface); color: var(--color-primary); }
+  .orig-body .nav-toggle {
+    display: none; align-items: center; justify-content: center;
+    width: 40px; height: 40px; padding: 0; border: 1px solid var(--color-border);
+    border-radius: 8px; background: var(--color-bg); color: var(--color-text); cursor: pointer;
+  }
+  .orig-body .nav-toggle svg { width: 55%; height: 55%; }
+  @media (max-width: 720px) {
+    .orig-body .nav-toggle { display: inline-flex; position: absolute; right: 1.25rem; top: 1.25rem; }
+    .orig-body #orig-nav { display: none; width: 100%; }
+    .orig-body #orig-nav.is-open { display: block; }
+    .orig-body .nav-links { flex-direction: column; gap: 0.75rem; padding-block: 1rem 0.5rem; border-top: 1px solid var(--color-border); }
+    .orig-body .nav-dropdown-menu { position: static; translate: none; box-shadow: none; border: none; width: 100%; padding: 0; margin-top: 0.5rem; }
+    .orig-body .nav-dropdown-menu a { text-align: center; padding-inline: 0; }
+  }
+
+  .orig-body main { padding-block: 2.5rem 4rem; }
+  .orig-body h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-top: 0; }
+  .orig-body h2 { font-size: clamp(1.15rem, 2.6vw, 1.4rem); }
+  .orig-body .lead { color: var(--color-muted); font-size: 1.05rem; max-width: 60ch; }
+  .orig-body .button {
+    display: inline-block; background: var(--color-primary); color: #fff;
+    padding: 0.6rem 1.2rem; border-radius: var(--radius); text-decoration: none; font-weight: 600;
+  }
+  .orig-body .button:hover { background: var(--color-primary-dark); }
+
+  .orig-body .hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    min-height: clamp(230px, 28vw, 380px); display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .orig-body .hero-image {
+    position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover;
+  }
+  .orig-body .hero-image-a { animation: orig-crossfade 14s ease-in-out infinite; }
+  .orig-body .hero-image-b { animation: orig-crossfade 14s ease-in-out infinite; animation-delay: -7s; }
+  @keyframes orig-crossfade { 0%, 40% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
+  .orig-body .hero::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, rgba(30, 18, 4, 0.55) 0%, rgba(35, 22, 6, 0.82) 100%);
+  }
+  .orig-body .hero-content { padding-block: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 2vw, 1.5rem); color: #fff; }
+  .orig-body .hero-content h1,
+  .orig-body .hero-content .lead { text-shadow: 0 1px 3px rgba(0,0,0,0.75), 0 2px 10px rgba(0,0,0,0.55); }
+  .orig-body .hero-content .lead { max-width: 640px; color: rgba(255,255,255,0.92); }
+  .orig-body .hero-stats { position: relative; background: rgba(8, 14, 28, 0.55); border-top: 1px solid rgba(255,255,255,0.18); }
+  .orig-body .hero-stats::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--color-accent-blue), var(--color-accent-gold));
+  }
+  .orig-body .hero-stats-inner { display: flex; flex-wrap: wrap; gap: clamp(1rem, 3vw, 2rem); padding-block: clamp(0.6rem, 1.5vw, 0.9rem); }
+  .orig-body .hero-stat { flex: 1 1 140px; text-align: center; }
+  .orig-body .hero-stat-value { display: block; font-size: clamp(1rem, 2.2vw, 1.25rem); font-weight: 700; color: #fff; }
+  .orig-body .hero-stat-label { display: flex; align-items: center; justify-content: center; min-height: 2.4em; font-size: 0.78rem; line-height: 1.2; color: rgba(255,255,255,0.75); }
+
+  .orig-body .home-layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); gap: clamp(1.5rem, 4vw, 2.5rem); align-items: start; }
+  @media (max-width: 820px) { .orig-body .home-layout { grid-template-columns: 1fr; } }
+  .orig-body .news-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: clamp(1rem, 2.5vw, 1.5rem); margin: 0 0 1.5rem; }
+  .orig-body .news-card { border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); overflow: hidden; display: flex; flex-direction: column; }
+  .orig-body .news-card-media { position: relative; display: block; aspect-ratio: 4 / 3; background: var(--color-primary); overflow: hidden; }
+  .orig-body .news-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .orig-body .news-card-media[data-fit="contain"] { background: #fff; padding: clamp(0.75rem, 3%, 1.75rem); }
+  .orig-body .news-card-media[data-fit="contain"] img { object-fit: contain; }
+  .orig-body .news-card-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #fff; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); }
+  .orig-body .news-card-placeholder svg { width: 2.5rem; height: 2.5rem; }
+  .orig-body .news-card-tag { position: absolute; left: 0.6rem; bottom: 0.6rem; background: var(--color-bg); color: var(--color-primary-dark); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 0.25rem 0.55rem; border-radius: 999px; }
+  .orig-body .news-card h3 { margin: 0.8rem 0.9rem 0; font-size: 1.05rem; line-height: 1.35; }
+  .orig-body .news-card h3 a { color: var(--color-text); text-decoration: none; }
+  .orig-body .news-card-date { margin: 0.35rem 0.9rem 0.9rem; color: var(--color-muted); font-size: 0.85rem; }
+  .orig-body .news-card-featured { grid-column: 1 / -1; }
+  .orig-body .news-card-featured .news-card-media { aspect-ratio: 21 / 9; }
+  .orig-body .news-card-viewall { align-items: center; text-decoration: none; color: var(--color-text); }
+  .orig-body .news-card-viewall-media { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; background: var(--color-bg); border-bottom: 1px solid var(--color-border); color: var(--color-primary); }
+  .orig-body .news-card-viewall-media svg { width: 2.25rem; height: 2.25rem; }
+  .orig-body .news-card-viewall-label { margin: 0.8rem 0.9rem 0.9rem; font-weight: 600; color: var(--color-primary); }
+
+  .orig-body .home-side { display: flex; flex-direction: column; gap: 1.5rem; }
+  .orig-body .home-sponsors,
+  .orig-body .home-events,
+  .orig-body .home-social { border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); padding: 1.25rem; }
+  .orig-body .home-sponsors h2,
+  .orig-body .home-events h2,
+  .orig-body .home-social h2 { margin: 0 0 0.75rem; line-height: 1.1; }
+  .orig-body .home-sponsors-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+  .orig-body .home-sponsors-grid a { display: inline-flex; align-items: center; flex: 1 1 130px; height: 44px; }
+  .orig-body .home-sponsors-grid img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+  .orig-body .home-social p { margin: 0 0 0.9rem; color: var(--color-muted); font-size: 0.9rem; }
+  .orig-body .home-social-link { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600; text-decoration: none; }
+  .orig-body .home-social-link svg { width: 18px; height: 18px; }
+  .orig-body .site-footer { border-top: 1px solid var(--color-border); color: var(--color-muted); font-size: 0.9rem; }
+  .orig-body .site-footer .container { padding-block: 1.5rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+
+  .orig-body .mk-switch {
+    position: fixed; left: 50%; bottom: max(10px, calc(8px + env(safe-area-inset-bottom)));
+    transform: translateX(-50%); z-index: 900; display: flex; gap: 3px; align-items: center;
+    padding: 5px; border-radius: 999px; background: rgba(17, 17, 17, 0.92);
+    backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    font: 600 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
+  }
+  .orig-body .mk-switch::-webkit-scrollbar { display: none; }
+  .orig-body .mk-switch a {
+    color: #fff; text-decoration: none; min-height: 36px; display: inline-flex;
+    align-items: center; justify-content: center; border-radius: 999px;
+    padding: 0 12px; opacity: 0.85; white-space: nowrap; flex: none;
+  }
+  .orig-body .mk-switch a:hover { opacity: 1; background: rgba(255,255,255,0.14); }
+  .orig-body .mk-switch a[aria-current="page"] { background: #fff; color: #111; opacity: 1; }
+  .orig-body .mk-switch .mk-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.25); margin: 0 2px; flex: none; }
+  @media (max-width: 520px) {
+    .orig-body .mk-switch a { padding: 0 10px; font-size: 12.5px; }
+    .orig-body .mk-switch a span { display: none; }
+  }
+</style>

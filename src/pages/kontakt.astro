@@ -7,15 +7,16 @@ const WEB3FORMS_ACCESS_KEY = "TODO-REPLACE-WITH-YOUR-WEB3FORMS-ACCESS-KEY";
 const base = import.meta.env.BASE_URL;
 ---
 
-<Layout title="Kontakt" description="Kontakt Hamar Pistolklubb om medlemskap, banetider eller sikkerhetskurs.">
-  <h1>Kontakt oss</h1>
-  <p class="lead">
-    Har du spørsmål om medlemskap, sikkerhetskurs eller annet? Send oss
-    en melding, så svarer vi så snart vi kan.
-  </p>
-
+<Layout
+  title="Kontakt"
+  description="Kontakt Hamar Pistolklubb om medlemskap, banetider eller sikkerhetskurs."
+  eyebrow="Ta kontakt · Hamar Pistolklubb"
+  heading="Kontakt oss"
+  lead="Har du spørsmål om medlemskap, sikkerhetskurs, banetider eller våpensøknad? Send oss en melding, så svarer vi så snart vi kan."
+>
+  <div class="contact-layout">
   <form
-    class="card"
+    class="card contact-card"
     id="contact-form"
     action="https://api.web3forms.com/submit"
     method="POST"
@@ -115,20 +116,59 @@ const base = import.meta.env.BASE_URL;
     <button class="button" type="submit">Send melding</button>
   </form>
 
+  <aside class="contact-aside">
+    <div class="card-dark">
+      <h2>Skytebane &amp; besøk</h2>
+      <p>
+        <strong>Ankerskogen svømmehall (kjeller)</strong><br />
+        Ankerskogvegen 7, 2319 Hamar
+      </p>
+      <p>
+        <strong>Treningstider (september–april):</strong><br />
+        Tirsdag kl. 18:00–20:30<br />
+        Lørdag kl. 13:00–16:30
+      </p>
+    </div>
+  </aside>
+  </div>
+
 </Layout>
 
 <script src="https://web3forms.com/client/script.js" async defer is:inline></script>
 
 <style>
+  .contact-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    gap: clamp(1.5rem, 4vw, 2.5rem);
+    align-items: start;
+  }
+
+  .contact-aside h2 {
+    font: 800 1.15rem/1.15 var(--display);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .contact-aside p {
+    margin: 0 0 0.85rem;
+    color: rgba(255, 255, 255, 0.84);
+  }
+
+  .contact-aside p:last-child {
+    margin-bottom: 0;
+  }
+
   .field {
     margin-bottom: 1rem;
   }
 
   label {
     display: block;
-    font-weight: 600;
-    margin-bottom: 0.3rem;
-    font-size: 0.95rem;
+    font: 700 0.9rem/1.2 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
   }
 
   input[type="text"],
@@ -137,19 +177,29 @@ const base = import.meta.env.BASE_URL;
   select,
   textarea {
     width: 100%;
-    padding: 0.55rem 0.7rem;
+    min-height: 44px;
+    padding: 0.6rem 0.8rem;
     border: 1px solid var(--color-border);
-    border-radius: 6px;
+    border-radius: 3px;
     font: inherit;
+    font-size: 1rem;
     background: var(--color-bg);
     color: var(--color-text);
   }
 
   .field-checkbox label {
     display: flex;
-    gap: 0.5rem;
-    font-weight: 400;
+    gap: 0.55rem;
+    font: 400 0.96rem/1.5 var(--body);
+    letter-spacing: normal;
+    text-transform: none;
     align-items: flex-start;
+  }
+
+  @media (max-width: 860px) {
+    .contact-layout {
+      grid-template-columns: 1fr;
+    }
   }
 
   .field-checkbox input {

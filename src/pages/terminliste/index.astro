@@ -3,9 +3,14 @@ import Layout from "../../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { buildICS } from "../../utils/ics";
 
-const events = (await getCollection("terminliste")).sort(
+const startOfToday = new Date();
+startOfToday.setHours(0, 0, 0, 0);
+
+const allEvents = (await getCollection("terminliste")).sort(
   (a, b) => a.data.date.valueOf() - b.data.date.valueOf()
 );
+
+const upcomingEvents = allEvents.filter((e) => e.data.date.valueOf() >= startOfToday.valueOf());
 
 const links = [
   {
@@ -26,139 +31,211 @@ const links = [
 ];
 ---
 
-<Layout title="Terminliste" description="Terminliste for klubbarrangementer og lenker til NSFs terminliste, SkytterAdmin og RUBIC.">
-  <h1>Terminliste</h1>
-  <p class="lead">
-    Her finner du klubbens egne arrangementer. Stevner utenfor klubben,
-    påmelding og medlemsopplysninger administreres i Skytterforbundets
-    systemer:
-  </p>
-
+<Layout
+  title="Terminliste"
+  description="Terminliste for klubbarrangementer og lenker til NSFs terminliste, SkytterAdmin og RUBIC."
+  eyebrow="Stevner og trening · Kalender"
+  heading="Terminliste"
+  lead="Her finner du klubbens faste treningstider, egne arrangementer og direkte inngang til Skytterforbundets systemer."
+>
   <ul class="link-cards">
     {links.map((link) => (
       <li>
         <a href={link.href} target="_blank" rel="noopener">
-          {link.label}<span class="sr-only"> (åpnes i ny fane)</span>
+          <span class="link-card-title">
+            {link.label}
+            <span aria-hidden="true">&nearr;</span>
+            <span class="sr-only"> (åpnes i ny fane)</span>
+          </span>
+          <span class="link-card-desc">{link.description}</span>
         </a>
-        <span>{link.description}</span>
       </li>
     ))}
   </ul>
 
-  {events.length > 0 && (
-    <>
-      <h2>Klubbarrangementer</h2>
+  <div class="card-dark regular-bar">
+    <div>
+      <b>Faste treninger · Ankerskogen</b>
+      <span>Tirsdag kl. 18:00–20:30 (innslipp 18 og 19) · Lørdag kl. 13:00–16:30 (innslipp 13 og 14) · September–april</span>
+    </div>
+  </div>
 
-      <div class="field">
-        <label for="event-search">Søk i klubbarrangementer</label>
-        <input
-          id="event-search"
-          type="search"
-          placeholder="Søk på navn eller sted…"
-          autocomplete="off"
-        />
-      </div>
+  <section class="club-events" aria-labelledby="club-events-heading">
+    <h2 class="h-section" id="club-events-heading">Kommende klubbarrangementer</h2>
 
-      <table id="events-table">
-        <thead>
-          <tr>
-            <th>Dato</th>
-            <th>Arrangement</th>
-            <th>Sted</th>
-            <th><span class="sr-only">Kalender</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {events.map((event) => (
-            <tr data-search={`${event.data.title} ${event.data.location ?? ""}`.toLowerCase()}>
-              <td data-label="Dato">{event.data.date.toLocaleDateString("no-NO")}</td>
-              <td data-label="Arrangement">{event.data.title}</td>
-              <td data-label="Sted">{event.data.location ?? "—"}</td>
-              <td>
-                <a
-                  class="ics-link"
-                  href={buildICS(event)}
-                  download={`${event.id}.ics`}
-                >
-                  +&nbsp;Kalender
-                </a>
-              </td>
+    {upcomingEvents.length > 0 ? (
+      <>
+        <div class="field">
+          <label for="event-search">Søk i klubbarrangementer</label>
+          <input
+            id="event-search"
+            type="search"
+            placeholder="Søk på navn eller sted…"
+            autocomplete="off"
+          />
+        </div>
+
+        <table id="events-table">
+          <thead>
+            <tr>
+              <th>Dato</th>
+              <th>Arrangement</th>
+              <th>Sted</th>
+              <th><span class="sr-only">Kalender</span></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <p class="lead" id="no-results" hidden>Ingen arrangementer matcher søket.</p>
-      <p class="sr-only" id="search-status" role="status" aria-live="polite"></p>
-    </>
-  )}
+          </thead>
+          <tbody>
+            {upcomingEvents.map((event) => (
+              <tr data-search={`${event.data.title} ${event.data.location ?? ""}`.toLowerCase()}>
+                <td data-label="Dato">{event.data.date.toLocaleDateString("nb-NO")}</td>
+                <td data-label="Arrangement">{event.data.title}</td>
+                <td data-label="Sted">{event.data.location ?? "—"}</td>
+                <td>
+                  <a class="ics-btn" href={buildICS(event)} download={`${event.id}.ics`}>
+                    + Kalender
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="lead" id="no-results" hidden>Ingen arrangementer matcher søket.</p>
+        <p class="sr-only" id="search-status" role="status" aria-live="polite"></p>
+      </>
+    ) : (
+      <div class="card" style="margin-top: 1.25rem;">
+        <p style="margin: 0;">
+          Ingen kommende klubbstevner er publisert akkurat nå. Følg med i{" "}
+          <a href="https://www.skyting.no/pistol/terminliste-pistol-2/" target="_blank" rel="noopener">
+            NSFs terminliste
+          </a>{" "}
+          og i{" "}
+          <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">
+            Facebook-gruppa vår
+          </a>{" "}
+          for nye datoer.
+        </p>
+      </div>
+    )}
+  </section>
 </Layout>
 
 <style>
   .link-cards {
     list-style: none;
     padding: 0;
-    margin-block: 1.25rem 2rem;
+    margin: 0 0 1.75rem;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0.75rem;
-  }
-
-  .link-cards li {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    padding: 0.9rem 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
   }
 
   .link-cards a {
-    font-weight: 600;
+    display: block;
+    height: 100%;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--red);
+    border-radius: var(--radius);
+    background: var(--stone);
+    padding: 1.15rem 1.25rem;
+    text-decoration: none;
+    color: var(--ink);
+    transition: transform 0.15s, background 0.15s;
   }
 
-  /* Direct child only, so the nested .sr-only span keeps its own styles. */
-  .link-cards > li > span {
+  .link-cards a:hover {
+    transform: translateY(-2px);
+    background: #fff;
+  }
+
+  .link-card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: 700 1.2rem/1.15 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  .link-cards a:hover .link-card-title {
+    color: var(--red);
+  }
+
+  .link-card-desc {
     display: block;
-    margin-top: 0.2rem;
-    color: var(--color-muted);
-    font-size: 0.9rem;
+    margin-top: 0.35rem;
+    color: var(--gray);
+    font-size: 0.95rem;
+  }
+
+  .regular-bar {
+    margin-bottom: 2.5rem;
+  }
+
+  .regular-bar b {
+    display: block;
+    font: 700 1.25rem/1.15 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.2rem;
+  }
+
+  .regular-bar span {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .club-events h2 {
+    margin-bottom: 1.25rem;
   }
 
   .field {
-    margin-bottom: 1rem;
+    margin-bottom: 1.1rem;
     max-width: 24rem;
   }
 
   .field label {
     display: block;
-    font-weight: 600;
-    margin-bottom: 0.3rem;
-    font-size: 0.95rem;
+    font: 700 0.88rem/1.2 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
   }
 
   #event-search {
     width: 100%;
-    padding: 0.55rem 0.7rem;
-    border: 1px solid var(--color-border);
-    border-radius: 6px;
+    min-height: 44px;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
     font: inherit;
-    background: var(--color-bg);
-    color: var(--color-text);
+    font-size: 1rem;
+    background: #fff;
+    color: var(--ink);
   }
 
-  .ics-link {
+  .ics-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    font: 700 0.82rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
     white-space: nowrap;
-    font-size: 0.9rem;
   }
 
-  /* Below 720px there isn't room for 4 real columns without squeezing
-     "Arrangement"/"Sted" so tight that long words like "Ankerskogen"
-     get broken mid-word. Instead, each row becomes a card and each
-     cell becomes a labelled block (label from the data-label attribute),
-     stacked full-width so nothing needs to wrap awkwardly. */
-  @media (max-width: 720px) {
-    #events-table {
-      font-size: 0.95rem;
-    }
+  .ics-btn:hover {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
 
+  @media (max-width: 720px) {
     #events-table thead {
       position: absolute;
       width: 1px;
@@ -178,13 +255,11 @@ const links = [
 
     #events-table tr {
       margin-bottom: 0.9rem;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--red);
       border-radius: var(--radius);
-      padding: 0.75rem 0.9rem;
-    }
-
-    #events-table tr:last-child {
-      margin-bottom: 0;
+      padding: 0.85rem 1rem;
+      background: var(--stone);
     }
 
     #events-table td {
@@ -196,27 +271,20 @@ const links = [
     #events-table td[data-label]::before {
       content: attr(data-label);
       display: block;
-      font-size: 0.75rem;
-      font-weight: 600;
+      font: 700 0.75rem/1 var(--cond);
       text-transform: uppercase;
-      letter-spacing: 0.02em;
-      color: var(--color-muted);
-      margin-bottom: 0.1rem;
+      letter-spacing: 0.1em;
+      color: var(--gray);
+      margin-bottom: 0.15rem;
     }
 
     #events-table td:last-child {
       padding-top: 0.5rem;
     }
-
-    .ics-link {
-      font-size: 0.9rem;
-    }
   }
 </style>
 
 <script>
-  // Re-bound on astro:page-load so the filter keeps working after client-side
-  // navigation; the ready flag prevents binding the same input twice.
   function initEventSearch() {
     const input = document.getElementById("event-search") as HTMLInputElement | null;
     if (!input || input.dataset.searchReady === "true") return;

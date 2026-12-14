@@ -30,59 +30,131 @@ const lover = [
 ];
 ---
 
-<Layout title="Styreinfo" description="Referater fra styremøter, årsmøteprotokoller og klubbens lover i Hamar Pistolklubb.">
-  <h1>Styreinfo</h1>
-  <p class="lead">
-    Her finner du referater fra styremøter, protokoller fra årsmøtene og
-    klubbens lover. Alle dokumentene er PDF-filer.
-  </p>
+<Layout
+  title="Styreinfo"
+  description="Referater fra styremøter, årsmøteprotokoller og klubbens lover i Hamar Pistolklubb."
+  eyebrow="Om oss · Dokumenter og referater"
+  heading="Styreinfo"
+  lead="Her finner du protokoller fra årsmøtene, referater fra styremøter og klubbens gjeldende lover (PDF)."
+>
+  <div class="doc-sections">
+    <section aria-labelledby="arsmote-heading">
+      <h2 class="h-section" id="arsmote-heading">Årsmøter</h2>
+      <ul class="doc-list">
+        {arsmote.map((doc) => (
+          <li>
+            <a href={withBase(doc.file)}>
+              <span>
+                <time>{doc.date}</time>
+                <strong>{doc.label}</strong>
+              </span>
+              <span class="pdf-badge">PDF</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-  <h2>Årsmøter</h2>
-  <ul class="doc-list">
-    {arsmote.map((doc) => (
-      <li>
-        <a href={withBase(doc.file)}>{doc.date} – {doc.label}</a>
-      </li>
-    ))}
-  </ul>
+    <section aria-labelledby="styremote-heading">
+      <h2 class="h-section" id="styremote-heading">Referater fra styremøter</h2>
+      <ul class="doc-list">
+        {styremoter.map((doc) => (
+          <li>
+            <a href={withBase(doc.file)}>
+              <span>
+                <time>{doc.date}</time>
+                <strong>Referat fra styremøte</strong>
+              </span>
+              <span class="pdf-badge">PDF</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-  <h2>Referater fra styremøter</h2>
-  <ul class="doc-list">
-    {styremoter.map((doc) => (
-      <li>
-        <a href={withBase(doc.file)}>{doc.date} – Referat fra styremøte</a>
-      </li>
-    ))}
-  </ul>
+    <section aria-labelledby="lover-heading">
+      <h2 class="h-section" id="lover-heading">Klubbens lover</h2>
+      <ul class="doc-list">
+        {lover.map((doc) => (
+          <li>
+            <a href={withBase(doc.file)}>
+              <span>
+                <strong>{doc.label}</strong>
+              </span>
+              <span class="pdf-badge">PDF</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
 
-  <h2>Klubbens lover</h2>
-  <ul class="doc-list">
-    {lover.map((doc) => (
-      <li>
-        <a href={withBase(doc.file)}>{doc.label}</a>
-      </li>
-    ))}
-  </ul>
-
-  <p>
-    Har du en sak du ønsker at styret skal behandle?
-    Ta kontakt via <a href={withBase("/kontakt")}>kontaktsiden</a>.
+  <p style="margin-top: 2rem;">
+    Har du en sak du ønsker at styret skal behandle? Ta kontakt via{" "}
+    <a href={withBase("/kontakt")}>kontaktsiden</a>.
   </p>
 </Layout>
 
 <style>
+  .doc-sections {
+    display: grid;
+    gap: 2.5rem;
+  }
+
   .doc-list {
     list-style: none;
     padding: 0;
-    margin-block: 1rem;
+    margin: 1.1rem 0 0;
+    border-top: 2px solid var(--ink);
   }
 
-  .doc-list li + li {
-    border-top: 1px solid var(--color-border);
+  .doc-list li {
+    border-bottom: 1px solid var(--line);
   }
 
   .doc-list a {
-    display: block;
-    padding: 0.6rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 0.65rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+
+  .doc-list a:hover {
+    background: var(--stone);
+    color: var(--red);
+  }
+
+  .doc-list time {
+    display: inline-block;
+    min-width: 6.5rem;
+    font: 700 0.86rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    color: var(--gray);
+  }
+
+  .doc-list strong {
+    font-weight: 600;
+  }
+
+  .pdf-badge {
+    flex: none;
+    font: 700 0.75rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.5rem;
+    background: var(--stone);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--ink);
+  }
+
+  .doc-list a:hover .pdf-badge {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
   }
 </style>

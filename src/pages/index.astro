@@ -1,583 +1,1581 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import NewsCard from "../components/NewsCard.astro";
 import { getCollection } from "astro:content";
 import { buildICS } from "../utils/ics";
-import { Image } from "astro:assets";
-import heroImage from "../assets/images/range_0.jpg";
-import heroImage2 from "../assets/images/range_3.jpg";
-import { sponsors } from "../data/sponsors";
+import { Image, getImage } from "astro:assets";
+import heroPhotoshoot from "../assets/images/ute-skyttere.webp";
+import rangeStandplass from "../assets/images/inne-standplass.webp";
+import fallbackNewsImg from "../assets/images/inne-hall.webp";
 
-const proofPoints = [
-  { value: "1954", label: "Stiftet" },
-  { value: "NSF", label: "Tilsluttet Norges Skytterforbund" },
-  { value: "300+", label: "Medlemmer" },
-];
-
-// BASE_URL always ends with "/" - turns a root-relative path like "/kontakt"
-// into a link that works under whichever base astro.config.mjs builds with.
 const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 
-const news = (await getCollection("nyheter"))
+function stripMarkdown(md: string): string {
+  return md
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/[*_>`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function resolvePostLink(rawHref: string, postId: string): string {
+  if (/^(https?:|mailto:|tel:)/i.test(rawHref)) return rawHref;
+  if (rawHref.startsWith("/")) return withBase(rawHref);
+  try {
+    const postBase = new URL(withBase(`/nyheter/${postId}/`), "https://example.invalid");
+    return new URL(rawHref, postBase).pathname;
+  } catch {
+    return rawHref;
+  }
+}
+
+function extractPostLinks(md: string, postId: string): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  const seen = new Set<string>();
+  const regex = /(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(md)) !== null && out.length < 5) {
+    const label = match[1].replace(/[*_`]/g, "").trim();
+    const resolved = resolvePostLink(match[2].trim(), postId);
+    if (!label || seen.has(resolved)) continue;
+    seen.add(resolved);
+    out.push([label, resolved]);
+  }
+  return out;
+}
+
+const rawNews = (await getCollection("nyheter"))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 6);
 
-const now = new Date();
+const fallbackOpt = await getImage({ src: fallbackNewsImg, width: 960, format: "webp" });
+
+const qrItems = await Promise.all(
+  rawNews.map(async (post) => {
+    const imgOpt = post.data.image
+      ? await getImage({ src: post.data.image, width: 960, format: "webp" })
+      : fallbackOpt;
+    const thumbOpt = post.data.image
+      ? await getImage({ src: post.data.image, width: 320, format: "webp" })
+      : await getImage({ src: fallbackNewsImg, width: 320, format: "webp" });
+
+    const longDate = post.data.date.toLocaleDateString("nb-NO", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const shortDate = post.data.date.toLocaleDateString("nb-NO", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    const ddmm = `${String(post.data.date.getDate()).padStart(2, "0")}.${String(
+      post.data.date.getMonth() + 1
+    ).padStart(2, "0")}`;
+
+    const bodyPlain = stripMarkdown(post.body ?? "");
+    const combinedText = post.data.summary
+      ? bodyPlain && !bodyPlain.startsWith(post.data.summary.slice(0, 30))
+        ? `${post.data.summary} ${bodyPlain}`
+        : post.data.summary
+      : bodyPlain;
+
+    return {
+      category: post.data.category ?? "Aktuelt",
+      meta: `${post.data.category ?? "Aktuelt"} · ${longDate}`,
+      shortDate,
+      ddmm,
+      title: post.data.title,
+      img: imgOpt.src,
+      thumb: thumbOpt.src,
+      contain: post.data.imageFit === "contain",
+      text: combinedText.length > 360 ? `${combinedText.slice(0, 357).trimEnd()}…` : combinedText,
+      docs: extractPostLinks(post.body ?? "", post.id),
+      url: withBase(`/nyheter/${post.id}/`),
+    };
+  })
+);
+
+const leadItem = qrItems[0];
+const listItems = qrItems.slice(1, 4);
+const tickerItems = qrItems.slice(0, 4);
+
+const startOfToday = new Date();
+startOfToday.setHours(0, 0, 0, 0);
+
 const upcomingEvents = (await getCollection("terminliste"))
-  .filter((event) => event.data.date.valueOf() >= now.valueOf())
+  .filter((event) => event.data.date.valueOf() >= startOfToday.valueOf())
   .sort((a, b) => a.data.date.valueOf() - b.data.date.valueOf())
-  .slice(0, 5);
+  .slice(0, 3);
 ---
 
-<Layout title="Hjem" hideSponsorStrip>
-  <section class="hero" slot="hero">
-    <Image
-      src={heroImage}
-      alt=""
-      class="hero-image hero-image-a"
-      width={1600}
-      height={900}
-      loading="eager"
-      fetchpriority="high"
-    />
-    <Image
-      src={heroImage2}
-      alt=""
-      class="hero-image hero-image-b"
-      width={1600}
-      height={900}
-      loading="eager"
-    />
-    <div class="hero-content container">
-      <h1 class="brand-heading">Velkommen til Hamar Pistolklubb</h1>
-      <p class="lead">
-        Hamar Pistolklubb er stedet for deg som vil prøve pistolskyting –
-        enten du er nysgjerrig nybegynner eller erfaren
-        konkurranseutøver. Vi trener på Ankerskogen, legger vekt på trygg
-        og sikker skyteopplæring, og har et sosialt og inkluderende
-        miljø.
+<Layout title="Hjem" fullBleed>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow label">Siden 1954 · Ankerskogen, Hamar</p>
+      <h1>
+        <span class="sm">Velkommen til</span>
+        <span class="lg">Hamar</span>
+        <span class="lg red">Pistolklubb</span>
+      </h1>
+      <p class="hero-lead">
+        Stedet for deg som vil prøve pistolskyting – enten du er nysgjerrig nybegynner eller erfaren
+        konkurranseutøver. Trygg skyteopplæring og sosialt miljø i Ankerskogen.
       </p>
-      <a class="button" href={withBase("/kontakt")}>Kontakt oss</a>
+      <div class="actions">
+        <a class="btn btn-red" href={withBase("/sikkerhetskurs")}>
+          Prøv pistolskyting
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn btn-outline" href={withBase("/kontakt")}>Kontakt oss</a>
+      </div>
     </div>
 
-    <div class="hero-stats" aria-label="Om klubben i korte trekk">
-      <div class="hero-stats-inner container">
-        {proofPoints.map((p) => (
-          <div class="hero-stat">
-            <span class="hero-stat-value">{p.value}</span>
-            <span class="hero-stat-label">{p.label}</span>
+    <div class="hero-media">
+      <Image
+        class="photo"
+        src={heroPhotoshoot}
+        alt="Skyttere på pistolbanen"
+        width={1400}
+        loading="eager"
+        fetchpriority="high"
+      />
+
+      {leadItem && (
+        <aside class="nw-board" aria-labelledby="board-heading">
+          <div class="nwb-head">
+            <h2 class="nwb-title" id="board-heading"><i></i>Aktuelt nå</h2>
+            <a class="nwb-all" href={withBase("/nyheter")}>Alle saker &rarr;</a>
           </div>
-        ))}
+
+          <button class="nwb-lead" type="button" data-qr-open="0">
+            <div class:list={["nwb-thumb", { "is-contain": leadItem.contain }]}>
+              <img src={leadItem.thumb} alt="" loading="eager" />
+            </div>
+            <div>
+              <div class="nwb-meta">
+                <span class="nwb-pill">Ny</span>
+                <span>{leadItem.shortDate}</span>
+              </div>
+              <h3>{leadItem.title}</h3>
+              <span class="nwb-open">Åpne i hurtigleser &rarr;</span>
+            </div>
+          </button>
+
+          {listItems.length > 0 && (
+            <ul class="nwb-rows">
+              {listItems.map((item, idx) => (
+                <li>
+                  <button class="nwb-row" type="button" data-qr-open={String(idx + 1)}>
+                    <span>
+                      <small>{item.category} · {item.shortDate}</small>
+                      <strong>{item.title}</strong>
+                    </span>
+                    <span class="nwb-qbtn">Les</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+      )}
+    </div>
+  </section>
+
+  {tickerItems.length > 0 && (
+    <div class="ticker-bar" aria-label="Korte oppslag">
+      <div class="container ticker-inner">
+        <span class="ticker-tag">Siste oppslag</span>
+        <div class="ticker-items">
+          {tickerItems.map((item, idx) => (
+            <>
+              {idx > 0 && <span aria-hidden="true">·</span>}
+              <button type="button" data-qr-open={String(idx)}>
+                <time>{item.ddmm}</time>
+                {item.title}
+              </button>
+            </>
+          ))}
+        </div>
+      </div>
+    </div>
+  )}
+
+  <section class="statband" aria-label="Om klubben i korte trekk">
+    <div class="container">
+      <div><b>1954</b><span>Stiftet</span></div>
+      <div><b>NSF</b><span>Norges Sportsskytter&shy;forbund</span></div>
+      <div><b>300+</b><span>Medlemmer</span></div>
+      <div><b>10</b><span>Standplasser i Ankerskogen</span></div>
+    </div>
+  </section>
+
+  <section class="steps-sec" aria-labelledby="steps-heading">
+    <div class="container">
+      <div class="sec-top">
+        <h2 class="h-section" id="steps-heading">Slik blir du skytter</h2>
+        <p>
+          I starten trenger du ikke kjøpe noe selv – klubben har utlånsvåpen og hørselsvern/briller,
+          så du kan prøve sporten før du investerer.
+        </p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <span class="n">01</span>
+          <h3>Sikkerhetskurs</h3>
+          <p>Én lørdag med teori og praktisk skyting: våpenhåndtering, lover og regler.</p>
+        </div>
+        <div class="step">
+          <span class="n">02</span>
+          <h3>Fire treninger</h3>
+          <p>Etter kurset skyter du fire treninger med praktisk skyting før kursbeviset utstedes.</p>
+        </div>
+        <div class="step">
+          <span class="n">03</span>
+          <h3>Bli medlem</h3>
+          <p>Tren fast på Ankerskogen, bli med på stevner – og søk etter hvert om eget våpen.</p>
+        </div>
+      </div>
+      <div class="course-bar">
+        <div>
+          <b>Sikkerhetskurs · kr 2 000</b>
+          <span>Kurs holdes fra september til mars · Medlemskontingent kr 1 250</span>
+        </div>
+        <a class="btn btn-red" href={withBase("/sikkerhetskurs")}>
+          Meld deg på
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
       </div>
     </div>
   </section>
 
-  <div class="home-layout">
-    {news.length > 0 && (
-      <section class="home-news">
-        <div class="news-grid">
-          {news.map((post, index) => (
-            <NewsCard
-              href={withBase(`/nyheter/${post.id}/`)}
-              title={post.data.title}
-              date={post.data.date}
-              category={post.data.category}
-              image={post.data.image}
-              imageFit={post.data.imageFit}
-              featured={index === 0}
-            />
-          ))}
-          <a class="news-card news-card-viewall" href={withBase("/nyheter")}>
-            <span class="news-card-viewall-media" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 12h14" />
-                <path d="m13 6 6 6-6 6" />
-              </svg>
-            </span>
-            <span class="news-card-viewall-label">Se alle nyheter</span>
-          </a>
-        </div>
-      </section>
-    )}
-
-    <div class="home-side">
-      <section class="home-sponsors" aria-labelledby="home-sponsors-heading">
-        <h2 id="home-sponsors-heading">Samarbeidspartnere</h2>
-        <div class="home-sponsors-grid">
-          {sponsors.map((s) => (
-            <a href={s.href} target="_blank" rel="noopener" title={s.name}>
-              {s.image ? <Image src={s.image} alt={s.name} width={160} /> : s.name}
-              <span class="sr-only"> (åpnes i ny fane)</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <aside class="home-events" aria-labelledby="events-heading">
-        <h2 id="events-heading">Kommende arrangementer</h2>
-        {upcomingEvents.length > 0 ? (
-          <ul class="event-list">
-            {upcomingEvents.map((event) => (
-              <li class="event-item">
-                <div class="event-date">
-                  <span class="event-day">{event.data.date.toLocaleDateString("no-NO", { day: "numeric" })}</span>
-                  <span class="event-month">{event.data.date.toLocaleDateString("no-NO", { month: "short" })}</span>
-                </div>
-                <div class="event-body">
-                  <p class="event-title">{event.data.title}</p>
-                  {event.data.location && <p class="event-location">{event.data.location}</p>}
-                  <a class="ics-link" href={buildICS(event)} download={`${event.id}.ics`}>
-                    + Kalender
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="lead" style="flex: 1;">Ingen planlagte arrangementer akkurat nå.</p>
-        )}
-        <a class="button" href={withBase("/terminliste")}>Se hele terminlisten</a>
-      </aside>
-
-      <section class="home-social" aria-labelledby="home-social-heading">
-        <h2 id="home-social-heading">Følg oss</h2>
-        <p>Vaktlister, bilder og kortere beskjeder legges ut i Facebook-gruppa vår.</p>
-        <a
-          class="home-social-link"
-          href="https://www.facebook.com/groups/423546947796062"
-          target="_blank"
-          rel="noopener"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h-3a4 4 0 0 0-4 4v3H5v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-          Facebook<span class="sr-only"> (åpnes i ny fane)</span>
+  <section class="events-sec" aria-labelledby="events-heading">
+    <div class="container">
+      <div class="sec-top">
+        <h2 class="h-section" id="events-heading">Kommende arrangementer</h2>
+        <a class="btn btn-red" href={withBase("/terminliste")}>
+          Se hele terminlisten
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-      </section>
+      </div>
+
+      {upcomingEvents.length > 0 ? (
+        <div class="tickets">
+          {upcomingEvents.map((event) => (
+            <article class="ticket">
+              <div class="stub">
+                <b>{event.data.date.toLocaleDateString("nb-NO", { day: "numeric" })}</b>
+                <span>{event.data.date.toLocaleDateString("nb-NO", { month: "short" })}</span>
+                <small>{event.data.date.toLocaleDateString("nb-NO", { weekday: "long" })}</small>
+              </div>
+              <div class="t-body">
+                <h3>{event.data.title}</h3>
+                {event.data.location && (
+                  <p>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                    {event.data.location}
+                  </p>
+                )}
+                <a class="ics" href={buildICS(event)} download={`${event.id}.ics`}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Kalender
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div class="events-empty">
+          <p>
+            Ingen egne klubbstevner er publisert akkurat nå. Approberte pistolstevner og påmelding finner du i{" "}
+            <a href="https://www.skyting.no/pistol/terminliste-pistol-2/" target="_blank" rel="noopener">
+              NSFs terminliste
+            </a>{" "}
+            og{" "}
+            <a href="https://app.skyting.no/" target="_blank" rel="noopener">
+              SkytterAdmin
+            </a>.
+          </p>
+        </div>
+      )}
+
+      <div class="regular">
+        <b>Fast trening</b>
+        <span>Tirsdag 18:00–20:30 · Lørdag 13:00–16:30 · Ankerskogen, september–april</span>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <section class="range-sec" aria-labelledby="range-heading">
+    <div class="container range">
+      <figure class="range-photo">
+        <Image
+          src={rangeStandplass}
+          alt="Standplass 5 på innendørsbanen, med skjerm for elektroniske skiver"
+          width={900}
+        />
+        <figcaption>Standplass 5 · Ankerskogen</figcaption>
+      </figure>
+      <div>
+        <p class="label" style="color: var(--red); margin: 0;">Skytebane</p>
+        <h2 class="h-section" id="range-heading" style="margin: 0.8rem 0 1rem;">Ankerskogen, Hamar</h2>
+        <p class="range-copy">
+          Vår innendørsbane ligger i kjelleren på Ankerskogen svømmehall. Banen har både pappskiver og
+          elektroniske skiver fra Megalink, og vi skyter med kaliber fra 22LR til 38 Spesial – fra september
+          til slutten av april.
+        </p>
+        <div class="specs">
+          <div><b>10</b><span>Standplasser</span></div>
+          <div><b>10</b><span>Elektroniske luftskiver</span></div>
+          <div><b>Megalink</b><span>Elektroniske skiver</span></div>
+          <div><b>22LR–38</b><span>Kaliber</span></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Dag</th>
+              <th>Treningstid</th>
+              <th>Merknad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Tirsdag</td>
+              <td class="hours-cell">18:00–20:30</td>
+              <td>Innslipp kl. 18:00 og 19:00</td>
+            </tr>
+            <tr>
+              <td>Lørdag</td>
+              <td class="hours-cell">13:00–16:30</td>
+              <td>Innslipp kl. 13:00 og 14:00</td>
+            </tr>
+          </tbody>
+        </table>
+        <a class="btn btn-black" href={withBase("/skytebane")}>
+          Les mer om skytebanen
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {qrItems.length > 0 && (
+    <div
+      class="qr-modal"
+      id="qr-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="qr-title"
+      data-qr-items={JSON.stringify(qrItems)}
+      hidden
+    >
+      <div class="qr-backdrop" data-qr-close></div>
+      <div class="qr-dialog">
+        <div class="qr-top">
+          <span id="qr-meta"></span>
+          <button class="qr-close" type="button" data-qr-close aria-label="Lukk hurtigleser">&times;</button>
+        </div>
+        <img class="qr-img" id="qr-img" src={leadItem.img} alt="" />
+        <div class="qr-body">
+          <h2 id="qr-title"></h2>
+          <p id="qr-text"></p>
+          <ul class="qr-docs" id="qr-docs"></ul>
+        </div>
+        <div class="qr-foot">
+          <div class="qr-nav">
+            <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
+            <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
+          </div>
+          <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
+        </div>
+      </div>
+    </div>
+  )}
 </Layout>
 
-<style>
-  .brand-heading {
-    font-weight: 700;
+<script>
+  interface QrItem {
+    meta: string;
+    title: string;
+    img: string;
+    contain: boolean;
+    text: string;
+    docs: Array<[string, string]>;
+    url: string;
   }
 
-  /* Photo-led hero: background photo with a dark gradient so the white
-     heading/lead text stays readable regardless of the photo's content.
-     Full-bleed (rendered via the Layout's "hero" slot, outside .container)
-     so the photo spans the entire viewport width. */
+  function initQuickReader() {
+    const modal = document.getElementById("qr-modal");
+    if (!modal || modal.dataset.qrReady === "true") return;
+    modal.dataset.qrReady = "true";
+
+    let items: QrItem[] = [];
+    try {
+      items = JSON.parse(modal.dataset.qrItems ?? "[]") as QrItem[];
+    } catch {
+      return;
+    }
+    if (!items.length) return;
+
+    const meta = document.getElementById("qr-meta")!;
+    const title = document.getElementById("qr-title")!;
+    const img = document.getElementById("qr-img") as HTMLImageElement;
+    const text = document.getElementById("qr-text")!;
+    const docs = document.getElementById("qr-docs")!;
+    const link = document.getElementById("qr-link") as HTMLAnchorElement;
+    const closeBtn = modal.querySelector<HTMLButtonElement>(".qr-close");
+
+    let cur = 0;
+    let lastFocus: HTMLElement | null = null;
+
+    function render(index: number) {
+      cur = (index + items.length) % items.length;
+      const it = items[cur];
+      meta.textContent = it.meta;
+      title.textContent = it.title;
+      img.src = it.img;
+      img.classList.toggle("contain", it.contain);
+      text.textContent = it.text;
+
+      docs.replaceChildren(
+        ...it.docs.map(([label, href]) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = href;
+          if (/^https?:/i.test(href)) {
+            a.target = "_blank";
+            a.rel = "noopener";
+          }
+          a.textContent = `→ ${label}`;
+          li.append(a);
+          return li;
+        })
+      );
+      link.href = it.url;
+    }
+
+    function open(index: number) {
+      lastFocus = document.activeElement as HTMLElement | null;
+      render(index);
+      modal!.hidden = false;
+      document.body.style.overflow = "hidden";
+      closeBtn?.focus();
+    }
+
+    function close() {
+      if (modal!.hidden) return;
+      modal!.hidden = true;
+      document.body.style.overflow = "";
+      lastFocus?.focus();
+    }
+
+    document.querySelectorAll<HTMLButtonElement>("[data-qr-open]").forEach((btn) => {
+      btn.addEventListener("click", () => open(Number(btn.dataset.qrOpen ?? "0")));
+    });
+
+    modal.querySelectorAll("[data-qr-close]").forEach((el) => {
+      el.addEventListener("click", close);
+    });
+
+    modal.querySelectorAll<HTMLButtonElement>("[data-qr-step]").forEach((btn) => {
+      btn.addEventListener("click", () => render(cur + Number(btn.dataset.qrStep ?? "1")));
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (modal.hidden || !document.body.contains(modal)) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowLeft") render(cur - 1);
+      else if (e.key === "ArrowRight") render(cur + 1);
+    });
+  }
+
+  initQuickReader();
+  document.addEventListener("astro:page-load", initQuickReader);
+</script>
+
+<style>
+  /* Hero + hvitt Aktuelt-vindu med Hurtigleser + rød Aktuelt-stripe */
   .hero {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    min-height: clamp(460px, calc(100svh - 200px), 550px);
+    background: var(--black);
+    color: #fff;
     position: relative;
-    isolation: isolate;
+  }
+
+  .hero-copy {
+    position: relative;
     overflow: hidden;
-    min-height: clamp(230px, 28vw, 380px);
+    padding: clamp(1.8rem, 3.8vw, 3rem) clamp(1.5rem, 3.5vw, 3rem) clamp(1.8rem, 3.8vw, 3rem)
+      max(clamp(1rem, 4vw, 2rem), calc((100vw - var(--max)) / 2));
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: center;
+    z-index: 1;
   }
 
-  .hero :global(.hero-image) {
+  .hero-copy::after {
+    content: "";
+    position: absolute;
+    width: 680px;
+    height: 680px;
+    left: -250px;
+    bottom: -410px;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+      circle,
+      transparent 0 42px,
+      rgba(255, 255, 255, 0.05) 42px 44px
+    );
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin: 0;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 38px;
+    height: 3px;
+    background: var(--red);
+  }
+
+  .hero h1 {
+    margin: 0.95rem 0 1rem;
+    text-transform: uppercase;
+    font-family: var(--display);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+  }
+
+  .hero h1 span {
+    display: block;
+  }
+
+  .hero h1 .sm {
+    font-size: clamp(1rem, 1.6vw, 1.3rem);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: rgba(255, 255, 255, 0.75);
+    margin-bottom: 0.3rem;
+  }
+
+  .hero h1 .lg {
+    font-size: clamp(1.95rem, 3.7vw, 3.35rem);
+    line-height: 1;
+  }
+
+  .hero h1 .red {
+    color: var(--red);
+  }
+
+  .hero-lead {
+    font-size: 1.02rem;
+    line-height: 1.54;
+    color: rgba(255, 255, 255, 0.82);
+    max-width: 36em;
+    margin: 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .hero-media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 1.4rem max(clamp(1rem, 4vw, 2rem), calc((100vw - var(--max)) / 2)) 1.4rem 1.25rem;
+  }
+
+  .hero-media :global(img.photo) {
     position: absolute;
     inset: 0;
-    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 32% 35%;
+  }
+
+  .hero-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--black) 0%, rgba(14, 14, 16, 0.38) 38%, rgba(14, 14, 16, 0.55) 100%);
+  }
+
+  /* Nyhetsvindu 02E: Hvitt Aktuelt-vindu */
+  .nw-board {
+    position: relative;
+    z-index: 2;
+    width: min(450px, 100%);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 3px;
+    box-shadow: 0 28px 56px -20px rgba(0, 0, 0, 0.78);
+    overflow: hidden;
+    border-top: 5px solid var(--red);
+  }
+
+  .nwb-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    background: var(--stone);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nwb-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font: 800 0.84rem/1 var(--display);
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .nwb-title i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+
+  .nwb-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font: 700 0.78rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--red);
+    text-decoration: none;
+  }
+
+  .nwb-all:hover {
+    text-decoration: underline;
+  }
+
+  .nwb-lead {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    padding: 0.9rem 1rem;
+    text-align: left;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 0.9rem;
+    align-items: center;
+    transition: background 0.15s;
+  }
+
+  .nwb-lead:hover {
+    background: #faf8f6;
+  }
+
+  .nwb-thumb {
+    width: 104px;
+    height: 78px;
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--stone);
+  }
+
+  .nwb-thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  /* Two photos slowly cross-fade so the hero feels alive rather than a
-     single static shot. animation-delay is negative so both photos are
-     already mid-cycle (in opposite phase) as soon as the page loads. */
-  .hero :global(.hero-image-a) {
-    animation: hero-crossfade 14s ease-in-out infinite;
+  .nwb-thumb.is-contain {
+    background: #fff;
+    padding: 0.4rem;
   }
 
-  .hero :global(.hero-image-b) {
-    animation: hero-crossfade 14s ease-in-out infinite;
-    animation-delay: -7s;
-  }
-
-  @keyframes hero-crossfade {
-    0%, 40% { opacity: 1; }
-    50%, 90% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero :global(.hero-image) {
-      animation: none;
-    }
-
-    .hero :global(.hero-image-a) {
-      opacity: 1;
-    }
-
-    .hero :global(.hero-image-b) {
-      opacity: 0;
-    }
-  }
-
-  .hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(
-      180deg,
-      rgba(30, 18, 4, 0.55) 0%,
-      rgba(35, 22, 6, 0.82) 100%
-    );
-  }
-
-  .hero-content {
-    padding-block: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 2vw, 1.5rem);
-    color: #fff;
-  }
-
-  /* Guarantees readability against busy photo detail regardless of the
-     gradient alone (e.g. lighter areas of the cross-fading photos). */
-  .hero-content h1,
-  .hero-content .lead {
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 2px 10px rgba(0, 0, 0, 0.55);
-  }
-
-  .hero-content .lead {
-    max-width: 640px;
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  /* Quick-facts band anchored to the bottom edge of the hero photo. */
-  .hero-stats {
-    position: relative;
-    background: rgba(8, 14, 28, 0.55);
-    border-top: 1px solid rgba(255, 255, 255, 0.18);
-  }
-
-  /* Thin blue/gold accent referencing the club's older logo colors. */
-  .hero-stats::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 3px;
-    background: linear-gradient(
-      90deg,
-      var(--color-accent-blue),
-      var(--color-accent-gold)
-    );
-  }
-
-  .hero-stats-inner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: clamp(1rem, 3vw, 2rem);
-    padding-block: clamp(0.6rem, 1.5vw, 0.9rem);
-  }
-
-  .hero-stat {
-    flex: 1 1 140px;
-    text-align: center;
-  }
-
-  .hero-stat-value {
-    display: block;
-    font-size: clamp(1rem, 2.2vw, 1.25rem);
-    font-weight: 700;
-    color: #fff;
-  }
-
-  .hero-stat-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.4em;
-    font-size: 0.78rem;
-    line-height: 1.2;
-    color: rgba(255, 255, 255, 0.75);
-  }
-
-  .home-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr);
-    gap: clamp(1.5rem, 4vw, 2.5rem);
-    align-items: start;
-    /* main already adds 2.5rem of top padding, matching every other page's
-       gap before its h1 - no extra margin needed here on top of that. */
-  }
-
-  .home-news {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .home-news .button,
-  .home-events .button {
-    margin-top: 1.25rem;
-  }
-
-  /* "View all" tile: same footprint as a regular news-card so it reads as
-     part of the grid rather than a separate button below it. */
-  .news-card-viewall {
-    align-items: center;
-    text-decoration: none;
-    color: var(--color-text);
-  }
-
-  .news-card-viewall-media {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
-    color: var(--color-primary);
-  }
-
-  .news-card-viewall-media svg {
-    width: clamp(1.75rem, 5vw, 2.5rem);
-    height: clamp(1.75rem, 5vw, 2.5rem);
-  }
-
-  .news-card-viewall-label {
-    margin: 0.8rem 0.9rem 0.9rem;
-    font-weight: 600;
-    color: var(--color-primary);
-    text-align: center;
-  }
-
-  .home-side {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(1.25rem, 3vw, 1.75rem);
-  }
-
-  .home-sponsors {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    padding: clamp(1rem, 2.5vw, 1.5rem);
-  }
-
-  .home-sponsors h2 {
-    margin: 0 0 0.9rem;
-    /* Tighten line-height so the vertical gap above the heading's cap
-       height roughly matches the box's horizontal padding, instead of
-       inheriting body's much taller line-height as unused leading. */
-    line-height: 1.1;
-  }
-
-  .home-sponsors-grid {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: clamp(0.6rem, 1.8vw, 1rem);
-  }
-
-  .home-sponsors-grid a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    flex: 1 1 140px;
-    height: 44px;
-  }
-
-  .home-sponsors-grid :global(img) {
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
+  .nwb-thumb.is-contain img {
     object-fit: contain;
   }
 
-  .home-events {
+  .nwb-meta {
     display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    padding: clamp(1rem, 2.5vw, 1.5rem);
+    align-items: center;
+    gap: 0.45rem;
+    font: 700 0.74rem/1 var(--cond);
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--gray);
   }
 
-  .home-social {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-    padding: clamp(1rem, 2.5vw, 1.5rem);
+  .nwb-pill {
+    background: var(--red);
+    color: #fff;
+    padding: 0.15rem 0.42rem;
+    border-radius: 2px;
   }
 
-  .home-social h2 {
-    margin: 0 0 0.5rem;
-    line-height: 1.1;
+  .nwb-lead h3 {
+    font: 700 1.04rem/1.22 var(--body);
+    color: var(--ink);
+    margin-top: 0.22rem;
   }
 
-  .home-social p {
-    margin: 0 0 0.9rem;
-    color: var(--color-muted);
-    font-size: 0.9rem;
+  .nwb-lead:hover h3 {
+    color: var(--red);
   }
 
-  .home-social-link {
+  .nwb-open {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.55rem 1rem;
-    border-radius: var(--radius);
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    color: var(--color-primary);
-    font-weight: 600;
-    text-decoration: none;
+    gap: 0.3rem;
+    margin-top: 0.3rem;
+    font: 700 0.76rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--red);
   }
 
-  .home-social-link:hover {
-    border-color: var(--color-primary);
-  }
-
-  .home-social-link svg {
-    width: 1.15em;
-    height: 1.15em;
-  }
-
-  .home-events h2 {
-    margin-top: 0;
-    line-height: 1.1;
-  }
-
-  .event-list {
+  .nwb-rows {
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+
+  .nwb-rows li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .nwb-row {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    background: #fff;
+    padding: 0.65rem 1rem;
+    min-height: 50px;
+    text-align: left;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.65rem;
+    align-items: center;
+    transition: background 0.15s;
+  }
+
+  .nwb-row:hover {
+    background: var(--stone);
+  }
+
+  .nwb-row strong {
+    display: block;
+    font: 600 0.94rem/1.25 var(--body);
+    color: var(--ink);
+  }
+
+  .nwb-row:hover strong {
+    color: var(--red);
+  }
+
+  .nwb-row small {
+    font: 700 0.72rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+
+  .nwb-qbtn {
+    font: 700 0.74rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 0.35rem 0.6rem;
+    border-radius: 2px;
+    background: #fff;
+  }
+
+  .nwb-row:hover .nwb-qbtn {
+    background: var(--black);
+    color: #fff;
+    border-color: var(--black);
+  }
+
+  /* Rød Siste oppslag-stripe */
+  .ticker-bar {
+    background: var(--red);
+    color: #fff;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  }
+
+  .ticker-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 44px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .ticker-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ticker-tag {
+    background: var(--black);
+    color: #fff;
+    padding: 0.3rem 0.6rem;
+    font: 700 0.76rem/1 var(--cond);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    flex: none;
+  }
+
+  .ticker-items {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .ticker-items button {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: #fff;
+    min-height: 40px;
+    padding: 0 0.15rem;
+    cursor: pointer;
+    font: 600 0.92rem/1 var(--body);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .ticker-items button:hover {
+    text-decoration: underline;
+  }
+
+  .ticker-items time {
+    font: 700 0.76rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  /* Hurtigleser-modal */
+  .qr-modal[hidden] {
+    display: none;
+  }
+
+  .qr-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+  }
+
+  .qr-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 10, 14, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .qr-dialog {
+    position: relative;
+    width: min(620px, 100%);
+    max-height: min(86dvh, 720px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: #fff;
+    color: var(--ink);
+    border-top: 6px solid var(--red);
+    border-radius: 4px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  }
+
+  .qr-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1.15rem;
+    background: var(--black);
+    color: #fff;
+  }
+
+  .qr-top span {
+    font: 700 0.82rem/1 var(--cond);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .qr-close {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.14);
+    border: 0;
+    color: #fff;
+    width: 38px;
+    height: 38px;
+    border-radius: 3px;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .qr-close:hover {
+    background: var(--red);
+  }
+
+  .qr-img {
+    width: 100%;
+    aspect-ratio: 21 / 9;
+    object-fit: cover;
+    background: var(--stone);
+  }
+
+  .qr-img.contain {
+    object-fit: contain;
+    padding: 1.25rem;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .qr-body {
+    padding: 1.3rem 1.4rem 1.4rem;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .qr-body h2 {
+    font: 800 clamp(1.2rem, 2.5vw, 1.65rem) / 1.15 var(--display);
+    text-transform: uppercase;
+  }
+
+  .qr-body p {
+    margin: 0;
+    color: #38383e;
+    line-height: 1.6;
+  }
+
+  .qr-docs {
+    list-style: none;
+    margin: 0.2rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .qr-docs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 38px;
+    font-weight: 600;
+    color: var(--red);
+    text-decoration: none;
+  }
+
+  .qr-docs a:hover {
+    text-decoration: underline;
+  }
+
+  .qr-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.95rem 1.4rem calc(0.95rem + env(safe-area-inset-bottom));
+    background: var(--stone);
+    border-top: 1px solid var(--line);
+  }
+
+  .qr-nav {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .qr-nav button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    min-height: 40px;
+    padding: 0 0.85rem;
+    font: 700 0.82rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+
+  .qr-nav button:hover {
+    background: var(--black);
+    color: #fff;
+    border-color: var(--black);
+  }
+
+  /* Statband */
+  .statband {
+    background: var(--stone);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .statband .container {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .statband div {
+    padding: 1.2rem 1.25rem 1.1rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .statband div + div {
+    border-left: 1px solid var(--line);
+  }
+
+  .statband b {
+    font: 900 clamp(1.45rem, 2.4vw, 2rem) / 1 var(--display);
+    color: var(--red);
+  }
+
+  .statband span {
+    font: 700 0.84rem/1.2 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+
+  /* Slik blir du skytter */
+  .steps-sec {
+    padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  }
+
+  .sec-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+  }
+
+  .sec-top p {
+    max-width: 34em;
+    color: var(--gray);
+    margin: 0;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2.5rem;
+    position: relative;
+  }
+
+  .steps::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 3.2rem;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--red) 0 10px, transparent 10px 18px);
+    z-index: -1;
+  }
+
+  .step {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+  }
+
+  .step .n {
+    font: 700 5.4rem/0.85 var(--cond);
+    color: var(--red);
+    width: max-content;
+    padding-right: 0.6rem;
+    background: #fff;
+    transition: color 0.25s;
+  }
+
+  .step:hover .n {
+    color: var(--black);
+  }
+
+  .step h3 {
+    font: 700 1.65rem/1.05 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .step p {
+    margin: 0;
+    color: #44444a;
+  }
+
+  .course-bar {
+    margin-top: 2.6rem;
+    background: var(--black);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding: 1.5rem 1.8rem;
+    border-left: 8px solid var(--red);
+  }
+
+  .course-bar b {
+    display: block;
+    font: 700 1.55rem/1.1 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .course-bar span {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  /* Kommende arrangementer */
+  .events-sec {
+    background: var(--black);
+    color: #fff;
+    padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  }
+
+  .events-sec .h-section {
+    color: #fff;
+  }
+
+  .tickets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .ticket {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    background: #1b1b1f;
+    position: relative;
+    min-height: 185px;
+  }
+
+  .ticket::before,
+  .ticket::after {
+    content: "";
+    position: absolute;
+    left: 94px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--black);
+  }
+
+  .ticket::before {
+    top: -10px;
+  }
+
+  .ticket::after {
+    bottom: -10px;
+  }
+
+  .stub {
+    background: var(--red);
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: 0.2rem;
+    padding: 1rem 0.5rem;
+    border-right: 2px dashed rgba(14, 14, 16, 0.55);
+  }
+
+  .stub b {
+    font: 900 2.5rem/1 var(--display);
+  }
+
+  .stub span {
+    font: 700 0.9rem/1 var(--cond);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .stub small {
+    font: 600 0.78rem/1 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+    margin-top: 0.2rem;
+  }
+
+  .t-body {
+    padding: 1.2rem 1.3rem;
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
-    flex: 1;
-    overflow-y: auto;
+    gap: 0.5rem;
   }
 
-  .home-events .button {
-    margin-top: 0.5rem;
-  }
-
-  .event-item {
-    display: flex;
-    gap: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-bg);
-  }
-
-  .event-date {
-    flex-shrink: 0;
-    width: 3rem;
-    text-align: left;
-    line-height: 1.1;
-  }
-
-  .event-day {
-    display: block;
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: var(--color-primary);
-  }
-
-  .event-month {
-    display: block;
-    font-size: 0.75rem;
+  .t-body h3 {
+    font: 700 1.5rem/1.05 var(--cond);
     text-transform: uppercase;
-    color: var(--color-muted);
+    letter-spacing: 0.03em;
   }
 
-  .event-body {
-    margin-left: -0.1rem;
-  }
-
-  .event-title {
+  .t-body p {
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.95rem;
+  }
+
+  .t-body p svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .ics {
+    margin-top: auto;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    color: #fff;
+    text-decoration: none;
+    font: 700 0.9rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    padding: 0.5rem 0.9rem;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .ics svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .ics:hover {
+    border-color: var(--red);
+    background: var(--red);
+    color: #fff;
+  }
+
+  .events-empty {
+    background: #1b1b1f;
+    border-left: 6px solid var(--red);
+    padding: 1.25rem 1.5rem;
+  }
+
+  .events-empty p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .events-empty a {
+    color: var(--gold);
     font-weight: 600;
   }
 
-  .event-location {
-    margin: 0.15rem 0 0;
-    font-size: 0.85rem;
-    color: var(--color-muted);
+  .regular {
+    margin-top: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    padding: 1.1rem 1.4rem;
   }
 
-  .ics-link {
-    display: inline-block;
-    margin-top: 0.35rem;
-    font-size: 0.85rem;
+  .regular b {
+    font: 700 1.2rem var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
   }
 
-  @media (max-width: 860px) {
-    .home-layout {
+  .regular span {
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  /* Skytebane */
+  .range-sec {
+    padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+  }
+
+  .range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  .range-copy {
+    color: #44444a;
+    margin: 0;
+  }
+
+  .specs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 3px solid var(--ink);
+    margin: 1.5rem 0;
+  }
+
+  .specs div {
+    padding: 0.95rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .specs div:nth-child(odd) {
+    padding-right: 1rem;
+    border-right: 1px solid var(--line);
+  }
+
+  .specs div:nth-child(even) {
+    padding-left: 1.2rem;
+  }
+
+  .specs b {
+    display: block;
+    font: 700 1.9rem/1.05 var(--cond);
+    color: var(--red);
+    letter-spacing: 0.02em;
+  }
+
+  .specs span {
+    font: 600 0.9rem/1.2 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gray);
+  }
+
+  .hours-cell {
+    font: 700 1.15rem var(--cond);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 980px) {
+    .hero {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+
+    .hero-copy {
+      padding: 1.85rem clamp(1rem, 4vw, 2rem) 1rem;
+    }
+
+    .hero-media {
+      padding: 0.5rem clamp(1rem, 4vw, 2rem) 1.6rem;
+      justify-content: stretch;
+    }
+
+    .hero-media :global(img.photo) {
+      opacity: 0.28;
+    }
+
+    .hero-media::after {
+      background: linear-gradient(180deg, var(--black) 0%, rgba(14, 14, 16, 0.7) 100%);
+    }
+
+    .nw-board {
+      width: 100%;
+    }
+
+    .statband .container {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .statband div:nth-child(3) {
+      border-left: 0;
+    }
+
+    .statband div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+
+    .steps,
+    .tickets,
+    .range {
       grid-template-columns: 1fr;
     }
 
-    /* When the sidebar drops below the news column, .home-news suddenly
-       gets much wider (no more sidebar sharing the row). Without this,
-       the news grid would briefly jump to 3 columns right at this
-       breakpoint before shrinking back down as the viewport narrows
-       further. Raising the min track size here keeps it capped at the
-       same 2 columns it had just above the breakpoint. */
-    .home-news .news-grid {
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    .steps::before {
+      display: none;
     }
   }
 
-  @media (max-width: 720px) {
-    .hero-content {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+  @media (max-width: 640px) {
+    .hero-copy {
+      padding: 1.05rem 1rem 0.7rem;
     }
 
-    .hero-content .lead {
-      max-width: 34ch;
-    }
-  }
-
-  @media (max-width: 520px) {
-    .hero-stats-inner {
-      flex-wrap: nowrap;
-      gap: 0.5rem;
-      padding-block: 0.55rem;
+    .eyebrow {
+      font-size: 0.73rem;
+      gap: 0.55rem;
     }
 
-    .hero-stat {
-      flex: 1 1 0;
-      min-width: 0;
+    .eyebrow::before {
+      width: 24px;
+      height: 2px;
     }
 
-    .hero-stat-value {
+    .hero h1 {
+      margin: 0.42rem 0 0.45rem;
+    }
+
+    .hero h1 .sm {
+      font-size: 0.76rem;
+      margin-bottom: 0.12rem;
+    }
+
+    .hero h1 .lg {
+      font-size: clamp(1.5rem, 7.2vw, 1.9rem);
+    }
+
+    .hero-lead {
       font-size: 0.9rem;
+      line-height: 1.36;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    .hero-stat-label {
-      font-size: 0.62rem;
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .actions .btn {
+      justify-content: center;
+      padding: 0.6rem 0.6rem;
+      font-size: 0.86rem;
+      min-height: 42px;
+    }
+
+    .hero-media {
+      padding: 0.25rem 1rem 1.05rem;
+    }
+
+    .nwb-head {
+      padding: 0.38rem 0.85rem;
+    }
+
+    .nwb-lead {
+      grid-template-columns: 76px 1fr;
+      gap: 0.7rem;
+      padding: 0.7rem 0.85rem;
+    }
+
+    .nwb-thumb {
+      width: 76px;
+      height: 60px;
+    }
+
+    .nwb-lead h3 {
+      font-size: 0.98rem;
       line-height: 1.2;
     }
 
-    .home-sponsors h2,
-    .home-events h2 {
-      text-align: center;
+    .nwb-open {
+      margin-top: 0.2rem;
+      font-size: 0.72rem;
     }
 
-    .home-sponsors-grid {
-      flex-direction: column;
-      align-items: center;
+    .nwb-row {
+      padding: 0.48rem 0.85rem;
+      min-height: 44px;
     }
 
-    .home-sponsors-grid a {
-      flex: none;
-      width: min(220px, 100%);
+    .nwb-row strong {
+      font-size: 0.9rem;
+    }
+
+    .ticker-inner {
+      min-height: 40px;
+    }
+
+    .qr-modal {
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    .qr-dialog {
+      width: 100%;
+      max-height: 88dvh;
+      border-radius: 14px 14px 0 0;
+    }
+
+    .qr-foot .btn {
+      width: 100%;
       justify-content: center;
     }
 
-    .home-events .button {
-      align-self: center;
+    .ticket {
+      grid-template-columns: 80px 1fr;
+      min-height: 165px;
+    }
+
+    .ticket::before,
+    .ticket::after {
+      left: 70px;
+    }
+
+    .stub b {
+      font-size: 2.05rem;
+    }
+
+    .t-body {
+      padding: 1rem 1.05rem;
+    }
+
+    .t-body h3 {
+      font-size: 1.3rem;
+      overflow-wrap: anywhere;
+    }
+
+    th,
+    td {
+      font-size: 0.92rem;
+      padding: 0.55rem 0.3rem;
+    }
+
+    .hours-cell {
+      font-size: 1rem;
     }
   }
 </style>
