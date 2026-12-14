@@ -99,12 +99,12 @@ const fontFaceCss = `
       http-equiv="Content-Security-Policy"
       content={`
       default-src 'self';
-      script-src 'self' https://web3forms.com https://*.hcaptcha.com 'sha256-bEyn/Jx47k9LFiWea/wVujuVWnZv8TAMijChzOGR2Po=';
+      script-src 'self' https://web3forms.com https://*.hcaptcha.com https://challenges.cloudflare.com 'sha256-bEyn/Jx47k9LFiWea/wVujuVWnZv8TAMijChzOGR2Po=';
       style-src 'self' 'unsafe-inline';
       font-src 'self';
       img-src 'self' data: blob: https://*.hcaptcha.com https://hrberuwikxvcfvzhvthg.supabase.co;
-      connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com https://hrberuwikxvcfvzhvthg.supabase.co;
-      frame-src https://*.hcaptcha.com https://www.google.com;
+      connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com https://challenges.cloudflare.com https://hrberuwikxvcfvzhvthg.supabase.co;
+      frame-src https://*.hcaptcha.com https://challenges.cloudflare.com https://www.google.com;
       form-action 'self' https://api.web3forms.com;
       base-uri 'self';
       object-src 'none';
@@ -143,10 +143,10 @@ const fontFaceCss = `
 
     <div class="topbar">
       <div class="container">
-        <p class="live" id="nt-root">
+        <a class="live" id="nt-root" href={withBase("/skytebane/#kalender")} style="color: inherit; text-decoration: none;">
           <span class="dot"></span>
           <span id="nt-line">Trening tirsdag kl. 18:00 og lørdag kl. 13:00 · Ankerskogen</span>
-        </p>
+        </a>
         <nav aria-label="Snarveier">
           <a href="https://app.skyting.no/" target="_blank" rel="noopener">SkytterAdmin</a>
           <a href="https://app.rubic.no/" target="_blank" rel="noopener">RUBIC</a>
@@ -398,17 +398,24 @@ const fontFaceCss = `
     </div>
 
     <script>
+      import { CLOSED_DATES, SEASON_END_ISO, SEASON_START_ISO } from "../data/skytebaneKalender";
+
       // Single consolidated layout script (topbar live status, mobile nav, dropdowns, and search)
-      // — cuts 4 separate JS network requests per page down to 1.
       const DAYS = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
+      const DAYS_SHORT = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
       const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"];
       const SESSIONS: Record<number, { start: [number, number]; end: [number, number] }> = {
         2: { start: [18, 0], end: [20, 30] },
         6: { start: [13, 0], end: [16, 30] },
       };
-      const inSeason = (d: Date) => d.getMonth() >= 8 || d.getMonth() <= 3;
       const pad = (n: number) => String(n).padStart(2, "0");
       const hm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const inSeason = (iso: string, d: Date) => {
+        if (iso >= SEASON_START_ISO && iso <= SEASON_END_ISO) return true;
+        if (iso > SEASON_END_ISO) return d.getMonth() >= 8 || d.getMonth() <= 3;
+        return false;
+      };
 
       function updateNextTraining() {
         const root = document.getElementById("nt-root");
@@ -416,21 +423,40 @@ const fontFaceCss = `
         if (!root || !line) return;
 
         const now = new Date();
+        let firstClosedLabel = "";
+        let closedToday = false;
+
         for (let i = 0; i < 400; i++) {
           const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
           const s = SESSIONS[day.getDay()];
-          if (!s || !inSeason(day)) continue;
+          if (!s) continue;
+          const iso = toIso(day);
+          if (!inSeason(iso, day)) continue;
+
           const start = new Date(day);
           start.setHours(s.start[0], s.start[1], 0, 0);
           const end = new Date(day);
           end.setHours(s.end[0], s.end[1], 0, 0);
           if (end <= now) continue;
 
+          if (CLOSED_DATES[iso]) {
+            if (!firstClosedLabel) {
+              firstClosedLabel = `${DAYS_SHORT[day.getDay()]} ${day.getDate()}. ${MONTHS_SHORT[day.getMonth()]}`;
+              closedToday = i === 0;
+            }
+            continue;
+          }
+
           const isOpen = now >= start;
           root.classList.toggle("is-open", isOpen);
+
           if (isOpen) {
             line.textContent = `Åpent nå på Ankerskogen · frem til kl. ${hm(end)}`;
-          } else if (!inSeason(now)) {
+          } else if (closedToday) {
+            line.textContent = `Stengt i dag · Neste åpne: ${DAYS_SHORT[day.getDay()]} ${day.getDate()}. ${MONTHS_SHORT[day.getMonth()]} kl. ${hm(start)}`;
+          } else if (firstClosedLabel) {
+            line.textContent = `Stengt ${firstClosedLabel} · Neste åpne: ${DAYS_SHORT[day.getDay()]} ${day.getDate()}. ${MONTHS_SHORT[day.getMonth()]} kl. ${hm(start)}`;
+          } else if (toIso(now) < SEASON_START_ISO || (toIso(now) > SEASON_END_ISO && now.getMonth() > 3 && now.getMonth() < 8)) {
             line.textContent = `Innesesong åpner ${day.getDate()}. ${MONTHS_SHORT[day.getMonth()]} kl. ${hm(start)} · Ankerskogen`;
           } else if (i === 0) {
             line.textContent = `Trening i dag kl. ${hm(start)}–${hm(end)} · Ankerskogen`;
