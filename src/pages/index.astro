@@ -3,9 +3,10 @@ import Layout from "../layouts/Layout.astro";
 import { getCollection } from "astro:content";
 import { buildICS } from "../utils/ics";
 import { Image, getImage } from "astro:assets";
-import heroPhotoshoot from "../assets/images/ute-skyttere.webp";
+import heroPhotoshoot from "../assets/images/ute-gruppe.webp";
 import rangeStandplass from "../assets/images/inne-standplass.webp";
 import fallbackNewsImg from "../assets/images/inne-hall.webp";
+import { sponsors } from "../data/sponsors";
 
 const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
@@ -101,7 +102,6 @@ const qrItems = await Promise.all(
 
 const leadItem = qrItems[0];
 const listItems = qrItems.slice(1, 3);
-const tickerItems = qrItems.slice(0, 4);
 
 const startOfToday = new Date();
 startOfToday.setHours(0, 0, 0, 0);
@@ -112,7 +112,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   .slice(0, 3);
 ---
 
-<Layout title="Hjem" fullBleed>
+<Layout title="Hjem" fullBleed hidePartners>
   <section class="hero">
     <Image
       class="photo"
@@ -188,24 +188,33 @@ const upcomingEvents = (await getCollection("terminliste"))
     </div>
   </section>
 
-  {tickerItems.length > 0 && (
-    <div class="ticker-bar" aria-label="Korte oppslag">
-      <div class="container ticker-inner">
-        <span class="ticker-tag">Siste oppslag</span>
-        <div class="ticker-items">
-          {tickerItems.map((item, idx) => (
-            <>
-              {idx > 0 && <span aria-hidden="true">·</span>}
-              <button type="button" data-qr-open={String(idx)}>
-                <time>{item.ddmm}</time>
-                {item.title}
-              </button>
-            </>
-          ))}
-        </div>
+  <section class="hero-partners" aria-label="Samarbeidspartnere">
+    <div class="container hero-partners-inner">
+      <span class="hero-partners-tag">Samarbeidspartnere</span>
+      <div class="hero-partners-logos">
+        {sponsors.map((s) => (
+          <a href={s.href} target="_blank" rel="noopener" title={s.name}>
+            {s.image ? (
+              <Image
+                src={s.image}
+                alt={s.name}
+                width={200}
+                widths={[140, 200]}
+                sizes="140px"
+                quality={76}
+                loading="eager"
+                decoding="async"
+              />
+            ) : (
+              s.name
+            )}
+            <span class="sr-only"> (åpnes i ny fane)</span>
+          </a>
+        ))}
       </div>
+      <span class="hero-partners-grasrot">Grasrotandelen · org.nr. 919 817 518</span>
     </div>
-  )}
+  </section>
 
   <section class="statband" aria-label="Om klubben i korte trekk">
     <div class="container">
@@ -840,68 +849,63 @@ const upcomingEvents = (await getCollection("terminliste"))
     border-color: var(--black);
   }
 
-  /* Rød Siste oppslag-stripe */
-  .ticker-bar {
-    background: var(--red);
-    color: #fff;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  /* Samarbeidspartnere-stripe direkte under hero */
+  .hero-partners {
+    background: #fff;
+    border-top: 3px solid var(--red);
+    border-bottom: 1px solid var(--line);
   }
 
-  .ticker-inner {
+  .hero-partners-inner {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    min-height: 44px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    justify-content: space-between;
+    gap: 1.25rem;
+    min-height: 60px;
+    padding-block: 0.55rem;
+    flex-wrap: wrap;
   }
 
-  .ticker-inner::-webkit-scrollbar {
-    display: none;
-  }
-
-  .ticker-tag {
-    background: var(--black);
-    color: #fff;
-    padding: 0.3rem 0.6rem;
-    font: 700 0.76rem/1 var(--cond);
-    letter-spacing: 0.14em;
+  .hero-partners-tag {
+    font: 700 0.8rem/1 var(--cond);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
+    color: var(--gray);
     flex: none;
   }
 
-  .ticker-items {
+  .hero-partners-logos {
     display: flex;
     align-items: center;
-    gap: 1.1rem;
-    flex: 1;
-    white-space: nowrap;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    flex-wrap: wrap;
   }
 
-  .ticker-items button {
-    appearance: none;
-    background: none;
-    border: 0;
-    color: #fff;
-    min-height: 40px;
-    padding: 0 0.15rem;
-    cursor: pointer;
-    font: 600 0.92rem/1 var(--body);
+  .hero-partners-logos a {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    height: 36px;
+    opacity: 0.92;
+    transition: opacity 0.15s, transform 0.15s;
   }
 
-  .ticker-items button:hover {
-    text-decoration: underline;
+  .hero-partners-logos a:hover {
+    opacity: 1;
+    transform: translateY(-1px);
   }
 
-  .ticker-items time {
-    font: 700 0.76rem/1 var(--cond);
-    letter-spacing: 0.08em;
+  .hero-partners-logos :global(img) {
+    max-height: 100%;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .hero-partners-grasrot {
+    font: 600 0.82rem/1.2 var(--cond);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    opacity: 0.85;
+    color: var(--gray);
+    margin-left: auto;
   }
 
   /* Hurtigleser-modal */
@@ -1537,8 +1541,26 @@ const upcomingEvents = (await getCollection("terminliste"))
       font-size: 0.9rem;
     }
 
-    .ticker-inner {
-      min-height: 40px;
+    .hero-partners-inner {
+      justify-content: center;
+      gap: 0.6rem 1.1rem;
+      padding-block: 0.65rem;
+    }
+
+    .hero-partners-tag,
+    .hero-partners-grasrot {
+      width: 100%;
+      text-align: center;
+      margin-left: 0;
+    }
+
+    .hero-partners-logos {
+      justify-content: center;
+      gap: 1.1rem;
+    }
+
+    .hero-partners-logos a {
+      height: 28px;
     }
 
     .qr-modal {
