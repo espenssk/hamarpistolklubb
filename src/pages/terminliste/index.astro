@@ -56,8 +56,11 @@ const links = [
   <div class="card-dark regular-bar">
     <div>
       <b>Faste treninger · Ankerskogen</b>
-      <span>Tirsdag kl. 18:00–20:30 (innslipp 18 og 19) · Lørdag kl. 13:00–16:30 (innslipp 13 og 14) · September–april</span>
+      <span>Tirsdag kl. 18:00–20:30 (innslipp 18 og 19) · Lørdag kl. 13:00–16:30 (innslipp 13 og 14) · 25. aug 2026 – 27. apr 2027</span>
     </div>
+    <a class="btn btn-red" href={`${import.meta.env.BASE_URL}skytebane/#kalender`}>
+      Se åpne &amp; stengte dager &rarr;
+    </a>
   </div>
 
   <section class="club-events" aria-labelledby="club-events-heading">
@@ -171,6 +174,11 @@ const links = [
 
   .regular-bar {
     margin-bottom: 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
   }
 
   .regular-bar b {
