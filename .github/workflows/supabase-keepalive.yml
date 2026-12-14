@@ -1,0 +1,20 @@
+name: Supabase Keep-Alive
+
+# Free-tier Supabase projects pause after 7 days of zero traffic.
+# Pinging the public Auth settings endpoint twice a week keeps it awake.
+on:
+  schedule:
+    - cron: "17 7 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth endpoint
+        run: |
+          curl -fsS "https://hrberuwikxvcfvzhvthg.supabase.co/auth/v1/settings" \
+            -H "apikey: sb_publishable_EyHGBW-qm60Vr27BqXWRJg_LVPLQHUn" > /dev/null
