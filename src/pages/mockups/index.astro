@@ -2,15 +2,23 @@
 import Layout from "../../layouts/Layout.astro";
 import { mockups, withBase } from "../../components/mockups/data";
 import { UTKAST_LIST } from "../../utils/utkastData";
+const MERKEVARE_LIST = [
+  { num: "02A", file: "02a-merkevare-rotator.html", title: "Merkevare · Rotator", blurb: "Auto-roterende nyhetsvindu oppå hero-bildet med fremdriftslinje og hurtigfaner – synlig uten å scrolle." },
+  { num: "02B", file: "02b-merkevare-feed.html", title: "Merkevare · Siste nytt-panel", blurb: "Fast innrammet nyhetsvindu i første skjermbilde med intern scroll og kategorifilter." },
+  { num: "02C", file: "02c-merkevare-forhandsvisning.html", title: "Merkevare · Forhåndsvisning", blurb: "Kompakt hero og interaktiv nyhetskonsoll med bildeforhåndsvisning over folden." },
+  { num: "02D", file: "02d-merkevare-dokk.html", title: "Merkevare · Nyhetsdokk", blurb: "Horisontal 3-korts nyhetshylle med bla-piler låst nederst i første skjermbilde." },
+  { num: "02E", file: "02e-merkevare-oppslag.html", title: "Merkevare · Hurtigleser", blurb: "Hvitt «Aktuelt nå»-vindu og rød oppslagsstripe med sprettopp-leser uten å forlate forsiden." },
+  { num: "02", file: "02-merkevare.html", title: "Merkevare (opprinnelig)", blurb: "Utgangspunktet i rødt og sort fra klubblogoen, med nyhetsseksjonen lenger ned på siden." },
+  { num: "11", file: "11-avis.html", title: "Avis", blurb: "Redaksjonelt avisoppslag med papirtone, serifoverskrifter og løpende aktualitet." },
+];
 ---
 
 <Layout title="Forside-mockups" noindex>
   <h1>Forside-mockups</h1>
   <p class="lead">
-    Ti forslag til ny forside, fordelt på to serier og alle bygget på dagens nettside.
-    Felles for alle: minst én av de siste nyhetene er synlig på forsiden, slik at siden
-    føles levende og oppdatert. Innholdet hentes fra de ekte nyhetssakene, så forsidene
-    oppdaterer seg når nye saker publiseres.
+    Forslag til ny forside, fordelt på tre serier og alle bygget på dagens nettside.
+    Felles for alle: siste nytt løftes frem slik at forsiden føles levende og oppdatert
+    både på mobil og desktop.
   </p>
 
   <h2>Serie 1</h2>
@@ -40,6 +48,24 @@ import { UTKAST_LIST } from "../../utils/utkastData";
           <span>
             <strong>{u.title}</strong>
             <span class="mockup-blurb">{u.tagline}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+
+  <h2>Serie 3: Merkevare (nyhetsvindu over folden) og Avis</h2>
+  <p>
+    <a href={withBase("/mockups/merkevare/")}>Se visuell oversikt med desktop- og mobilbilder side om side →</a>
+  </p>
+  <ol class="mockup-list">
+    {MERKEVARE_LIST.map((m) => (
+      <li>
+        <a href={withBase(`/mockups/merkevare/${m.file}`)}>
+          <span class="mockup-num mockup-num--red">{m.num}</span>
+          <span>
+            <strong>{m.title}</strong>
+            <span class="mockup-blurb">{m.blurb}</span>
           </span>
         </a>
       </li>
@@ -80,13 +106,18 @@ import { UTKAST_LIST } from "../../utils/utkastData";
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    width: 2.75rem;
+    min-width: 2.75rem;
     height: 2.75rem;
-    border-radius: 50%;
+    padding: 0 0.45rem;
+    border-radius: 999px;
     background: var(--color-primary);
     color: #fff;
     font-weight: 700;
-    font-size: 1.2rem;
+    font-size: 1rem;
+  }
+
+  .mockup-num--red {
+    background: #e11f23;
   }
 
   .mockup-blurb {

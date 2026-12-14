@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Hamar Pistolklubb | Mockup 02 · Merkevare</title>
+<meta name="description" content="Hamar Pistolklubb er stedet for deg som vil prøve pistolskyting – enten du er nysgjerrig nybegynner eller erfaren konkurranseutøver.">
+<link rel="icon" href="assets/logo/merke-rod.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=orbitron:700,800,900|barlow:400,500,600,700|barlow-condensed:600,700&display=swap">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+  :root{
+    --red:#E11F23; --red-dark:#B9161A; --black:#0E0E10; --ink:#1A1A1D; --white:#fff; --stone:#F3F2EF; --stone-2:#E9E7E2;
+    --line:rgba(14,14,16,.12); --gray:#66666B;
+    --display:"Orbitron", system-ui, sans-serif; --body:"Barlow", system-ui, sans-serif; --cond:"Barlow Condensed", "Arial Narrow", sans-serif;
+    --max:1240px;
+    --sd-accent:var(--red); --sd-hover:#fdecec; --sd-radius:6px; --sd-mark:rgba(225,31,35,.2);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--white);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+  main{overflow-x:clip}
+  img{display:block;max-width:100%}
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--red);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .skip-link{position:absolute;left:1rem;top:-3rem;z-index:100;background:var(--red);color:#fff;padding:.6rem 1rem;text-decoration:none;font-weight:700}
+  .skip-link:focus{top:0}
+  .container{width:min(var(--max),100% - 2*clamp(1rem,4vw,2rem));margin-inline:auto}
+  h1,h2,h3{margin:0;line-height:1.05}
+  .h-section{font:900 clamp(1.7rem,3.6vw,2.6rem)/1 var(--display);text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;gap:.9rem}
+  .h-section::before{content:"";width:.55em;height:.55em;background:var(--red);flex:none}
+  .label{font:700 .86rem/1 var(--cond);letter-spacing:.16em;text-transform:uppercase}
+  .btn{display:inline-flex;align-items:center;gap:.6rem;padding:.95rem 1.5rem;font:700 1.02rem/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;border:2px solid transparent;border-radius:3px;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .2s}
+  .btn svg{width:18px;height:18px}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-red{background:var(--red);color:#fff}
+  .btn-red:hover{background:var(--red-dark)}
+  .btn-outline{border-color:rgba(255,255,255,.7);color:#fff}
+  .btn-outline:hover{background:#fff;color:var(--black)}
+  .btn-black{background:var(--black);color:#fff}
+  .btn-black:hover{background:var(--red)}
+  .btn-white{background:#fff;color:var(--black)}
+  .btn-white:hover{background:var(--black);color:#fff}
+
+  /* Topbar + header */
+  .topbar{background:var(--black);color:rgba(255,255,255,.85);font:600 .86rem/1 var(--cond);letter-spacing:.08em;text-transform:uppercase}
+  .topbar .container{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:38px}
+  .topbar .live{display:flex;align-items:center;gap:.6rem}
+  .topbar .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px rgba(225,31,35,.3)}
+  .topbar .is-open .dot{background:#2fd06d;box-shadow:0 0 0 3px rgba(47,208,109,.3)}
+  .topbar nav{display:flex;gap:1.4rem}
+  .topbar nav a{text-decoration:none}
+  .topbar nav a:hover{color:#fff;text-decoration:underline}
+  .site-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+  .header-inner{display:flex;align-items:center;gap:1.5rem;min-height:82px;position:relative}
+  .brand{margin-right:auto;display:flex}
+  .brand img{height:46px;width:auto}
+  .nav-links{display:flex;align-items:center;gap:1.6rem;list-style:none;margin:0;padding:0}
+  .nav-links > li > a,.dd > button{font:700 1.02rem/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--ink);background:none;border:0;padding:.9rem 0;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;position:relative}
+  .nav-links > li > a::after,.dd > button::after{content:"";position:absolute;left:0;right:0;bottom:.35rem;height:3px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+  .nav-links > li > a:hover::after,.nav-links a[aria-current="page"]::after,.dd.is-open > button::after{transform:scaleX(1)}
+  .dd{position:relative}
+  .dd > button svg{width:13px;height:13px;transition:transform .2s}
+  .dd.is-open > button svg{transform:rotate(180deg)}
+  .dd-menu{display:none;position:absolute;top:100%;left:-1rem;min-width:200px;list-style:none;margin:0;padding:.5rem 0;background:var(--black);border-top:3px solid var(--red);box-shadow:0 18px 40px rgba(0,0,0,.3)}
+  .dd.is-open .dd-menu{display:block}
+  .dd-menu a{display:block;padding:.7rem 1.1rem;color:#fff;text-decoration:none;font:600 1rem var(--body)}
+  .dd-menu a:hover{background:var(--red)}
+  .icon-btn{width:44px;height:44px;border:2px solid var(--ink);background:#fff;color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;border-radius:3px;flex:none}
+  .icon-btn:hover{background:var(--ink);color:#fff}
+  .icon-btn svg{width:19px;height:19px}
+  .nav-toggle{display:none}
+
+  /* Hero */
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;min-height:min(78vh,700px);background:var(--black);color:#fff;position:relative}
+  .hero-copy{position:relative;overflow:hidden;padding:clamp(3rem,6vw,5.5rem) clamp(1.5rem,5vw,4.5rem) clamp(3rem,6vw,5rem) max(clamp(1rem,4vw,2rem),calc((100vw - var(--max))/2));display:flex;flex-direction:column;justify-content:center;z-index:1}
+  .hero-copy::after{content:"";position:absolute;width:760px;height:760px;left:-260px;bottom:-420px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 44px,rgba(255,255,255,.05) 44px 46px);z-index:-1}
+  .eyebrow{display:flex;align-items:center;gap:.8rem;color:rgba(255,255,255,.8)}
+  .eyebrow::before{content:"";width:42px;height:3px;background:var(--red)}
+  .hero h1{margin:1.4rem 0 1.4rem;text-transform:uppercase;font-family:var(--display);font-weight:900;letter-spacing:.02em}
+  .hero h1 span{display:block}
+  .hero h1 .sm{font-size:clamp(1.1rem,2vw,1.55rem);font-weight:700;letter-spacing:.2em;color:rgba(255,255,255,.75);margin-bottom:.5rem}
+  .hero h1 .lg{font-size:clamp(2.1rem,4.3vw,4rem);line-height:1}
+  .hero h1 .red{color:var(--red)}
+  .hero .lead{font-size:1.15rem;color:rgba(255,255,255,.8);max-width:36em;margin:0}
+  .actions{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2.2rem}
+  .hero-media{position:relative;min-height:340px}
+  .hero-media img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:35% 50%}
+  .hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--black),rgba(14,14,16,0) 22%)}
+  .badge-mark{position:absolute;left:-74px;bottom:72px;width:148px;height:148px;background:var(--red);display:grid;place-items:center;z-index:2;box-shadow:0 20px 40px -14px rgba(0,0,0,.6)}
+  .badge-mark img{width:70%;height:auto}
+  .photo-tag{position:absolute;right:1.25rem;bottom:1.25rem;z-index:2;background:rgba(14,14,16,.75);padding:.5rem .8rem;color:#fff;font:600 .82rem var(--cond);letter-spacing:.1em;text-transform:uppercase}
+
+  /* Stats band */
+  .statband{background:var(--red);color:#fff}
+  .statband .container{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .statband div{padding:2rem 1.25rem 1.8rem;display:grid;gap:.45rem}
+  .statband div + div{border-left:1px solid rgba(255,255,255,.25)}
+  .statband b{font:900 clamp(2rem,3.6vw,3rem)/1 var(--display)}
+  .statband span{font:700 .92rem/1.2 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.88)}
+
+  /* Steps */
+  .steps-sec{padding:clamp(4rem,8vw,6.5rem) 0}
+  .sec-top{display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem;flex-wrap:wrap;margin-bottom:2.8rem}
+  .sec-top p{max-width:34em;color:var(--gray);margin:0}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5rem;position:relative}
+  .steps::before{content:"";position:absolute;left:0;right:0;top:3.2rem;height:2px;background:repeating-linear-gradient(90deg,var(--red) 0 10px,transparent 10px 18px);z-index:-1}
+  .step{display:grid;gap:.75rem;align-content:start}
+  .step .n{font:700 6rem/.85 var(--cond);color:var(--red);width:max-content;padding-right:.6rem;background:#fff;transition:color .25s}
+  .step:hover .n{color:var(--black)}
+  .step h3{font:700 1.7rem/1.05 var(--cond);text-transform:uppercase;letter-spacing:.04em}
+  .step p{margin:0;color:#44444a}
+  .course-bar{margin-top:3rem;background:var(--black);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:1.5rem;flex-wrap:wrap;padding:1.6rem 1.8rem;border-left:8px solid var(--red)}
+  .course-bar b{display:block;font:700 1.6rem/1.1 var(--cond);text-transform:uppercase;letter-spacing:.05em}
+  .course-bar span{color:rgba(255,255,255,.75)}
+
+  /* News */
+  .news-sec{background:var(--stone);padding:clamp(4rem,8vw,6.5rem) 0}
+  .sec-link{font:700 1rem/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;min-height:38px;border-bottom:3px solid var(--red);padding-block:.35rem}
+  .sec-link svg{width:18px;height:18px}
+  .news{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+  .card{background:#fff;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 22px 40px -24px rgba(0,0,0,.4)}
+  .card-media{position:relative;aspect-ratio:16/10;background:var(--black);display:grid;place-items:center;color:#fff;transition:background .25s;overflow:hidden}
+  .card:hover .card-media{background:var(--red)}
+  .card-media svg{width:56px;height:56px;opacity:.95}
+  .card-media::after{content:"";position:absolute;width:220px;height:220px;right:-70px;bottom:-90px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 18px,rgba(255,255,255,.08) 18px 20px)}
+  .cat{position:absolute;left:0;top:1rem;background:var(--red);color:#fff;padding:.35rem .7rem;font:700 .82rem/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;z-index:1}
+  .card:hover .cat{background:var(--black)}
+  .card-body{padding:1.2rem 1.25rem 1.4rem;display:grid;gap:.4rem;align-content:start}
+  .card-body time{font:600 .86rem/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}
+  .card-body h3{font:700 1.3rem/1.2 var(--body)}
+  .card-body p{margin:0;color:#4a4a50;font-size:.98rem}
+  .card.featured{grid-column:span 2;flex-direction:row}
+  .card.featured .card-media{flex:0 0 52%;aspect-ratio:auto;background:var(--red);padding:2.2rem}
+  .card.featured .card-media img{width:100%;height:auto;max-width:360px;position:relative;z-index:1}
+  .card.featured:hover .card-media{background:var(--red-dark)}
+  .card.featured .cat{background:var(--black)}
+  .card.featured .card-body{padding:2rem 2rem 2rem;align-content:center}
+  .card.featured h3{font:800 clamp(1.35rem,2.4vw,1.9rem)/1.15 var(--display);text-transform:uppercase;letter-spacing:.01em}
+  .card.all{grid-column:span 2;background:var(--black);color:#fff;justify-content:center;padding:2rem 2.2rem;position:relative;overflow:hidden;min-height:200px}
+  .card.all b{font:900 clamp(1.6rem,3vw,2.5rem)/1 var(--display);text-transform:uppercase;display:flex;align-items:center;gap:1rem;position:relative;z-index:1}
+  .card.all b svg{width:36px;height:36px;color:var(--red);transition:transform .25s}
+  .card.all:hover b svg{transform:translateX(8px)}
+  .card.all small{position:relative;z-index:1;color:rgba(255,255,255,.7);margin-top:.6rem;font-size:1rem}
+  .card.all img{position:absolute;right:-40px;top:50%;translate:0 -50%;width:240px;opacity:.12}
+
+  /* Events */
+  .events-sec{background:var(--black);color:#fff;padding:clamp(4rem,8vw,6.5rem) 0;position:relative;overflow:hidden}
+  .events-sec .h-section{color:#fff}
+  .tickets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}
+  .ticket{display:grid;grid-template-columns:104px 1fr;background:#1B1B1F;position:relative;min-height:190px}
+  .ticket::before,.ticket::after{content:"";position:absolute;left:94px;width:20px;height:20px;border-radius:50%;background:var(--black)}
+  .ticket::before{top:-10px}
+  .ticket::after{bottom:-10px}
+  .stub{background:var(--red);display:grid;place-content:center;text-align:center;gap:.2rem;padding:1rem .5rem;border-right:2px dashed rgba(14,14,16,.55)}
+  .stub b{font:900 2.6rem/1 var(--display)}
+  .stub span{font:700 .9rem/1 var(--cond);letter-spacing:.16em;text-transform:uppercase}
+  .stub small{font:600 .78rem/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;opacity:.85;margin-top:.2rem}
+  .t-body{padding:1.25rem 1.35rem;display:flex;flex-direction:column;gap:.5rem}
+  .t-body h3{font:700 1.55rem/1.05 var(--cond);text-transform:uppercase;letter-spacing:.03em}
+  .ex{align-self:flex-start;font:700 .7rem/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--black);background:#F5C542;padding:.3rem .45rem}
+  .t-body p{margin:0;display:flex;align-items:center;gap:.4rem;color:rgba(255,255,255,.75);font-size:.95rem}
+  .t-body p svg{width:16px;height:16px}
+  .ics{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:.4rem;min-height:40px;color:#fff;text-decoration:none;font:700 .9rem/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;border:2px solid rgba(255,255,255,.35);padding:.55rem .9rem;transition:border-color .2s,background .2s}
+  .ics svg{width:15px;height:15px}
+  .ics:hover{border-color:var(--red);background:var(--red)}
+  .regular{margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between;border:2px solid rgba(255,255,255,.14);padding:1.1rem 1.4rem}
+  .regular b{font:700 1.2rem var(--cond);text-transform:uppercase;letter-spacing:.1em}
+  .regular span{color:rgba(255,255,255,.8)}
+
+  /* Range */
+  .range-sec{padding:clamp(4rem,8vw,6.5rem) 0}
+  .range{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,5vw,4.5rem);align-items:center}
+  .range-photo{position:relative;margin:0 18px 18px 0}
+  .range-photo::before{content:"";position:absolute;inset:18px -18px -18px 18px;border:4px solid var(--red);z-index:-1}
+  .range-photo img{width:100%;aspect-ratio:4/3;object-fit:cover}
+  .range-photo figcaption{position:absolute;left:0;bottom:0;background:var(--black);color:#fff;padding:.55rem .9rem;font:700 .86rem var(--cond);letter-spacing:.1em;text-transform:uppercase}
+  .range p{color:#44444a}
+  .specs{display:grid;grid-template-columns:1fr 1fr;border-top:3px solid var(--ink);margin:1.6rem 0}
+  .specs div{padding:1rem 0;border-bottom:1px solid var(--line)}
+  .specs div:nth-child(odd){padding-right:1rem;border-right:1px solid var(--line)}
+  .specs div:nth-child(even){padding-left:1.2rem}
+  .specs b{display:block;font:700 2rem/1.05 var(--cond);color:var(--red);letter-spacing:.02em}
+  .specs span{font:600 .9rem/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--gray)}
+  table{width:100%;border-collapse:collapse;margin:0 0 1.6rem}
+  th,td{text-align:left;padding:.7rem .4rem;border-bottom:1px solid var(--line)}
+  th{font:700 .82rem var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--gray)}
+  td:first-child{font-weight:700}
+  td:nth-child(2){font:700 1.15rem var(--cond);letter-spacing:.03em;white-space:nowrap}
+
+  /* Partners + social */
+  .partners{background:var(--stone);padding:3rem 0}
+  .partners .container{display:grid;grid-template-columns:auto 1fr;gap:2rem;align-items:center}
+  .logos{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  .logos a{background:#fff;height:84px;display:grid;place-items:center;padding:1rem 1.4rem;border-bottom:3px solid transparent;transition:border-color .2s}
+  .logos a:hover{border-color:var(--red)}
+  .logos img{max-height:100%;width:auto}
+  .grasrot{grid-column:1/-1;margin:0;color:var(--gray);font-size:.95rem}
+  .grasrot b{color:var(--ink)}
+  .social{background:var(--red);color:#fff;padding:2.6rem 0;position:relative;overflow:hidden}
+  .social .container{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;flex-wrap:wrap;position:relative;z-index:1}
+  .social h2{font:900 clamp(1.6rem,3.4vw,2.4rem)/1 var(--display);text-transform:uppercase}
+  .social p{margin:.4rem 0 0;color:rgba(255,255,255,.9)}
+  .social::after{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 30px,rgba(255,255,255,.09) 30px 33px)}
+
+  /* Footer */
+  .site-footer{background:var(--black);color:rgba(255,255,255,.75);padding:3.5rem 0 0;border-top:6px solid var(--red)}
+  .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:2rem}
+  .footer-grid img{height:46px;width:auto;margin-bottom:1rem}
+  .footer-grid h3{font:700 .95rem/1 var(--cond);letter-spacing:.16em;text-transform:uppercase;color:#fff;margin-bottom:1rem}
+  .footer-grid ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem}
+  .footer-grid p{margin:0}
+  .footer-grid a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:38px}
+  .footer-grid a:hover{color:var(--red)}
+  .footer-bottom{margin-top:2.5rem;border-top:1px solid rgba(255,255,255,.12);padding:1.2rem 0 calc(5.5rem + env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.9rem}
+  .footer-bottom a{color:#fff;display:inline-flex;align-items:center;min-height:38px}
+
+  .js .reveal{opacity:0}
+  .js .reveal.in{animation:up .6s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes up{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+
+  @media (max-width:1180px){
+    .nav-toggle{display:inline-grid}
+    .site-nav{display:none;position:absolute;top:100%;left:calc(-1*clamp(1rem,4vw,2rem));right:calc(-1*clamp(1rem,4vw,2rem));max-height:calc(100dvh - 82px);overflow-y:auto;background:var(--black);padding:.5rem clamp(1rem,4vw,2rem) 1.25rem;border-top:3px solid var(--red)}
+    .site-nav.is-open{display:block}
+    .nav-links{flex-direction:column;align-items:stretch;gap:0}
+    .nav-links > li > a,.dd > button{color:#fff;width:100%;justify-content:space-between;padding:1rem 0;border-bottom:1px solid rgba(255,255,255,.12)}
+    .nav-links > li > a::after,.dd > button::after{display:none}
+    .dd-menu{position:static;border:0;box-shadow:none;padding:0 0 .5rem 1rem;background:transparent}
+    .dd-menu a{min-height:42px;display:flex;align-items:center}
+    .header-cta{display:none}
+  }
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr;min-height:auto}
+    .hero-copy{padding:2.5rem clamp(1rem,4vw,2rem) 3rem}
+    .hero-media{min-height:260px;order:-1}
+    .hero-media::after{background:linear-gradient(0deg,var(--black),rgba(14,14,16,0) 35%)}
+    .badge-mark{left:auto;right:clamp(1rem,4vw,2rem);bottom:-42px;width:92px;height:92px}
+    .photo-tag{right:auto;left:clamp(1rem,4vw,2rem)}
+    .statband .container{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .statband div:nth-child(3){border-left:0}
+    .statband div:nth-child(n+3){border-top:1px solid rgba(255,255,255,.25)}
+    .steps{grid-template-columns:1fr;gap:2rem}
+    .steps::before{display:none}
+    .news{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .tickets{grid-template-columns:1fr}
+    .range,.partners .container{grid-template-columns:1fr}
+    .footer-grid{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:640px){
+    .topbar .container{padding-block:.35rem}
+    .topbar .live{font-size:.78rem;line-height:1.25}
+    .topbar nav{display:none}
+    .header-inner{min-height:66px;gap:.65rem}
+    .brand img{height:34px}
+    .hero-media{min-height:210px}
+    .hero h1 .lg{font-size:clamp(1.85rem,9vw,2.45rem)}
+    .actions .btn{flex:1 1 auto;justify-content:center;min-height:46px}
+    .statband div{padding:1.25rem .85rem}
+    .statband b{font-size:1.65rem}
+    .ticket{grid-template-columns:80px 1fr;min-height:165px}
+    .ticket::before,.ticket::after{left:70px}
+    .stub b{font-size:2.05rem}
+    .t-body{padding:1rem 1.05rem}
+    .t-body h3{font-size:1.3rem;overflow-wrap:anywhere}
+    .range-photo{margin:0 10px 10px 0}
+    .range-photo::before{inset:10px -10px -10px 10px;border-width:3px}
+    th,td{font-size:.92rem;padding:.55rem .3rem}
+    td:nth-child(2){font-size:1rem}
+    .news{grid-template-columns:1fr}
+    .card.featured,.card.all{grid-column:auto;flex-direction:column}
+    .card.featured .card-media{padding:2rem 1.5rem}
+    .card.all img{right:-20px;width:160px}
+    .logos{grid-template-columns:1fr}
+    .footer-grid{grid-template-columns:1fr;gap:1.5rem}
+    .specs{grid-template-columns:1fr 1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js .reveal{opacity:1}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-calcheck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15.5l2 2 4-4"/></g></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.2 14.8c1.9.7 3 2.4 3.3 5.2"/></g></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></g></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 12.2V4a1 1 0 0 1 1-1h8.2l8.8 8.8-9.2 9.2z"/><circle cx="7.5" cy="7.5" r="1.4"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.6V21z"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main-content">Hopp til innhold</a>
+
+<div class="topbar">
+  <div class="container">
+    <p class="live" data-nt-root style="margin:0"><span class="dot"></span><span data-nt="line">Neste trening: tirsdag 15. desember kl. 18:00 · Ankerskogen</span></p>
+    <nav aria-label="Snarveier"><a href="https://app.skyting.no/">SkytterAdmin</a><a href="https://app.rubic.no/">RUBIC</a><a href="https://www.facebook.com/groups/423546947796062">Facebook</a></nav>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#" aria-label="Hamar Pistolklubb – forsiden"><img src="assets/logo/logo-farge.svg" alt="Hamar Pistolklubb" width="185" height="46"></a>
+    <nav class="site-nav" id="site-nav" aria-label="Hovedmeny">
+      <ul class="nav-links">
+        <li><a href="#" aria-current="page">Hjem</a></li>
+        <li><a href="https://espenssk.github.io/hamarpistolklubb/nyheter">Nyheter</a></li>
+        <li><a href="https://espenssk.github.io/hamarpistolklubb/skytebane">Skytebane</a></li>
+        <li><a href="https://espenssk.github.io/hamarpistolklubb/terminliste">Terminliste</a></li>
+        <li class="dd" data-dropdown><button type="button" aria-expanded="false" aria-controls="m-medlem">Medlemskap<svg><use href="#i-chev"/></svg></button>
+          <ul class="dd-menu" id="m-medlem"><li><a href="https://espenssk.github.io/hamarpistolklubb/sikkerhetskurs">Sikkerhetskurs</a></li><li><a href="https://espenssk.github.io/hamarpistolklubb/vapensoknad">Våpensøknad</a></li></ul></li>
+        <li><a href="https://espenssk.github.io/hamarpistolklubb/kontakt">Kontakt</a></li>
+        <li class="dd" data-dropdown><button type="button" aria-expanded="false" aria-controls="m-om">Om oss<svg><use href="#i-chev"/></svg></button>
+          <ul class="dd-menu" id="m-om"><li><a href="https://espenssk.github.io/hamarpistolklubb/om-klubben">Om klubben</a></li><li><a href="https://espenssk.github.io/hamarpistolklubb/styreinfo">Styreinfo</a></li></ul></li>
+      </ul>
+    </nav>
+    <button class="icon-btn" type="button" data-search-open aria-label="Søk på nettsiden"><svg><use href="#i-search"/></svg></button>
+    <a class="btn btn-red header-cta" href="https://espenssk.github.io/hamarpistolklubb/sikkerhetskurs">Bli medlem</a>
+    <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-controls="site-nav" aria-expanded="false"><span class="sr-only">Åpne meny</span><svg><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="main-content">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow label">Siden 1954 · Ankerskogen, Hamar</p>
+      <h1><span class="sm">Velkommen til</span><span class="lg">Hamar</span><span class="lg red">Pistolklubb</span></h1>
+      <p class="lead">Hamar Pistolklubb er stedet for deg som vil prøve pistolskyting – enten du er nysgjerrig nybegynner eller erfaren konkurranseutøver. Vi trener på Ankerskogen, legger vekt på trygg og sikker skyteopplæring, og har et sosialt og inkluderende miljø.</p>
+      <div class="actions">
+        <a class="btn btn-red" href="https://espenssk.github.io/hamarpistolklubb/sikkerhetskurs">Prøv pistolskyting <svg><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-outline" href="https://espenssk.github.io/hamarpistolklubb/kontakt">Kontakt oss</a>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img class="photo" src="assets/img/ute-skyttere.webp" alt="To skyttere med hørselsvern skyter på en utendørs pistolbane" fetchpriority="high">
+      <span class="badge-mark" aria-hidden="true"><img src="assets/logo/merke-hvit.svg" alt=""></span>
+      <span class="photo-tag">Sporty · trygt · sosialt</span>
+    </div>
+  </section>
+
+  <section class="statband" aria-label="Om klubben i korte trekk">
+    <div class="container">
+      <div><b>1954</b><span>Stiftet</span></div>
+      <div><b>NSF</b><span>Norges Sportsskytter&shy;forbund</span></div>
+      <div><b>300+</b><span>Medlemmer</span></div>
+      <div><b>10</b><span>Standplasser i Ankerskogen</span></div>
+    </div>
+  </section>
+
+  <section class="steps-sec" aria-labelledby="steps-heading">
+    <div class="container">
+      <div class="sec-top reveal">
+        <h2 class="h-section" id="steps-heading">Slik blir du skytter</h2>
+        <p>I starten trenger du ikke kjøpe noe selv – klubben har utlånsvåpen og hørselsvern/briller, så du kan prøve sporten før du investerer.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><span class="n">01</span><h3>Sikkerhetskurs</h3><p>Én lørdag med teori og praktisk skyting: våpenhåndtering, lover og regler.</p></div>
+        <div class="step reveal"><span class="n">02</span><h3>Fire treninger</h3><p>Etter kurset skyter du fire treninger med praktisk skyting før kursbeviset utstedes.</p></div>
+        <div class="step reveal"><span class="n">03</span><h3>Bli medlem</h3><p>Tren fast på Ankerskogen, bli med på stevner – og søk etter hvert om eget våpen.</p></div>
+      </div>
+      <div class="course-bar reveal">
+        <div><b>Sikkerhetskurs · kr 2 000</b><span>Kurs holdes fra september til mars · Medlemskontingent kr 1 250</span></div>
+        <a class="btn btn-red" href="https://espenssk.github.io/hamarpistolklubb/sikkerhetskurs">Meld deg på <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="news-sec" aria-labelledby="news-heading">
+    <div class="container">
+      <div class="sec-top reveal"><h2 class="h-section" id="news-heading">Nyheter</h2><a class="sec-link" href="https://espenssk.github.io/hamarpistolklubb/nyheter">Alle nyheter <svg><use href="#i-arrow"/></svg></a></div>
+      <div class="news">
+        <a class="card featured reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter/ny-hjemmeside/">
+          <div class="card-media"><span class="cat">Info</span><img src="assets/logo/logo-hvit-mono.svg" alt=""></div>
+          <div class="card-body"><time datetime="2026-09-01">1. september 2026</time><h3>Velkommen til vår nye hjemmeside</h3><p>Klubben har fått ny nettside med oppdatert informasjon om banetider og arrangementer.</p></div>
+        </a>
+        <a class="card reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter/arsmote-2026/">
+          <div class="card-media"><span class="cat">Årsmøte</span><svg><use href="#i-users"/></svg></div>
+          <div class="card-body"><time datetime="2026-01-26">26. januar 2026</time><h3>Årsmøte 2026</h3><p>Referat fra årsmøtet på Myklegard, med protokoll, regnskap og lovnorm.</p></div>
+        </a>
+        <a class="card reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter/vaktliste-hosten-2024-varen-2025/">
+          <div class="card-media"><span class="cat">Vaktliste</span><svg><use href="#i-calcheck"/></svg></div>
+          <div class="card-body"><time datetime="2024-08-23">23. august 2024</time><h3>Vaktliste høsten 2024 våren 2025</h3><p>Oppdatert vaktliste for innesesongen 2024–2025 i Ankerskogen.</p></div>
+        </a>
+        <a class="card reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter/vaktliste-hosten-2023-varen-2024/">
+          <div class="card-media"><span class="cat">Vaktliste</span><svg><use href="#i-calcheck"/></svg></div>
+          <div class="card-body"><time datetime="2023-09-23">23. september 2023</time><h3>Vaktliste høsten 2023 våren 2024</h3><p>Oppdatert vaktliste for treningene i Ankerskogen høsten 2023 og våren 2024.</p></div>
+        </a>
+        <a class="card reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter/manglende-medlemskontingent/">
+          <div class="card-media"><span class="cat">Info</span><svg><use href="#i-info"/></svg></div>
+          <div class="card-body"><time datetime="2023-08-04">4. august 2023</time><h3>Manglende medlemskontingent</h3><p>Hva kan et idrettslag gjøre når medlemmer ikke betaler?</p></div>
+        </a>
+        <a class="card reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter/flugger-andelen/">
+          <div class="card-media"><span class="cat">Medlemsfordel</span><svg><use href="#i-tag"/></svg></div>
+          <div class="card-body"><time datetime="2022-03-08">8. mars 2022</time><h3>Flügger-andelen</h3><p>20 % rabatt for medlemmer, venner og familie – og bonusstøtte til klubben.</p></div>
+        </a>
+        <a class="card all reveal" href="https://espenssk.github.io/hamarpistolklubb/nyheter">
+          <img src="assets/logo/merke-hvit.svg" alt="">
+          <b>Alle nyheter <svg><use href="#i-arrow"/></svg></b>
+          <small>Arkivet går tilbake til 2021 – vaktlister, årsmøter og stevner.</small>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="events-sec" aria-labelledby="events-heading">
+    <div class="container">
+      <div class="sec-top reveal"><h2 class="h-section" id="events-heading">Kommende arrangementer</h2><a class="btn btn-red" href="https://espenssk.github.io/hamarpistolklubb/terminliste">Se hele terminlisten <svg><use href="#i-arrow"/></svg></a></div>
+      <div class="tickets">
+        <article class="ticket reveal">
+          <div class="stub"><b>4</b><span>okt</span><small>søndag</small></div>
+          <div class="t-body"><span class="ex">Eksempel</span><h3>Høstfeltskyting</h3><p><svg><use href="#i-pin"/></svg>Ankerskogen skytebane</p><a class="ics" data-ics data-date="2026-10-04" data-title="Høstfeltskyting" data-location="Ankerskogen skytebane" data-uid="host-feltskyting" href="#"><svg><use href="#i-plus"/></svg>Kalender</a></div>
+        </article>
+        <article class="ticket reveal">
+          <div class="stub"><b>8</b><span>okt</span><small>torsdag</small></div>
+          <div class="t-body"><span class="ex">Eksempel</span><h3>Styremøte</h3><p><svg><use href="#i-pin"/></svg>Klubbhuset</p><a class="ics" data-ics data-date="2026-10-08" data-title="Styremøte" data-location="Klubbhuset" data-uid="styrearrangement-oktober" href="#"><svg><use href="#i-plus"/></svg>Kalender</a></div>
+        </article>
+        <article class="ticket reveal">
+          <div class="stub"><b>18</b><span>okt</span><small>søndag</small></div>
+          <div class="t-body"><span class="ex">Eksempel</span><h3>Klubbmesterskap 2026</h3><p><svg><use href="#i-pin"/></svg>Ankerskogen skytebane</p><a class="ics" data-ics data-date="2026-10-18" data-title="Klubbmesterskap 2026" data-location="Ankerskogen skytebane" data-uid="klubbmesterskap-2026" href="#"><svg><use href="#i-plus"/></svg>Kalender</a></div>
+        </article>
+      </div>
+      <div class="regular reveal"><b>Fast trening</b><span>Tirsdag 18:00–20:30 · Lørdag 13:00–16:30 · Ankerskogen, september–april</span></div>
+    </div>
+  </section>
+
+  <section class="range-sec" aria-labelledby="range-heading">
+    <div class="container range">
+      <figure class="range-photo reveal"><img src="assets/img/inne-standplass.webp" alt="Standplass 5 på innendørsbanen, med skjerm for elektroniske skiver" loading="lazy"><figcaption>Standplass 5 · Ankerskogen</figcaption></figure>
+      <div class="reveal">
+        <p class="label" style="color:var(--red)">Skytebane</p>
+        <h2 class="h-section" id="range-heading" style="margin:.8rem 0 1rem">Ankerskogen, Hamar</h2>
+        <p>Vår innendørsbane ligger i kjelleren på Ankerskogen svømmehall. Banen har både pappskiver og elektroniske skiver fra Megalink, og vi skyter med kaliber fra 22LR til 38 Spesial – fra september til slutten av april.</p>
+        <div class="specs">
+          <div><b>10</b><span>Standplasser</span></div>
+          <div><b>10</b><span>Elektroniske luftskiver</span></div>
+          <div><b>Megalink</b><span>Elektroniske skiver</span></div>
+          <div><b>22LR–38</b><span>Kaliber</span></div>
+        </div>
+        <table>
+          <thead><tr><th>Dag</th><th>Treningstid</th><th>Merknad</th></tr></thead>
+          <tbody>
+            <tr><td>Tirsdag</td><td>18:00–20:30</td><td>Innslipp kl. 18:00 og 19:00</td></tr>
+            <tr><td>Lørdag</td><td>13:00–16:30</td><td>Innslipp kl. 13:00 og 14:00</td></tr>
+          </tbody>
+        </table>
+        <a class="btn btn-black" href="https://espenssk.github.io/hamarpistolklubb/skytebane">Les mer om skytebanen <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="partners" aria-labelledby="partners-heading">
+    <div class="container">
+      <h2 class="label" id="partners-heading">Samarbeids&shy;partnere</h2>
+      <div class="logos">
+        <a href="https://www.landro.no/" title="Magne Landrø AS"><img src="assets/partnere/landro.webp" alt="Magne Landrø AS" width="160" height="38"></a>
+        <a href="https://www.norsk-tipping.no/grasrotandelen/din-mottaker/919817518" title="Grasrotandelen"><img src="assets/partnere/grasrot.webp" alt="Grasrotandelen" width="160" height="24"></a>
+        <a href="https://www.flugger.no/fluggerandelen/velkommen-til-andelen" title="Flügger farve"><img src="assets/partnere/flugger.webp" alt="Flügger farve" width="160" height="41"></a>
+      </div>
+      <p class="grasrot">Spiller du hos Norsk Tipping? Velg <b>Hamar Pistolklubb</b> som grasrotmottaker – org.nr. 919 817 518.</p>
+    </div>
+  </section>
+
+  <section class="social" aria-labelledby="social-heading">
+    <div class="container">
+      <div><h2 id="social-heading">Følg oss</h2><p>Vaktlister, bilder og kortere beskjeder legges ut i Facebook-gruppa vår.</p></div>
+      <a class="btn btn-white" href="https://www.facebook.com/groups/423546947796062"><svg><use href="#i-fb"/></svg>Facebook-gruppa</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div><img src="assets/logo/logo-hvit.svg" alt="Hamar Pistolklubb" width="185" height="46"><p>Pistolskyting i Hamar siden 1954. Tilsluttet Norges Sportsskytterforbund (NSF).</p></div>
+    <div><h3>Klubben</h3><ul><li><a href="https://espenssk.github.io/hamarpistolklubb/om-klubben">Om klubben</a></li><li><a href="https://espenssk.github.io/hamarpistolklubb/styreinfo">Styreinfo</a></li><li><a href="https://espenssk.github.io/hamarpistolklubb/kontakt">Kontakt oss</a></li></ul></div>
+    <div><h3>Medlemskap</h3><ul><li><a href="https://espenssk.github.io/hamarpistolklubb/sikkerhetskurs">Sikkerhetskurs</a></li><li><a href="https://espenssk.github.io/hamarpistolklubb/vapensoknad">Våpensøknad</a></li><li><a href="https://app.rubic.no/">RUBIC</a></li></ul></div>
+    <div><h3>Stevner</h3><ul><li><a href="https://espenssk.github.io/hamarpistolklubb/terminliste">Terminliste</a></li><li><a href="https://www.skyting.no/pistol/terminliste-pistol-2/">Terminliste NSF</a></li><li><a href="https://app.skyting.no/">SkytterAdmin</a></li></ul></div>
+  </div>
+  <div class="container footer-bottom">
+    <span>&copy; 2026 Hamar Pistolklubb · Mockup 02 – arrangementer merket «Eksempel» er eksempeldata</span>
+    <span><a href="https://www.facebook.com/groups/423546947796062">Facebook</a> · <a href="https://espenssk.github.io/hamarpistolklubb/kontakt">Kontakt oss</a></span>
+  </div>
+</footer>
+
+<script src="assets/mockup.js" defer></script>
+</body>
+</html>
