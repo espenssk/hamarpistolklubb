@@ -514,7 +514,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   /* Hero + hvitt Aktuelt-vindu med Hurtigleser + rød Aktuelt-stripe */
   .hero {
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: 0.98fr 1.02fr;
     min-height: clamp(460px, calc(100svh - 200px), 550px);
     background: var(--black);
     color: #fff;
@@ -614,7 +614,13 @@ const upcomingEvents = (await getCollection("terminliste"))
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, var(--black) 0%, rgba(14, 14, 16, 0.38) 38%, rgba(14, 14, 16, 0.55) 100%);
+    background: linear-gradient(
+      90deg,
+      var(--black) 0%,
+      rgba(14, 14, 16, 0.08) 18%,
+      rgba(14, 14, 16, 0.04) 55%,
+      rgba(14, 14, 16, 0.22) 100%
+    );
   }
 
   /* Nyhetsvindu 02E: Hvitt Aktuelt-vindu */
@@ -1408,11 +1414,11 @@ const upcomingEvents = (await getCollection("terminliste"))
     }
 
     .hero-media :global(img.photo) {
-      opacity: 0.28;
+      opacity: 0.5;
     }
 
     .hero-media::after {
-      background: linear-gradient(180deg, var(--black) 0%, rgba(14, 14, 16, 0.7) 100%);
+      background: linear-gradient(180deg, var(--black) 0%, rgba(14, 14, 16, 0.28) 45%, rgba(14, 14, 16, 0.48) 100%);
     }
 
     .nw-board {
