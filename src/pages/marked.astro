@@ -1,0 +1,1183 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Kjøp og salg"
+  description="Medlemmenes oppslagstavle for kjøp og salg av våpen og skytterutstyr i Hamar Pistolklubb."
+  noindex
+>
+  <div class="mk-app" id="marked-app">
+    <header class="mk-page-head">
+      <div>
+        <h1>Kjøp og salg for medlemmer</h1>
+        <p class="lead">
+          Intern oppslagstavle for medlemmer i Hamar Pistolklubb – for skytterutstyr,
+          tilbehør og registreringspliktige våpen.
+        </p>
+      </div>
+    </header>
+
+    <p class="mk-alert" id="mk-alert" role="status" aria-live="polite" hidden></p>
+
+    <!-- 1. Loading state -->
+    <section class="card mk-center-card" id="mk-loading" aria-live="polite">
+      <p class="mk-muted">Laster medlemstorget…</p>
+    </section>
+
+    <!-- 2. Login / Registration view -->
+    <section class="card mk-auth-card" id="mk-auth" hidden>
+      <div class="mk-auth-tabs" role="tablist" aria-label="Innlogging eller registrering">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="is-active"
+          data-auth-tab="login"
+        >
+          Logg inn
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-auth-tab="register"
+        >
+          Opprett bruker
+        </button>
+      </div>
+
+      <p class="mk-alert" id="mk-auth-msg" role="alert" hidden></p>
+
+      <form class="mk-form" id="mk-login-form">
+        <label class="mk-field">
+          <span>E-post</span>
+          <input type="email" name="email" autocomplete="email" required placeholder="navn@eksempel.no" />
+        </label>
+        <label class="mk-field">
+          <span>Passord</span>
+          <input type="password" name="password" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+        <div class="mk-form-actions">
+          <button type="submit" class="button">Logg inn</button>
+          <button type="button" class="mk-link-btn" id="mk-forgot-btn">Glemt passord?</button>
+        </div>
+      </form>
+
+      <form class="mk-form" id="mk-register-form" hidden>
+        <p class="mk-hint">
+          Nye kontoer godkjennes av administrator før du får tilgang til annonser.
+        </p>
+        <label class="mk-field">
+          <span>Fullt navn *</span>
+          <input type="text" name="full_name" autocomplete="name" required minlength="2" maxlength="80" placeholder="Ola Nordmann" />
+        </label>
+        <label class="mk-field">
+          <span>E-post *</span>
+          <input type="email" name="email" autocomplete="email" required placeholder="navn@eksempel.no" />
+        </label>
+        <label class="mk-field">
+          <span>Telefon (valgfritt – vises kun på dine annonser)</span>
+          <input type="tel" name="phone" autocomplete="tel" maxlength="25" placeholder="900 00 000" />
+        </label>
+        <label class="mk-field">
+          <span>Passord * (minst 8 tegn)</span>
+          <input type="password" name="password" autocomplete="new-password" required minlength="8" placeholder="Minst 8 tegn" />
+        </label>
+        <div class="mk-form-actions">
+          <button type="submit" class="button">Send forespørsel om bruker</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2b. Password recovery view -->
+    <section class="card mk-auth-card" id="mk-recovery" hidden>
+      <h2>Velg nytt passord</h2>
+      <form class="mk-form" id="mk-recovery-form">
+        <label class="mk-field">
+          <span>Nytt passord (minst 8 tegn)</span>
+          <input type="password" name="password" autocomplete="new-password" required minlength="8" />
+        </label>
+        <button type="submit" class="button">Lagre nytt passord</button>
+      </form>
+    </section>
+
+    <!-- 3. Pending / Rejected approval state -->
+    <section class="card mk-center-card" id="mk-pending" hidden>
+      <h2 id="mk-pending-title">Venter på godkjenning</h2>
+      <p class="mk-user-chip" id="mk-pending-email"></p>
+      <p id="mk-pending-text"></p>
+      <div class="mk-form-actions">
+        <button type="button" class="button" id="mk-refresh-status">Sjekk status på nytt</button>
+        <button type="button" class="mk-btn-outline" data-signout>Logg ut</button>
+      </div>
+    </section>
+
+    <!-- 4. Approved Member & Admin Marketplace Board -->
+    <div id="mk-board" hidden>
+      <!-- Toolbar: user status + create post + sign out -->
+      <div class="mk-member-bar">
+        <span class="mk-member-id" id="mk-user-summary"></span>
+        <div class="mk-member-actions">
+          <button type="button" class="button" id="mk-new-btn">+ Ny annonse</button>
+          <button type="button" class="mk-btn-outline" data-signout>Logg ut</button>
+        </div>
+      </div>
+
+      <!-- Admin-only approval panel -->
+      <section class="card mk-admin-card" id="mk-admin-panel" aria-labelledby="mk-admin-toggle" hidden>
+        <button
+          type="button"
+          class="mk-admin-head"
+          id="mk-admin-toggle"
+          aria-expanded="false"
+        >
+          <span>
+            <strong>Administrasjon · Brukergodkjenning</strong>
+            <span class="mk-admin-badge" id="mk-admin-count" data-empty="true">0</span>
+          </span>
+          <span class="mk-admin-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="mk-admin-body" id="mk-admin-body" hidden>
+          <label class="mk-check">
+            <input type="checkbox" id="mk-admin-show-all" />
+            <span>Vis også godkjente og avviste brukere</span>
+          </label>
+          <div class="mk-admin-list" id="mk-admin-users"></div>
+        </div>
+      </section>
+
+      <!-- Legal firearm disclaimer -->
+      <aside class="mk-legal" aria-label="Regler for kjøp og salg">
+        <strong>Viktig ved våpensalg:</strong> Salg av registreringspliktige våpen og våpendeler krever gyldig ervervstillatelse fra politiet og legitimasjon. Hamar Pistolklubb er kun oppslagstavle for medlemmer og ikke part i handelen.
+      </aside>
+
+      <!-- Filters -->
+      <div class="mk-filters">
+        <div class="mk-type-pills" role="toolbar" aria-label="Filtrer etter type">
+          <button type="button" data-filter-type="alle" aria-pressed="true">Alle</button>
+          <button type="button" data-filter-type="selges" aria-pressed="false">Selges</button>
+          <button type="button" data-filter-type="onskes_kjopt" aria-pressed="false">Ønskes kjøpt</button>
+          <button type="button" data-filter-type="gis_bort" aria-pressed="false">Gis bort</button>
+          <button type="button" data-filter-type="mine" aria-pressed="false">Mine annonser</button>
+        </div>
+
+        <div class="mk-filter-inputs">
+          <select id="mk-filter-category" aria-label="Velg kategori">
+            <option value="alle">Alle kategorier</option>
+            <option value=".22LR">.22LR</option>
+            <option value="Grovkaliber">Grovkaliber</option>
+            <option value="Luftpistol">Luftpistol</option>
+            <option value="Optikk og sikter">Optikk og sikter</option>
+            <option value="Hylster og utstyr">Hylster og utstyr</option>
+            <option value="Annet">Annet</option>
+          </select>
+          <input
+            type="search"
+            id="mk-filter-search"
+            placeholder="Søk i annonser…"
+            aria-label="Søk i annonser"
+          />
+          <label class="mk-check">
+            <input type="checkbox" id="mk-hide-sold" />
+            <span>Skjul solgte</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Listings Grid -->
+      <div class="mk-grid" id="mk-listings-grid"></div>
+      <p class="card mk-empty" id="mk-listings-empty" hidden>
+        Ingen annonser funnet. Trykk <strong>+ Ny annonse</strong> for å legge ut den første!
+      </p>
+    </div>
+
+    <!-- Create Post Modal / Bottom Sheet -->
+    <div
+      class="mk-modal"
+      id="mk-composer-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mk-composer-heading"
+      hidden
+    >
+      <div class="mk-backdrop" data-composer-close></div>
+      <div class="mk-dialog">
+        <div class="mk-dialog-head">
+          <h2 id="mk-composer-heading">Ny annonse</h2>
+          <button type="button" class="mk-icon-close" data-composer-close aria-label="Lukk">&times;</button>
+        </div>
+
+        <form class="mk-form mk-dialog-body" id="mk-composer-form">
+          <p class="mk-alert" id="mk-composer-msg" role="alert" hidden></p>
+
+          <div class="mk-two-col">
+            <label class="mk-field">
+              <span>Type annonse</span>
+              <select name="type" id="mk-post-type">
+                <option value="selges">Selges</option>
+                <option value="onskes_kjopt">Ønskes kjøpt</option>
+                <option value="gis_bort">Gis bort</option>
+              </select>
+            </label>
+
+            <label class="mk-field">
+              <span>Kategori</span>
+              <select name="category">
+                <option value=".22LR">.22LR</option>
+                <option value="Grovkaliber">Grovkaliber</option>
+                <option value="Luftpistol">Luftpistol</option>
+                <option value="Optikk og sikter">Optikk og sikter</option>
+                <option value="Hylster og utstyr">Hylster og utstyr</option>
+                <option value="Annet">Annet</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="mk-field">
+            <span>Tittel *</span>
+            <input
+              type="text"
+              name="title"
+              required
+              minlength="3"
+              maxlength="120"
+              placeholder="F.eks. Pardini SP .22LR med koffert"
+            />
+          </label>
+
+          <label class="mk-field" id="mk-price-group">
+            <span>Pris i kr (la stå tom hvis pris avtales)</span>
+            <input type="number" name="price" min="0" max="500000" step="1" inputmode="numeric" placeholder="F.eks. 14000" />
+          </label>
+
+          <label class="mk-field">
+            <span>Beskrivelse *</span>
+            <textarea
+              name="description"
+              rows="4"
+              required
+              minlength="5"
+              maxlength="4000"
+              placeholder="Tilstand, skjeftestørrelse, hva som følger med, osv."
+            ></textarea>
+          </label>
+
+          <div class="mk-field">
+            <span>Bilder (opptil 4 bilder – komprimeres automatisk)</span>
+            <label class="mk-upload-btn">
+              <input
+                type="file"
+                id="mk-photo-input"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+              />
+              <span>+ Velg bilder fra mobil eller PC</span>
+            </label>
+            <small class="mk-photo-hint">
+              <span id="mk-photo-count">0 / 4 bilder valgt</span> · Tips: unngå synlig våpennummer på nærbilder.
+            </small>
+            <div class="mk-preview-grid" id="mk-photo-previews"></div>
+          </div>
+
+          <div class="mk-dialog-foot">
+            <button type="button" class="mk-btn-outline" data-composer-close>Avbryt</button>
+            <button type="submit" class="button" id="mk-submit-post">Publiser annonse</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Fullscreen Image Lightbox -->
+    <div
+      class="mk-lightbox"
+      id="mk-lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Bildeforhåndsvisning"
+      hidden
+    >
+      <div class="mk-backdrop" data-lightbox-close></div>
+      <div class="mk-lightbox-inner">
+        <div class="mk-lightbox-top">
+          <span id="mk-lightbox-counter">1 / 1</span>
+          <button type="button" class="mk-icon-close" data-lightbox-close aria-label="Lukk bilde">&times;</button>
+        </div>
+        <div class="mk-lightbox-stage">
+          <button type="button" class="mk-lb-arrow" id="mk-lightbox-prev" aria-label="Forrige bilde">‹</button>
+          <img id="mk-lightbox-img" src="" alt="Forstørret annonsebilde" />
+          <button type="button" class="mk-lb-arrow" id="mk-lightbox-next" aria-label="Neste bilde">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { initMarkedPage } from "../utils/markedClient";
+  initMarkedPage();
+  document.addEventListener("astro:page-load", initMarkedPage);
+</script>
+
+<style is:global>
+  .mk-app [hidden] {
+    display: none !important;
+  }
+
+  .mk-page-head {
+    margin-bottom: 1.5rem;
+  }
+
+  .mk-page-head h1 {
+    margin-bottom: 0.35rem;
+  }
+
+  .mk-muted {
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .mk-alert {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    font-weight: 500;
+    margin: 0 0 1rem;
+  }
+
+  .mk-alert[data-kind="error"] {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+  }
+
+  .mk-alert[data-kind="success"] {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+  }
+
+  .mk-auth-card,
+  .mk-center-card {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .mk-auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+    padding: 0.3rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    margin-bottom: 1.15rem;
+  }
+
+  .mk-auth-tabs button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    font-weight: 600;
+    min-height: 42px;
+    border-radius: calc(var(--radius) - 3px);
+    cursor: pointer;
+  }
+
+  .mk-auth-tabs button.is-active {
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  .mk-form {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .mk-hint {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+
+  .mk-field {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .mk-field > span {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .mk-field input,
+  .mk-field select,
+  .mk-field textarea,
+  .mk-filter-inputs input,
+  .mk-filter-inputs select {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem; /* >=16px prevents iOS Safari auto-zoom */
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.62rem 0.8rem;
+    min-height: 44px;
+  }
+
+  .mk-field textarea {
+    resize: vertical;
+    min-height: 100px;
+  }
+
+  .mk-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .mk-form-actions .button,
+  .mk-member-actions .button {
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .mk-btn-outline {
+    appearance: none;
+    background: var(--color-bg);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 0.55rem 1rem;
+    min-height: 44px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mk-btn-outline:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  .mk-btn-danger {
+    color: #b91c1c;
+    border-color: #fecaca;
+  }
+
+  .mk-btn-danger:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+    color: #991b1b;
+  }
+
+  .mk-btn-sm {
+    min-height: 38px;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.88rem;
+  }
+
+  .mk-link-btn {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    min-height: 40px;
+    cursor: pointer;
+    padding: 0 0.25rem;
+    text-decoration: underline;
+  }
+
+  .mk-user-chip {
+    display: inline-block;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0.5rem 0;
+  }
+
+  /* Member top bar */
+  .mk-member-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.85rem 1.1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    margin-bottom: 1rem;
+  }
+
+  .mk-member-id {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .mk-member-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  /* Admin panel */
+  .mk-admin-card {
+    padding: 0;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+
+  .mk-admin-head {
+    appearance: none;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    padding: 0.95rem 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .mk-admin-head > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .mk-admin-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .mk-admin-badge[data-empty="true"] {
+    background: var(--color-border);
+    color: var(--color-muted);
+  }
+
+  .mk-admin-body {
+    border-top: 1px solid var(--color-border);
+    padding: 1rem 1.2rem;
+    background: var(--color-bg);
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .mk-admin-list {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .mk-user-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.65rem 1rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+  }
+
+  .mk-user-info {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .mk-user-meta {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+  }
+
+  .mk-user-actions {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .mk-status-pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.14rem 0.48rem;
+    border-radius: 999px;
+    vertical-align: middle;
+  }
+
+  .mk-status-pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .mk-status-approved {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .mk-status-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .mk-status-admin {
+    background: #e0f2fe;
+    color: #075985;
+  }
+
+  /* Legal disclaimer */
+  .mk-legal {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #78350f;
+    font-size: 0.88rem;
+    margin-bottom: 1.15rem;
+  }
+
+  /* Filters */
+  .mk-filters {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .mk-type-pills {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .mk-type-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mk-type-pills button {
+    appearance: none;
+    flex: none;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .mk-type-pills button[aria-pressed="true"] {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+  }
+
+  .mk-filter-inputs {
+    display: grid;
+    grid-template-columns: minmax(170px, 210px) 1fr auto;
+    gap: 0.65rem;
+    align-items: center;
+  }
+
+  .mk-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    min-height: 40px;
+    user-select: none;
+  }
+
+  .mk-check input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  /* Listings grid */
+  .mk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.15rem;
+  }
+
+  .mk-empty {
+    text-align: center;
+    color: var(--color-muted);
+  }
+
+  .mk-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .mk-card.is-sold {
+    opacity: 0.72;
+  }
+
+  .mk-card-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #e9eeeb;
+    overflow: hidden;
+  }
+
+  .mk-card-imgbtn {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    cursor: zoom-in;
+    display: block;
+  }
+
+  .mk-card-imgbtn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mk-photo-badge {
+    position: absolute;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    background: rgba(15, 23, 21, 0.78);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+  }
+
+  .mk-card-noimg {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--color-muted);
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .mk-card-badges {
+    position: absolute;
+    left: 0.6rem;
+    top: 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    pointer-events: none;
+  }
+
+  .mk-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  .mk-tag-onskes_kjopt {
+    background: #1d4ed8;
+  }
+
+  .mk-tag-gis_bort {
+    background: #15803d;
+  }
+
+  .mk-card.is-sold .mk-tag:first-child {
+    background: #374151;
+  }
+
+  .mk-tag-cat {
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--color-text);
+  }
+
+  .mk-card-body {
+    padding: 0.95rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1;
+  }
+
+  .mk-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .mk-price {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--color-primary-dark);
+  }
+
+  .mk-date {
+    font-size: 0.82rem;
+    color: var(--color-muted);
+  }
+
+  .mk-card-body h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    line-height: 1.3;
+  }
+
+  .mk-desc {
+    margin: 0;
+    font-size: 0.93rem;
+    color: var(--color-text);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .mk-thumb-strip {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+  }
+
+  .mk-thumb-strip button {
+    appearance: none;
+    border: 1px solid var(--color-border);
+    padding: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--color-bg);
+  }
+
+  .mk-thumb-strip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mk-card-foot {
+    padding: 0.8rem 1.05rem;
+    border-top: 1px solid var(--color-border);
+    background: var(--color-bg);
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .mk-seller {
+    font-size: 0.86rem;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .mk-seller-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.85rem;
+  }
+
+  .mk-seller-links a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .mk-seller-links a:hover {
+    text-decoration: underline;
+  }
+
+  .mk-owner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed var(--color-border);
+  }
+
+  /* Composer modal & Lightbox */
+  .mk-modal,
+  .mk-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+  }
+
+  .mk-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 21, 0.65);
+  }
+
+  .mk-dialog {
+    position: relative;
+    width: min(580px, 100%);
+    max-height: min(90dvh, 760px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--color-bg);
+    border-radius: var(--radius);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+
+  .mk-dialog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 0;
+    background: var(--color-bg);
+    z-index: 1;
+  }
+
+  .mk-dialog-head h2 {
+    margin: 0;
+  }
+
+  .mk-icon-close {
+    appearance: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .mk-dialog-body {
+    padding: 1.15rem 1.25rem;
+  }
+
+  .mk-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .mk-upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border: 2px dashed var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-primary);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.6rem 1rem;
+    text-align: center;
+  }
+
+  .mk-upload-btn:hover {
+    border-color: var(--color-primary);
+  }
+
+  .mk-upload-btn input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .mk-photo-hint {
+    color: var(--color-muted);
+    font-size: 0.82rem;
+  }
+
+  .mk-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+  }
+
+  .mk-preview-item {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+  }
+
+  .mk-preview-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mk-preview-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(15, 23, 21, 0.82);
+    color: #fff;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mk-dialog-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Lightbox */
+  .mk-lightbox-inner {
+    position: relative;
+    width: min(920px, 100%);
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .mk-lightbox-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .mk-lightbox-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mk-lightbox-stage img {
+    max-width: 100%;
+    max-height: 80dvh;
+    border-radius: 8px;
+    object-fit: contain;
+    background: #111;
+  }
+
+  .mk-lb-arrow {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(15, 23, 21, 0.78);
+    color: #fff;
+    font-size: 1.6rem;
+    cursor: pointer;
+  }
+
+  #mk-lightbox-prev {
+    left: 0.5rem;
+  }
+
+  #mk-lightbox-next {
+    right: 0.5rem;
+  }
+
+  @media (max-width: 720px) {
+    .mk-filter-inputs {
+      grid-template-columns: 1fr;
+    }
+
+    .mk-two-col {
+      grid-template-columns: 1fr;
+    }
+
+    .mk-modal {
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    .mk-dialog {
+      width: 100%;
+      max-height: 92dvh;
+      border-radius: 16px 16px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .mk-dialog-foot {
+      flex-direction: column-reverse;
+    }
+
+    .mk-dialog-foot button {
+      width: 100%;
+    }
+  }
+</style>

@@ -3,8 +3,9 @@ Allow: /
 # Board minutes, financial statements, guard-duty lists etc. - linked
 # directly from pages but not meant to be indexed as standalone results.
 Disallow: /documents/
-# Homepage design mockups - internal previews only.
+# Homepage design mockups and members-only marketplace - not indexed.
 Disallow: /mockups/
+Disallow: /marked/
 
 # Opt out of AI-training crawlers. Remove any of these if the club wants
 # its public content used by that assistant/search product - this is a

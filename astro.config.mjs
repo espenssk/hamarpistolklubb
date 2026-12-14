@@ -35,6 +35,7 @@ export default defineConfig({
       filter: (page) =>
         !page.includes("/documents/") &&
         !page.includes("/mockups/") &&
+        !page.includes("/marked") &&
         !page.replace(/\/$/, "").endsWith("/kontakt/takk") &&
         !page.replace(/\/$/, "").endsWith("/search.json"),
     }),

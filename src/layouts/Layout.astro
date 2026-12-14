@@ -40,6 +40,7 @@ const navItems = [
 const membershipMenu = [
   { href: "/sikkerhetskurs", label: "Sikkerhetskurs" },
   { href: "/vapensoknad", label: "Våpensøknad" },
+  { href: "/marked", label: "Kjøp og salg" },
 ];
 
 const aboutMenu = [
@@ -75,8 +76,8 @@ const ogImageURL = new URL(withBase(ogImage), Astro.site);
       script-src 'self' https://web3forms.com https://*.hcaptcha.com 'sha256-bEyn/Jx47k9LFiWea/wVujuVWnZv8TAMijChzOGR2Po=';
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com;
-      img-src 'self' data: https://*.hcaptcha.com;
-      connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com;
+      img-src 'self' data: blob: https://*.hcaptcha.com https://hrberuwikxvcfvzhvthg.supabase.co;
+      connect-src 'self' https://api.web3forms.com https://*.hcaptcha.com https://hrberuwikxvcfvzhvthg.supabase.co;
       frame-src https://*.hcaptcha.com https://www.google.com;
       form-action 'self' https://api.web3forms.com;
       base-uri 'self';
