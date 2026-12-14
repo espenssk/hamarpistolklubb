@@ -1,24 +1,20 @@
 ---
-title: "Se og test forslag til ny forside"
+title: "Nytt design på nettsiden og arkiverte mockups"
 date: 2026-12-14
-summary: "Vi tester ulike retninger for forsiden på mobil og desktop – blant annet Merkevare med dynamisk nyhetsvindu over folden og Avis."
+summary: "Nettsiden er oppdatert til 02E Merkevare med hurtigleser og nyhetsvindu over folden – her finner du også den opprinnelige forsiden og 02 Merkevare som mockups."
 image: "../../assets/images/indoors_range_2.jpeg"
 imageFit: "cover"
 category: "Info"
 ---
 
-Vi utforsker ulike designforslag for forsiden til Hamar Pistolklubb, med mål om at både nye og eksisterende medlemmer raskt finner treningstider, sikkerhetskurs og **siste nytt** – uten å måtte lete eller scrolle langt ned på mobil og desktop.
+Vi har oppdatert nettsidene til **Hamar Pistolklubb** med det nye **02E · Merkevare**-uttrykket slik at både nye og eksisterende medlemmer raskt finner treningstider, sikkerhetskurs, **Kjøp og salg** og **siste nytt** – uten å måtte scrolle langt ned på mobil eller desktop.
 
-Nederst på hver mockup finner du en meny for å bytte direkte mellom forslagene og tilbake til dagens side.
+## Bevarte mockups og tidligere forside
 
-## Merkevare – med nyhetsvindu i første skjermbilde
+Du kan fortsatt åpne og sammenligne de bevarte versjonene med veksleren nederst på skjermen:
 
-- **[Visuell oversikt (desktop og mobil side om side)](../../mockups/merkevare/)**
-- **[02A · Rotator](../../mockups/merkevare/02a-merkevare-rotator.html)** – auto-roterende nyhetsvindu oppå hero-bildet med fremdriftslinje og hurtigfaner
-- **[02E · Hurtigleser](../../mockups/merkevare/02e-merkevare-oppslag.html)** – lyst «Aktuelt nå»-vindu og rød oppslagsstripe med innebygd hurtigleser
-- **[02 · Merkevare (opprinnelig)](../../mockups/merkevare/02-merkevare.html)** – utgangspunktet med nyhetsseksjonen lenger ned på siden
-
-## Andre retninger og serier
-
-- **[11 · Avis](../../mockups/merkevare/11-avis.html)** – redaksjonelt avisoppslag med papirtone og serifoverskrifter
-- **[Alle forside-mockups samlet](../../mockups/)**
+- **[Visuell mockup-oversikt (desktop og mobil side om side)](../../mockups/merkevare/)**
+- **[Opprinnelig forside (arkiv-mockup)](../../mockups/original/)** – den tidligere lyse forsiden bevart som egen mockup
+- **[02 · Merkevare (grunnlag)](../../mockups/merkevare/02-merkevare.html)** – opprinnelig Merkevare-utkast med nyhetsseksjonen lenger ned på siden
+- **[02E · Merkevare – Hurtigleser (valgt design)](../../mockups/merkevare/02e-merkevare-oppslag.html)** – frittstående mockup av dagens forside med «Aktuelt nå»-vindu og innebygd hurtigleser
+- **[Alle mockups samlet](../../mockups/)**

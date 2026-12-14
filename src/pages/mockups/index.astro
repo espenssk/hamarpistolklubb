@@ -1,46 +1,54 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { mockups, withBase } from "../../components/mockups/data";
 
-const MERKEVARE_LIST = [
-  { num: "02A", file: "02a-merkevare-rotator.html", title: "Merkevare · Rotator", blurb: "Auto-roterende nyhetsvindu oppå hero-bildet med fremdriftslinje og hurtigfaner – synlig uten å scrolle." },
-  { num: "02E", file: "02e-merkevare-oppslag.html", title: "Merkevare · Hurtigleser", blurb: "Hvitt «Aktuelt nå»-vindu og rød oppslagsstripe med sprettopp-leser uten å forlate forsiden." },
-  { num: "02", file: "02-merkevare.html", title: "Merkevare (opprinnelig)", blurb: "Utgangspunktet i rødt og sort fra klubblogoen, med nyhetsseksjonen lenger ned på siden." },
-  { num: "11", file: "11-avis.html", title: "Avis", blurb: "Redaksjonelt avisoppslag med papirtone, serifoverskrifter og løpende aktualitet." },
+const base = import.meta.env.BASE_URL;
+const withBase = (path: string) => base + path.replace(/^\//, "");
+
+const MOCKUPS = [
+  {
+    num: "00",
+    href: withBase("/mockups/original/"),
+    title: "Opprinnelig forside (backup)",
+    blurb: "Den tidligere lyse forsiden med sentrert meny, bildekryssfade og nyhetsrutenett – bevart som arkiv-mockup.",
+    badgeClass: "mockup-num--teal",
+  },
+  {
+    num: "02",
+    href: withBase("/mockups/merkevare/02-merkevare.html"),
+    title: "Merkevare (grunnlag)",
+    blurb: "Grunnlaget i rødt og sort fra klubblogoen, med nyhetsseksjonen lenger ned på siden.",
+    badgeClass: "mockup-num--ink",
+  },
+  {
+    num: "02E",
+    href: withBase("/mockups/merkevare/02e-merkevare-oppslag.html"),
+    title: "Merkevare · Hurtigleser (valgt design)",
+    blurb: "Hvitt «Aktuelt nå»-vindu i første skjermbilde og rød oppslagsstripe med innebygd hurtigleser.",
+    badgeClass: "mockup-num--red",
+  },
 ];
 ---
 
-<Layout title="Forside-mockups" noindex>
-  <h1>Forside-mockups</h1>
-  <p class="lead">
-    Forslag til ny forside bygget på dagens nettside. Felles for alle: siste nytt
-    løftes frem slik at forsiden føles levende og oppdatert både på mobil og desktop.
+<Layout
+  title="Forside-mockups"
+  noindex
+  eyebrow="Designarkiv · Mockups"
+  heading="Forside-mockups"
+  lead="Her ligger den tidligere forsiden lagret som backup, sammen med 02 Merkevare og 02E Hurtigleser som nå er rullet ut på hele nettsiden."
+  backHref={base}
+  backLabel="Tilbake til forsiden"
+>
+  <p style="margin-top: 0;">
+    <a class="btn btn-black" href={withBase("/mockups/merkevare/")} data-astro-reload>
+      Visuell oversikt (desktop &amp; mobil side om side) &rarr;
+    </a>
   </p>
 
-  <h2>Serie 1</h2>
   <ol class="mockup-list">
-    {mockups.map((m) => (
+    {MOCKUPS.map((m) => (
       <li>
-        <a href={withBase(`/mockups/${m.slug}/`)}>
-          <span class="mockup-num">{m.slug}</span>
-          <span>
-            <strong>{m.name}</strong>
-            <span class="mockup-blurb">{m.blurb}</span>
-          </span>
-        </a>
-      </li>
-    ))}
-  </ol>
-
-  <h2>Merkevare (nyhetsvindu over folden) og Avis</h2>
-  <p>
-    <a href={withBase("/mockups/merkevare/")} data-astro-reload>Se visuell oversikt med desktop- og mobilbilder side om side →</a>
-  </p>
-  <ol class="mockup-list">
-    {MERKEVARE_LIST.map((m) => (
-      <li>
-        <a href={withBase(`/mockups/merkevare/${m.file}`)} data-astro-reload>
-          <span class="mockup-num mockup-num--red">{m.num}</span>
+        <a href={m.href} data-astro-reload>
+          <span class:list={["mockup-num", m.badgeClass]}>{m.num}</span>
           <span>
             <strong>{m.title}</strong>
             <span class="mockup-blurb">{m.blurb}</span>
@@ -49,58 +57,70 @@ const MERKEVARE_LIST = [
       </li>
     ))}
   </ol>
-
-  <p><a href={withBase("/")}>← Tilbake til dagens forside</a></p>
 </Layout>
 
 <style>
   .mockup-list {
     list-style: none;
     padding: 0;
-    margin: 2rem 0;
+    margin: 1.75rem 0 0;
     display: grid;
-    gap: 0.9rem;
+    gap: 1rem;
   }
 
   .mockup-list a {
     display: flex;
-    gap: 1rem;
+    gap: 1.1rem;
     align-items: center;
-    padding: 1rem 1.25rem;
-    border: 1px solid var(--color-border);
+    padding: 1.15rem 1.35rem;
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--red);
     border-radius: var(--radius);
-    background: var(--color-surface);
-    color: var(--color-text);
+    background: var(--stone);
+    color: var(--ink);
     text-decoration: none;
     transition: border-color 0.15s ease, transform 0.15s ease;
   }
 
   .mockup-list a:hover {
-    border-color: var(--color-primary);
     transform: translateY(-2px);
+    background: #fff;
   }
 
   .mockup-num {
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    min-width: 2.75rem;
-    height: 2.75rem;
-    padding: 0 0.45rem;
-    border-radius: 999px;
-    background: var(--color-primary);
+    min-width: 3rem;
+    height: 3rem;
+    padding: 0 0.5rem;
+    border-radius: 3px;
     color: #fff;
-    font-weight: 700;
-    font-size: 1rem;
+    font: 800 0.95rem/1 var(--display);
+  }
+
+  .mockup-num--teal {
+    background: #0e7490;
+  }
+
+  .mockup-num--ink {
+    background: var(--black);
   }
 
   .mockup-num--red {
-    background: #e11f23;
+    background: var(--red);
+  }
+
+  .mockup-list strong {
+    font: 700 1.25rem/1.15 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
   }
 
   .mockup-blurb {
     display: block;
-    color: var(--color-muted);
-    font-size: 0.92rem;
+    color: var(--gray);
+    font-size: 0.96rem;
+    margin-top: 0.2rem;
   }
 </style>

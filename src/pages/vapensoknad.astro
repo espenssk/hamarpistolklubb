@@ -5,55 +5,198 @@ const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 ---
 
-<Layout title="Våpensøknad" description="Slik søker du om eget våpen etter sikkerhetskurs hos Hamar Pistolklubb – krav og uttalelse fra klubben.">
-  <h1>Våpensøknad</h1>
-  <p class="lead">
-    Når du har fullført sikkerhetskurset og trent en stund, kan du søke
-    politiet om å eie eget våpen. Søknaden skal følges av en uttalelse fra
-    klubben som bekrefter medlemskap og treningsaktivitet.
-  </p>
+<Layout
+  title="Våpensøknad"
+  description="Slik søker du om eget våpen etter sikkerhetskurs hos Hamar Pistolklubb – krav og uttalelse fra klubben."
+  eyebrow="Medlemskap · Erverv av våpen"
+  heading="Våpensøknad"
+  lead="Når du har fullført sikkerhetskurset og trent jevnlig i klubben, kan du søke politiet om tillatelse til å erverve eget våpen."
+>
+  <section class="req-section" aria-labelledby="krav-heading">
+    <h2 class="h-section" id="krav-heading">Dette kreves før du kan søke</h2>
+    <ul class="req-grid">
+      <li>
+        <span class="req-num">01</span>
+        <div>
+          <strong>Sikkerhetskurs</strong>
+          <p>Dokumentasjon på bestått sikkerhetskurs.</p>
+        </div>
+      </li>
+      <li>
+        <span class="req-num">02</span>
+        <div>
+          <strong>NSF-tilsluttet klubb</strong>
+          <p>Dokumentasjon på medlemskap i pistolklubb tilsluttet NSF eller annen godkjent skytterorganisasjon.</p>
+        </div>
+      </li>
+      <li>
+        <span class="req-num">03</span>
+        <div>
+          <strong>6 måneders medlemskap</strong>
+          <p>Vært betalende medlem i en pistolklubb i minst 6 måneder.</p>
+        </div>
+      </li>
+      <li>
+        <span class="req-num">04</span>
+        <div>
+          <strong>Minst 10 treninger</strong>
+          <p>Deltatt på minst 10 treninger i klubbens regi i løpet av de siste 6 månedene.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
 
-  <h2>Dette kreves før du kan søke</h2>
-  <ul>
-    <li>Dokumentasjon på sikkerhetskurs</li>
-    <li>Dokumentasjon på medlemskap i pistolklubb tilsluttet NSF eller annen godkjent organisasjon</li>
-    <li>Vært betalende medlem i en pistolklubb i 6 måneder</li>
-    <li>Deltatt på minst 10 treninger i klubbens regi de siste 6 månedene</li>
-  </ul>
+  <section class="card-dark statement-box" aria-labelledby="uttalelse-heading">
+    <div>
+      <h2 id="uttalelse-heading">Uttalelse fra klubben</h2>
+      <p>
+        Søknaden til politiet skal følges av en utfylt og signert uttalelse fra klubben som bekrefter medlemskap og
+        treningsaktivitet. Ta kontakt med styret for signering, og last opp vedlegget i politiets digitale søknad.
+      </p>
+    </div>
+    <div class="statement-actions">
+      <a class="btn btn-red" href={withBase("/documents/2022-v2-uttalelse-fra-skytterlag-skytterklubb.pdf")}>
+        Last ned skjema for uttalelse (PDF)
+      </a>
+      <a class="btn btn-outline" href={withBase("/kontakt")}>Kontakt styret &rarr;</a>
+    </div>
+  </section>
 
-  <h2>Uttalelse fra klubben</h2>
-  <p>
-    Skal du søke om våpen, skal det følge med en uttalelse fra klubben.
-    Ta kontakt med styret via <a href={withBase("/kontakt")}>kontaktsiden</a> for å få
-    vedlegget utfylt og signert.
-  </p>
-  <p>
-    <a href={withBase("/documents/2022-v2-uttalelse-fra-skytterlag-skytterklubb.pdf")}>
-      Uttalelse fra skytterlag/skytterklubb (PDF)
-    </a>
-  </p>
-  <p>
-    Når du søker digitalt hos politiet, må den utfylte og signerte uttalelsen
-    lastes opp som vedlegg til søknaden.
-  </p>
-
-  <h2>Våpenlover og -regler</h2>
-  <p>
-    Nye våpenforskriften, våpenloven og hvordan søke våpentillatelse i de
-    forskjellige skytterprogram.
-  </p>
-  <ul>
-    <li>
-      <a href="https://www.politiet.no/tjenester/vapen/soke-om-tillatelse-til-vapen/">Søke om tillatelse til våpen (Politiet)</a>
-    </li>
-    <li>
-      <a href="https://www.politiet.no/globalassets/tjenester-admin/vapen/retningslinjer-for-behandling-av-saker-etter-vapenlova.pdf">Retningslinjer for behandling av saker etter våpenlova (Politiet, PDF)</a>
-    </li>
-    <li>
-      <a href="https://lovdata.no/dokument/SF/forskrift/2021-05-07-1452?q=vapenforskrift%202021">Våpenforskriften (Lovdata)</a>
-    </li>
-    <li>
-      <a href="https://lovdata.no/dokument/NL/lov/2018-04-20-7?q=v%C3%A5penlov">Våpenloven (Lovdata)</a>
-    </li>
-  </ul>
+  <section aria-labelledby="lover-heading">
+    <h2 class="h-section" id="lover-heading">Våpenlover og -regler</h2>
+    <p style="color: var(--gray); margin: 0.65rem 0 1.25rem;">
+      Offisiell veiledning fra Politiet og gjeldende regelverk på Lovdata:
+    </p>
+    <ul class="law-list">
+      <li>
+        <a href="https://www.politiet.no/tjenester/vapen/soke-om-tillatelse-til-vapen/" target="_blank" rel="noopener">
+          <span>Søke om tillatelse til våpen (Politiet)</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://www.politiet.no/globalassets/tjenester-admin/vapen/retningslinjer-for-behandling-av-saker-etter-vapenlova.pdf" target="_blank" rel="noopener">
+          <span>Retningslinjer for behandling av saker etter våpenlova (Politiet, PDF)</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://lovdata.no/dokument/SF/forskrift/2021-05-07-1452?q=vapenforskrift%202021" target="_blank" rel="noopener">
+          <span>Våpenforskriften (Lovdata)</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://lovdata.no/dokument/NL/lov/2018-04-20-7?q=v%C3%A5penlov" target="_blank" rel="noopener">
+          <span>Våpenloven (Lovdata)</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      </li>
+    </ul>
+  </section>
 </Layout>
+
+<style>
+  .req-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .req-grid {
+    list-style: none;
+    padding: 0;
+    margin: 1.4rem 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .req-grid li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    align-items: start;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--red);
+    border-radius: var(--radius);
+    background: var(--stone);
+    padding: 1.15rem 1.25rem;
+  }
+
+  .req-num {
+    font: 700 2rem/1 var(--cond);
+    color: var(--red);
+  }
+
+  .req-grid strong {
+    display: block;
+    font: 700 1.2rem/1.15 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.25rem;
+  }
+
+  .req-grid p {
+    margin: 0;
+    color: #44444a;
+    font-size: 0.96rem;
+  }
+
+  .statement-box {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: 2.75rem;
+  }
+
+  .statement-box h2 {
+    font: 800 1.35rem/1.15 var(--display);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .statement-box p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.84);
+    max-width: 64ch;
+  }
+
+  .statement-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .law-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .law-list a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.95rem 1.2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .law-list a:hover {
+    border-color: var(--red);
+    background: var(--stone);
+    color: var(--red);
+  }
+
+  @media (max-width: 720px) {
+    .req-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -116,14 +116,12 @@
 <header class="top">
   <div class="wrap">
     <div class="top-row"><img src="assets/logo/logo-farge.svg" alt="Hamar Pistolklubb" width="161" height="40"><span class="eyebrow">Mockups · desember 2026</span></div>
-    <h1>Merkevare med nyhetsvindu<span>– synlig med én gang, uten å scrolle</span></h1>
-    <p class="intro">To måter å legge et dynamisk <b>nyhetsvindu</b> inn i første skjermbilde på <b>02 · Merkevare</b> slik at medlemmer og besøkende ser ferske oppslag med én gang uten å måtte scrolle – sammen med opprinnelig <b>02 · Merkevare</b> og <b>11 · Avis</b>.</p>
+    <h1>Merkevare-mockups &amp; arkiv<span>– opprinnelig side, 02 Merkevare og 02E Hurtigleser</span></h1>
+    <p class="intro">Oversikt over de bevarte designforslagene for <b>Hamar Pistolklubb</b>: den opprinnelige lyse forsiden (lagret som mockup), opprinnelig <b>02 · Merkevare</b> og den valgte <b>02E · Merkevare – Hurtigleser</b>.</p>
     <nav class="jump" aria-label="Gå til mockup">
-      <a href="#c0" style="--c:#0e7490"><i>0</i>Dagens side</a>
+      <a href="#c0" style="--c:#0e7490"><i>0</i>Opprinnelig side</a>
       <a href="#c2" style="--c:#0E0E10"><i>02</i>Merkevare (original)</a>
-      <a href="#c2a" style="--c:#E11F23"><i>A</i>Rotator</a>
-      <a href="#c2e" style="--c:#991B1B"><i>E</i>Hurtigleser</a>
-      <a href="#c11" style="--c:#B91C1C"><i>11</i>Avis</a>
+      <a href="#c2e" style="--c:#991B1B"><i>02E</i>Hurtigleser (valgt)</a>
     </nav>
   </div>
 </header>
@@ -131,16 +129,16 @@
 <main class="wrap">
   <section class="concept current" id="c0" style="--c:#0e7490">
     <div class="shots">
-      <a class="browser" href="https://espenssk.github.io/hamarpistolklubb/" aria-label="Åpne dagens nettside"><div class="bar"><i></i><i></i><i></i><span>espenssk.github.io/hamarpistolklubb</span></div><img src="assets/screens/00-desktop.jpg" alt="Dagens forside på desktop"></a>
-      <a class="phone" href="https://espenssk.github.io/hamarpistolklubb/" tabindex="-1" aria-hidden="true"><img src="assets/screens/00-mobile.jpg" alt=""></a>
+      <a class="browser" href="../original/" aria-label="Åpne opprinnelig forside-mockup"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no (opprinnelig)</span></div><img src="assets/screens/00-desktop.jpg" alt="Opprinnelig forside på desktop"></a>
+      <a class="phone" href="../original/" tabindex="-1" aria-hidden="true"><img src="assets/screens/00-mobile.jpg" alt=""></a>
     </div>
     <div class="info">
-      <span class="num">UTGANGSPUNKT</span>
-      <h2>Dagens side</h2>
-      <p class="tagline">Ryddig, lys og innholdsrik</p>
+      <span class="num">ARKIV-MOCKUP</span>
+      <h2>Opprinnelig forside</h2>
+      <p class="tagline">Den tidligere lyse forsiden – bevart som egen mockup</p>
       <p class="desc">Sentrert logo og meny, fotohero med Orbitron-overskrift, nøkkeltall med blå–gull-linje, nyhetskort med kategorifarger og en sidekolonne med partnere, arrangementer og Facebook.</p>
       <dl class="meta"><dt>Rammeverk</dt><dd>Astro · GitHub Pages</dd><dt>Typografi</dt><dd>Orbitron · system-ui</dd></dl>
-      <a class="open ghost" href="https://espenssk.github.io/hamarpistolklubb/">Åpne dagens side ↗</a>
+      <a class="open ghost" href="../original/">Åpne opprinnelig forside →</a>
     </div>
   </section>
 
@@ -153,65 +151,26 @@
       <span class="num">MOCKUP 02 · GRUNNLAG</span>
       <h2>Merkevare</h2>
       <p class="tagline">Rødt og sort – rett fra logoen (nyheter lenger ned på siden)</p>
-      <p class="desc">Utgangspunktet for variantene under: sporty og selvsikker med logo-merket som badge, røde nøkkeltall og tre-stegs oppstart – men her krever det scrolling for å se om klubben har lagt ut noe nytt.</p>
+      <p class="desc">Grunnlaget for Merkevare-uttrykket: sporty og selvsikker med logo-merket som badge, røde nøkkeltall og tre-stegs oppstart, med nyhetsseksjonen lenger ned på siden.</p>
       <div class="swatches" aria-label="Fargepalett"><span style="background:#E11F23"></span><span style="background:#0E0E10"></span><span style="background:#FFFFFF"></span><span style="background:#F3F2EF"></span><span style="background:#F5C542"></span></div>
       <dl class="meta"><dt>Typografi</dt><dd>Orbitron · Barlow · Barlow Condensed</dd><dt>Nyheter</dt><dd>Egen seksjon under folden</dd></dl>
       <a class="open" href="02-merkevare.html">Åpne 02 Merkevare →</a>
     </div>
   </section>
 
-  <header class="round" id="nyhetsvindu">
-    <span class="eyebrow">Varianter av 02 Merkevare · 02A og 02E</span>
-    <h2>Nyhetsvindu i første skjermbilde</h2>
-    <p>Begge beholder Merkevare-uttrykket, men løfter siste nytt opp i første skjermbilde slik at forsiden alltid føles levende uten at besøkende må scrolle. I Astro henter begge automatisk de nyeste sakene fra <code>getCollection("nyheter")</code>.</p>
-  </header>
-
-  <section class="concept" id="c2a" style="--c:#E11F23">
-    <div class="shots">
-      <a class="browser" href="02a-merkevare-rotator.html" aria-label="Åpne 02A, Merkevare Rotator"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/02a-desktop.jpg" alt="Mockup 02A, Rotator, på desktop"></a>
-      <a class="phone" href="02a-merkevare-rotator.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/02a-mobile.jpg" alt=""></a>
-    </div>
-    <div class="info">
-      <span class="num">MOCKUP 02A · NYHETSVINDU</span>
-      <h2>Rotator</h2>
-      <p class="tagline">Auto-roterende spotlight-vindu oppå hero-bildet</p>
-      <p class="desc">Beholder den todelte Merkevare-heroen, og legger et mørkt glassvindu nede til høyre på bildet som ruller gjennom de fire siste nyhetene med rød fremdriftslinje, piler og hurtigfaner.</p>
-      <dl class="meta"><dt>Dynamikk</dt><dd>Bytter sak hvert 6. sekund (pauser ved peker/fokus)</dd><dt>Plassbruk</dt><dd>Fast størrelse uansett hvor ofte klubben publiserer</dd></dl>
-      <ul class="feat"><li>100 % synlig på første skjermbilde – med bilde, kategori og utdrag</li><li>Direktevalg <code>01–04</code> i bunnen av vinduet + piler frem/tilbake</li><li>Respekterer automatisk <code>prefers-reduced-motion</code></li></ul>
-      <a class="open" href="02a-merkevare-rotator.html">Åpne 02A Rotator →</a>
-    </div>
-  </section>
-
-  <section class="concept flip" id="c2e" style="--c:#991B1B">
+  <section class="concept" id="c2e" style="--c:#991B1B">
     <div class="shots">
       <a class="browser" href="02e-merkevare-oppslag.html" aria-label="Åpne 02E, Merkevare Hurtigleser"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/02e-desktop.jpg" alt="Mockup 02E, Hurtigleser, på desktop"></a>
       <a class="phone" href="02e-merkevare-oppslag.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/02e-mobile.jpg" alt=""></a>
     </div>
     <div class="info">
-      <span class="num">MOCKUP 02E · NYHETSVINDU</span>
+      <span class="num">MOCKUP 02E · VALGT DESIGN</span>
       <h2>Hurtigleser</h2>
       <p class="tagline">Hvitt «Aktuelt nå»-vindu + sprettopp-leser uten å forlate forsiden</p>
       <p class="desc">Et lyst, skarpt oppslagsvindu i heroen kombinert med en rød «Siste oppslag»-linje under. Klikker du på en sak, åpnes den direkte i et hurtigleser-vindu med bilde, tekst og PDF-vedlegg.</p>
       <dl class="meta"><dt>Dynamikk</dt><dd>Innebygd hurtigleser-modal (<code>Esc</code> / Neste / Forrige)</dd><dt>Fordel</dt><dd>Les korte beskjeder og last ned PDF-er umiddelbart</dd></dl>
       <ul class="feat"><li>Høy kontrast: hvitt vindu på mørk hero skiller seg tydelig ut</li><li>Bla mellom sakene inne i selve hurtigleser-vinduet</li><li>Rød oppslagsstripe nederst i heroen fanger blikket med én gang</li></ul>
       <a class="open" href="02e-merkevare-oppslag.html">Åpne 02E Hurtigleser →</a>
-    </div>
-  </section>
-
-  <section class="concept" id="c11" style="--c:#B91C1C">
-    <div class="shots">
-      <a class="browser" href="11-avis.html" aria-label="Åpne mockup 11, Avis"><div class="bar"><i></i><i></i><i></i><span>hamarpistolklubb.no</span></div><img src="assets/screens/11-desktop.jpg" alt="Mockup 11, Avis, på desktop"></a>
-      <a class="phone" href="11-avis.html" tabindex="-1" aria-hidden="true"><img src="assets/screens/11-mobile.jpg" alt=""></a>
-    </div>
-    <div class="info">
-      <span class="num">MOCKUP 11</span>
-      <h2>Avis</h2>
-      <p class="tagline">Papirtone, serif og tydelig nyhetsside</p>
-      <p class="desc">Et klassisk redaksjonelt preg der forsiden leses som en avis – hovedoppslag med bilde, korte nyhetsnotiser i høyre spalte, tre bildesaker under og en kompakt seksjon for Ankerskogen.</p>
-      <div class="swatches" aria-label="Fargepalett"><span style="background:#F4F1E8"></span><span style="background:#171717"></span><span style="background:#B91C1C"></span><span style="background:#D9D4C7"></span></div>
-      <dl class="meta"><dt>Typografi</dt><dd>Fraunces · Manrope</dd><dt>Fokus</dt><dd>Nyheter og løpende aktualitet</dd></dl>
-      <ul class="feat"><li>«Aktuelt»-stripe øverst for viktige beskjeder og møter</li><li>Hovedsak side om side med tre korte «Det skjer»-notiser</li><li>Tre bildekort under «Siste nytt» og tydelige treningstider nederst</li></ul>
-      <a class="open" href="11-avis.html">Åpne 11 Avis →</a>
     </div>
   </section>
 
@@ -226,7 +185,7 @@
 </main>
 
 <footer>
-  <div class="wrap">Mockups for Hamar Pistolklubb · Rene HTML-filer – bytt mellom Oversikt, Merkevare, Avis og Dagens side med menyen nederst.</div>
+  <div class="wrap">Mockups for Hamar Pistolklubb · Opprinnelig side, 02 Merkevare og 02E Hurtigleser.</div>
 </footer>
 <script src="assets/mockup.js" defer></script>
 </body>

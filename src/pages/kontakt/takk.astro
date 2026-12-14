@@ -4,11 +4,12 @@ import Layout from "../../layouts/Layout.astro";
 const base = import.meta.env.BASE_URL;
 ---
 
-<Layout title="Takk">
-  <h1>Takk for din henvendelse!</h1>
-  <p class="lead">
-    Meldingen din er sendt. Vi svarer deg på e-post eller telefon så snart
-    vi kan.
-  </p>
-  <p><a class="button" href={base}>Tilbake til forsiden</a></p>
+<Layout
+  title="Takk"
+  noindex
+  eyebrow="Kontakt oss · Bekreftelse"
+  heading="Takk for din henvendelse!"
+  lead="Meldingen din er sendt. Vi svarer deg på e-post eller telefon så snart vi kan."
+>
+  <p style="margin-top: 0;"><a class="button" href={base}>Tilbake til forsiden &rarr;</a></p>
 </Layout>
