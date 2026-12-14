@@ -153,75 +153,141 @@ export function initMarkedPage() {
     });
   });
 
+  function isValidEmail(email: string): boolean {
+    if (!email || email.includes(" ") || email.split("@").length !== 2) return false;
+    const [local, domain] = email.split("@");
+    return Boolean(local && domain && domain.includes(".") && !domain.startsWith(".") && !domain.endsWith("."));
+  }
+
+  function clearInvalidInputs(form: HTMLFormElement) {
+    form.querySelectorAll("[aria-invalid='true']").forEach((el) => el.removeAttribute("aria-invalid"));
+  }
+
+  root.addEventListener("input", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.getAttribute("aria-invalid") === "true") {
+      target.removeAttribute("aria-invalid");
+    }
+  });
+
+  function markInvalid(input: HTMLElement | null, message: string) {
+    if (input) {
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+    }
+    showAuthMsg(message, "error");
+    authMsg.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
   // ---------- Sign in / Register / Reset / Sign out ----------
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearInvalidInputs(loginForm);
     showAuthMsg("");
-    const fd = new FormData(loginForm);
-    const email = String(fd.get("email") ?? "").trim();
-    const password = String(fd.get("password") ?? "");
-    const btn = loginForm.querySelector("button[type='submit']") as HTMLButtonElement;
-    btn.disabled = true;
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    btn.disabled = false;
-    if (error) {
-      showAuthMsg(
-        error.message.includes("Email not confirmed")
-          ? "E-posten din er ikke bekreftet ennå. Sjekk innboksen (og søppelpost) for bekreftelseslenken."
-          : "Feil e-post eller passord.",
-        "error"
-      );
+    const emailInput = loginForm.querySelector("input[name='email']") as HTMLInputElement;
+    const passwordInput = loginForm.querySelector("input[name='password']") as HTMLInputElement;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!isValidEmail(email)) {
+      markInvalid(emailInput, `Ugyldig e-postadresse («${email || "tom"}»). Sjekk at det ikke er skrivefeil.`);
       return;
     }
-    loginForm.reset();
-    await refreshSessionAndRender();
+    if (!password) {
+      markInvalid(passwordInput, "Skriv inn passordet ditt.");
+      return;
+    }
+
+    const btn = loginForm.querySelector("button[type='submit']") as HTMLButtonElement;
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Logger inn…";
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        showAuthMsg(
+          error.message.includes("Email not confirmed")
+            ? "E-posten din er ikke bekreftet ennå. Sjekk innboksen (og søppelpost) for bekreftelseslenken."
+            : "Feil e-post eller passord.",
+          "error"
+        );
+        return;
+      }
+      loginForm.reset();
+      await refreshSessionAndRender();
+    } catch (err) {
+      showAuthMsg(`Nettverksfeil ved innlogging: ${err instanceof Error ? err.message : String(err)}`, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
   });
 
   registerForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearInvalidInputs(registerForm);
     showAuthMsg("");
-    const fd = new FormData(registerForm);
-    const full_name = String(fd.get("full_name") ?? "").trim();
-    const email = String(fd.get("email") ?? "").trim();
-    const phone = String(fd.get("phone") ?? "").trim();
-    const password = String(fd.get("password") ?? "");
+    const nameInput = registerForm.querySelector("input[name='full_name']") as HTMLInputElement;
+    const emailInput = registerForm.querySelector("input[name='email']") as HTMLInputElement;
+    const phoneInput = registerForm.querySelector("input[name='phone']") as HTMLInputElement;
+    const passwordInput = registerForm.querySelector("input[name='password']") as HTMLInputElement;
+
+    const full_name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const phone = phoneInput.value.trim();
+    const password = passwordInput.value;
 
     if (full_name.length < 2) {
-      showAuthMsg("Skriv inn fullt navn.", "error");
+      markInvalid(nameInput, "Skriv inn fullt navn (minst 2 tegn).");
+      return;
+    }
+    if (!isValidEmail(email)) {
+      markInvalid(
+        emailInput,
+        `Ugyldig e-postadresse («${email || "tom"}»). Sjekk at det kun er én @ og riktig domene.`
+      );
       return;
     }
     if (password.length < 8) {
-      showAuthMsg("Passordet må være minst 8 tegn.", "error");
+      markInvalid(passwordInput, "Passordet må være minst 8 tegn.");
       return;
     }
 
     const btn = registerForm.querySelector("button[type='submit']") as HTMLButtonElement;
+    const origText = btn.textContent;
     btn.disabled = true;
-    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectTo,
-        data: { full_name, phone },
-      },
-    });
-    btn.disabled = false;
+    btn.textContent = "Sender forespørsel…";
+    try {
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: redirectTo,
+          data: { full_name, phone },
+        },
+      });
 
-    if (error) {
-      showAuthMsg(`Kunne ikke opprette bruker: ${error.message}`, "error");
-      return;
-    }
+      if (error) {
+        showAuthMsg(`Kunne ikke opprette bruker: ${error.message}`, "error");
+        return;
+      }
 
-    registerForm.reset();
-    if (data.session) {
-      await refreshSessionAndRender();
-    } else {
-      setAuthTab("login");
-      showAuthMsg(
-        "Bruker opprettet! Sjekk e-posten din for å bekrefte adressen. Etterpå godkjenner administrator kontoen din.",
-        "success"
-      );
+      registerForm.reset();
+      if (data.session) {
+        await refreshSessionAndRender();
+      } else {
+        setAuthTab("login");
+        showAuthMsg(
+          `Bruker opprettet for ${email}! Sjekk innboksen (og søppelpost) for bekreftelseslenke før du logger inn.`,
+          "success"
+        );
+      }
+    } catch (err) {
+      showAuthMsg(`Nettverksfeil: ${err instanceof Error ? err.message : String(err)}`, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
     }
   });
 
