@@ -51,7 +51,7 @@ const rawNews = (await getCollection("nyheter"))
   .slice(0, 6);
 
 const fallbackOpt = await getImage({ src: fallbackNewsImg, width: 800, quality: 75, format: "webp" });
-const fallbackThumbOpt = await getImage({ src: fallbackNewsImg, width: 208, quality: 75, format: "webp" });
+const fallbackThumbOpt = await getImage({ src: fallbackNewsImg, width: 320, quality: 78, format: "webp" });
 
 const qrItems = await Promise.all(
   rawNews.map(async (post) => {
@@ -59,7 +59,7 @@ const qrItems = await Promise.all(
       ? await getImage({ src: post.data.image, width: 800, quality: 75, format: "webp" })
       : fallbackOpt;
     const thumbOpt = post.data.image
-      ? await getImage({ src: post.data.image, width: 208, quality: 75, format: "webp" })
+      ? await getImage({ src: post.data.image, width: 320, quality: 78, format: "webp" })
       : fallbackThumbOpt;
 
     const longDate = post.data.date.toLocaleDateString("nb-NO", {
@@ -100,7 +100,7 @@ const qrItems = await Promise.all(
 );
 
 const leadItem = qrItems[0];
-const listItems = qrItems.slice(1, 4);
+const listItems = qrItems.slice(1, 3);
 const tickerItems = qrItems.slice(0, 4);
 
 const startOfToday = new Date();
@@ -156,7 +156,7 @@ const upcomingEvents = (await getCollection("terminliste"))
 
           <button class="nwb-lead" type="button" data-qr-open="0">
             <div class:list={["nwb-thumb", { "is-contain": leadItem.contain }]}>
-              <img src={leadItem.thumb} alt="" width="104" height="78" loading="eager" decoding="async" />
+              <img src={leadItem.thumb} alt="" width="152" height="108" loading="eager" decoding="async" />
             </div>
             <div>
               <div class="nwb-meta">
@@ -700,12 +700,12 @@ const upcomingEvents = (await getCollection("terminliste"))
     border: 0;
     border-bottom: 1px solid var(--line);
     background: #fff;
-    padding: 0.9rem 1rem;
+    padding: 1.05rem 1.05rem;
     text-align: left;
     cursor: pointer;
     display: grid;
-    grid-template-columns: 104px 1fr;
-    gap: 0.9rem;
+    grid-template-columns: 152px 1fr;
+    gap: 1rem;
     align-items: center;
     transition: background 0.15s;
   }
@@ -715,8 +715,8 @@ const upcomingEvents = (await getCollection("terminliste"))
   }
 
   .nwb-thumb {
-    width: 104px;
-    height: 78px;
+    width: 152px;
+    height: 108px;
     border-radius: 3px;
     overflow: hidden;
     border: 1px solid var(--line);
@@ -756,9 +756,9 @@ const upcomingEvents = (await getCollection("terminliste"))
   }
 
   .nwb-lead h3 {
-    font: 700 1.04rem/1.22 var(--body);
+    font: 700 1.1rem/1.24 var(--body);
     color: var(--ink);
-    margin-top: 0.22rem;
+    margin-top: 0.28rem;
   }
 
   .nwb-lead:hover h3 {
@@ -1508,19 +1508,19 @@ const upcomingEvents = (await getCollection("terminliste"))
     }
 
     .nwb-lead {
-      grid-template-columns: 76px 1fr;
-      gap: 0.7rem;
-      padding: 0.7rem 0.85rem;
+      grid-template-columns: 104px 1fr;
+      gap: 0.8rem;
+      padding: 0.8rem 0.85rem;
     }
 
     .nwb-thumb {
-      width: 76px;
-      height: 60px;
+      width: 104px;
+      height: 76px;
     }
 
     .nwb-lead h3 {
-      font-size: 0.98rem;
-      line-height: 1.2;
+      font-size: 1rem;
+      line-height: 1.22;
     }
 
     .nwb-open {
