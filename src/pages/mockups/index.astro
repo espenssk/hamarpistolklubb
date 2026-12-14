@@ -56,12 +56,12 @@ const MERKEVARE_LIST = [
 
   <h2>Serie 3: Merkevare (nyhetsvindu over folden) og Avis</h2>
   <p>
-    <a href={withBase("/mockups/merkevare/")}>Se visuell oversikt med desktop- og mobilbilder side om side →</a>
+    <a href={withBase("/mockups/merkevare/")} data-astro-reload>Se visuell oversikt med desktop- og mobilbilder side om side →</a>
   </p>
   <ol class="mockup-list">
     {MERKEVARE_LIST.map((m) => (
       <li>
-        <a href={withBase(`/mockups/merkevare/${m.file}`)}>
+        <a href={withBase(`/mockups/merkevare/${m.file}`)} data-astro-reload>
           <span class="mockup-num mockup-num--red">{m.num}</span>
           <span>
             <strong>{m.title}</strong>
