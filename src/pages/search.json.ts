@@ -47,6 +47,11 @@ const staticPages = [
     text: "våpensøknad søke om våpen uttalelse fra klubben medlemskap NSF politiet",
   },
   {
+    url: withBase("/marked/"),
+    title: "Kjøp og salg",
+    text: "kjøp og salg marked medlemstorg brukte våpen pistol utstyr annonser",
+  },
+  {
     url: withBase("/kontakt"),
     title: "Kontakt",
     text: "kontakt medlemskap banetider sikkerhetskurs e-post",

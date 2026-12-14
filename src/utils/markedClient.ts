@@ -1,0 +1,954 @@
+import {
+  supabase,
+  LISTING_BUCKET,
+  type Listing,
+  type ListingType,
+  type Profile,
+} from "./supabase";
+import { compressImageForUpload, MAX_IMAGES_PER_POST } from "./imageUpload";
+
+interface PendingImage {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
+const TYPE_LABELS: Record<ListingType, string> = {
+  selges: "Selges",
+  onskes_kjopt: "Ønskes kjøpt",
+  gis_bort: "Gis bort",
+};
+
+const nokFormatter = new Intl.NumberFormat("nb-NO");
+
+function formatPrice(listing: Listing): string {
+  if (listing.type === "gis_bort") return "Gis bort";
+  if (listing.price === null || listing.price === undefined) {
+    return listing.type === "onskes_kjopt" ? "Ønskes kjøpt" : "Pris avtales";
+  }
+  return `kr ${nokFormatter.format(listing.price)}`;
+}
+
+function formatDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString("nb-NO", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+export function initMarkedPage() {
+  const root = document.getElementById("marked-app");
+  if (!root || root.dataset.ready === "true") return;
+  root.dataset.ready = "true";
+
+  // Views
+  const loadingView = document.getElementById("mk-loading")!;
+  const authView = document.getElementById("mk-auth")!;
+  const recoveryView = document.getElementById("mk-recovery")!;
+  const pendingView = document.getElementById("mk-pending")!;
+  const boardView = document.getElementById("mk-board")!;
+  const globalAlert = document.getElementById("mk-alert")!;
+
+  // Auth elements
+  const authTabs = root.querySelectorAll<HTMLButtonElement>("[data-auth-tab]");
+  const loginForm = document.getElementById("mk-login-form") as HTMLFormElement;
+  const registerForm = document.getElementById("mk-register-form") as HTMLFormElement;
+  const forgotBtn = document.getElementById("mk-forgot-btn") as HTMLButtonElement;
+  const recoveryForm = document.getElementById("mk-recovery-form") as HTMLFormElement;
+  const authMsg = document.getElementById("mk-auth-msg")!;
+
+  // Pending elements
+  const pendingTitle = document.getElementById("mk-pending-title")!;
+  const pendingText = document.getElementById("mk-pending-text")!;
+  const pendingEmail = document.getElementById("mk-pending-email")!;
+  const refreshStatusBtn = document.getElementById("mk-refresh-status") as HTMLButtonElement;
+
+  // Member header & Admin panel
+  const userSummary = document.getElementById("mk-user-summary")!;
+  const adminPanel = document.getElementById("mk-admin-panel")!;
+  const adminBadge = document.getElementById("mk-admin-count")!;
+  const adminBody = document.getElementById("mk-admin-body")!;
+  const adminToggleBtn = document.getElementById("mk-admin-toggle") as HTMLButtonElement;
+  const adminShowAllCheckbox = document.getElementById("mk-admin-show-all") as HTMLInputElement;
+  const adminUsersList = document.getElementById("mk-admin-users")!;
+
+  // Create listing modal/drawer
+  const newPostBtn = document.getElementById("mk-new-btn") as HTMLButtonElement;
+  const composerModal = document.getElementById("mk-composer-modal")!;
+  const composerForm = document.getElementById("mk-composer-form") as HTMLFormElement;
+  const composerType = document.getElementById("mk-post-type") as HTMLSelectElement;
+  const priceGroup = document.getElementById("mk-price-group")!;
+  const photoInput = document.getElementById("mk-photo-input") as HTMLInputElement;
+  const photoPreviews = document.getElementById("mk-photo-previews")!;
+  const photoCountLabel = document.getElementById("mk-photo-count")!;
+  const composerMsg = document.getElementById("mk-composer-msg")!;
+  const submitPostBtn = document.getElementById("mk-submit-post") as HTMLButtonElement;
+
+  // Filters & feed
+  const typeFilterBtns = root.querySelectorAll<HTMLButtonElement>("[data-filter-type]");
+  const categorySelect = document.getElementById("mk-filter-category") as HTMLSelectElement;
+  const searchInput = document.getElementById("mk-filter-search") as HTMLInputElement;
+  const hideSoldCheckbox = document.getElementById("mk-hide-sold") as HTMLInputElement;
+  const listingsGrid = document.getElementById("mk-listings-grid")!;
+  const listingsEmpty = document.getElementById("mk-listings-empty")!;
+
+  // Lightbox
+  const lightbox = document.getElementById("mk-lightbox")!;
+  const lightboxImg = document.getElementById("mk-lightbox-img") as HTMLImageElement;
+  const lightboxCounter = document.getElementById("mk-lightbox-counter")!;
+  const lightboxPrev = document.getElementById("mk-lightbox-prev") as HTMLButtonElement;
+  const lightboxNext = document.getElementById("mk-lightbox-next") as HTMLButtonElement;
+
+  // State
+  let currentUserId: string | null = null;
+  let currentProfile: Profile | null = null;
+  let allListings: Listing[] = [];
+  let signedUrlMap = new Map<string, string>();
+  let allProfiles: Profile[] = [];
+  let selectedFiles: PendingImage[] = [];
+  let activeTypeFilter = "alle";
+  let lightboxUrls: string[] = [];
+  let lightboxIndex = 0;
+
+  function showAlert(message: string, kind: "info" | "error" | "success" = "info") {
+    globalAlert.textContent = message;
+    globalAlert.dataset.kind = kind;
+    globalAlert.hidden = !message;
+  }
+
+  function showAuthMsg(message: string, kind: "info" | "error" | "success" = "info") {
+    authMsg.textContent = message;
+    authMsg.dataset.kind = kind;
+    authMsg.hidden = !message;
+  }
+
+  function setOnlyView(view: "loading" | "auth" | "recovery" | "pending" | "board") {
+    loadingView.hidden = view !== "loading";
+    authView.hidden = view !== "auth";
+    recoveryView.hidden = view !== "recovery";
+    pendingView.hidden = view !== "pending";
+    boardView.hidden = view !== "board";
+  }
+
+  // ---------- Auth tab switching ----------
+  function setAuthTab(tab: "login" | "register") {
+    authTabs.forEach((btn) => {
+      const active = btn.dataset.authTab === tab;
+      btn.setAttribute("aria-selected", String(active));
+      btn.classList.toggle("is-active", active);
+    });
+    loginForm.hidden = tab !== "login";
+    registerForm.hidden = tab !== "register";
+    showAuthMsg("");
+  }
+
+  authTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setAuthTab(btn.dataset.authTab === "register" ? "register" : "login");
+    });
+  });
+
+  // ---------- Sign in / Register / Reset / Sign out ----------
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showAuthMsg("");
+    const fd = new FormData(loginForm);
+    const email = String(fd.get("email") ?? "").trim();
+    const password = String(fd.get("password") ?? "");
+    const btn = loginForm.querySelector("button[type='submit']") as HTMLButtonElement;
+    btn.disabled = true;
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    btn.disabled = false;
+    if (error) {
+      showAuthMsg(
+        error.message.includes("Email not confirmed")
+          ? "E-posten din er ikke bekreftet ennå. Sjekk innboksen (og søppelpost) for bekreftelseslenken."
+          : "Feil e-post eller passord.",
+        "error"
+      );
+      return;
+    }
+    loginForm.reset();
+    await refreshSessionAndRender();
+  });
+
+  registerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showAuthMsg("");
+    const fd = new FormData(registerForm);
+    const full_name = String(fd.get("full_name") ?? "").trim();
+    const email = String(fd.get("email") ?? "").trim();
+    const phone = String(fd.get("phone") ?? "").trim();
+    const password = String(fd.get("password") ?? "");
+
+    if (full_name.length < 2) {
+      showAuthMsg("Skriv inn fullt navn.", "error");
+      return;
+    }
+    if (password.length < 8) {
+      showAuthMsg("Passordet må være minst 8 tegn.", "error");
+      return;
+    }
+
+    const btn = registerForm.querySelector("button[type='submit']") as HTMLButtonElement;
+    btn.disabled = true;
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectTo,
+        data: { full_name, phone },
+      },
+    });
+    btn.disabled = false;
+
+    if (error) {
+      showAuthMsg(`Kunne ikke opprette bruker: ${error.message}`, "error");
+      return;
+    }
+
+    registerForm.reset();
+    if (data.session) {
+      await refreshSessionAndRender();
+    } else {
+      setAuthTab("login");
+      showAuthMsg(
+        "Bruker opprettet! Sjekk e-posten din for å bekrefte adressen. Etterpå godkjenner administrator kontoen din.",
+        "success"
+      );
+    }
+  });
+
+  forgotBtn.addEventListener("click", async () => {
+    const emailInput = loginForm.querySelector("input[name='email']") as HTMLInputElement;
+    const email = emailInput.value.trim();
+    if (!email) {
+      showAuthMsg("Skriv inn e-postadressen din i feltet over først, og trykk «Glemt passord?» igjen.", "info");
+      emailInput.focus();
+      return;
+    }
+    forgotBtn.disabled = true;
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    forgotBtn.disabled = false;
+    if (error) {
+      showAuthMsg(`Kunne ikke sende lenke: ${error.message}`, "error");
+    } else {
+      showAuthMsg("Tilbakestillingslenke er sendt på e-post.", "success");
+    }
+  });
+
+  recoveryForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(recoveryForm);
+    const password = String(fd.get("password") ?? "");
+    if (password.length < 8) {
+      showAlert("Passordet må være minst 8 tegn.", "error");
+      return;
+    }
+    const btn = recoveryForm.querySelector("button[type='submit']") as HTMLButtonElement;
+    btn.disabled = true;
+    const { error } = await supabase.auth.updateUser({ password });
+    btn.disabled = false;
+    if (error) {
+      showAlert(`Kunne ikke oppdatere passord: ${error.message}`, "error");
+      return;
+    }
+    recoveryForm.reset();
+    showAlert("Passordet er oppdatert.", "success");
+    await refreshSessionAndRender();
+  });
+
+  root.querySelectorAll<HTMLButtonElement>("[data-signout]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      currentUserId = null;
+      currentProfile = null;
+      allListings = [];
+      showAlert("");
+      setOnlyView("auth");
+    });
+  });
+
+  refreshStatusBtn.addEventListener("click", async () => {
+    refreshStatusBtn.disabled = true;
+    await refreshSessionAndRender();
+    refreshStatusBtn.disabled = false;
+  });
+
+  // ---------- Profile & Data Loading ----------
+  async function refreshSessionAndRender() {
+    showAlert("");
+    const { data: sessionData } = await supabase.auth.getSession();
+    const session = sessionData.session;
+    if (!session?.user) {
+      currentUserId = null;
+      currentProfile = null;
+      setOnlyView("auth");
+      return;
+    }
+
+    currentUserId = session.user.id;
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", currentUserId)
+      .maybeSingle<Profile>();
+
+    if (error) {
+      setOnlyView("pending");
+      pendingTitle.textContent = "Tilgang ikke ferdig satt opp";
+      pendingEmail.textContent = session.user.email ?? "";
+      pendingText.textContent =
+        error.code === "42501"
+          ? "Databasetilgang (GRANT for authenticated) mangler i Supabase SQL Editor. Se SQL-linjene fra oppsettet."
+          : `Kunne ikke hente brukerprofil (${error.message}).`;
+      return;
+    }
+
+    if (!profile) {
+      setOnlyView("pending");
+      pendingTitle.textContent = "Profil venter på opprettelse";
+      pendingEmail.textContent = session.user.email ?? "";
+      pendingText.textContent =
+        "Brukeren din finnes, men mangler profilrad i databasen. Kontakt administrator.";
+      return;
+    }
+
+    currentProfile = profile;
+
+    if (profile.status !== "approved") {
+      setOnlyView("pending");
+      pendingEmail.textContent = `${profile.full_name || "Medlem"} (${profile.email})`;
+      if (profile.status === "rejected") {
+        pendingTitle.textContent = "Kontoen er ikke godkjent";
+        pendingText.textContent =
+          "Tilgangen din til kjøp-og-salg-siden er avslått eller deaktivert. Ta kontakt med klubben dersom du mener dette er en feil.";
+      } else {
+        pendingTitle.textContent = "Venter på godkjenning";
+        pendingText.textContent =
+          "Kontoen din er registrert og venter på godkjenning fra administrator i Hamar Pistolklubb. Så snart du er godkjent kan du se og legge ut annonser her.";
+      }
+      return;
+    }
+
+    userSummary.textContent = `${profile.full_name || profile.email}${
+      profile.role === "admin" ? " · Administrator" : ""
+    }`;
+    setOnlyView("board");
+
+    if (profile.role === "admin") {
+      adminPanel.hidden = false;
+      await loadAdminUsers();
+    } else {
+      adminPanel.hidden = true;
+    }
+
+    await loadListings();
+  }
+
+  // ---------- Admin Approval Panel ----------
+  adminToggleBtn.addEventListener("click", () => {
+    const expanded = adminToggleBtn.getAttribute("aria-expanded") === "true";
+    adminToggleBtn.setAttribute("aria-expanded", String(!expanded));
+    adminBody.hidden = expanded;
+  });
+
+  adminShowAllCheckbox.addEventListener("change", () => {
+    renderAdminUsers();
+  });
+
+  async function loadAdminUsers() {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return;
+    allProfiles = data as Profile[];
+    const pendingCount = allProfiles.filter((p) => p.status === "pending").length;
+    adminBadge.textContent = String(pendingCount);
+    adminBadge.dataset.empty = String(pendingCount === 0);
+
+    if (pendingCount > 0) {
+      adminToggleBtn.setAttribute("aria-expanded", "true");
+      adminBody.hidden = false;
+    }
+    renderAdminUsers();
+  }
+
+  function renderAdminUsers() {
+    const showAll = adminShowAllCheckbox.checked;
+    const list = showAll ? allProfiles : allProfiles.filter((p) => p.status === "pending");
+
+    adminUsersList.replaceChildren();
+    if (list.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "mk-muted";
+      empty.textContent = "Ingen brukere venter på godkjenning akkurat nå.";
+      adminUsersList.append(empty);
+      return;
+    }
+
+    for (const u of list) {
+      const row = document.createElement("div");
+      row.className = "mk-user-row";
+
+      const info = document.createElement("div");
+      info.className = "mk-user-info";
+
+      const strong = document.createElement("strong");
+      strong.textContent = u.full_name || "(Uten navn)";
+
+      const statusBadge = document.createElement("span");
+      statusBadge.className = `mk-status-pill mk-status-${u.status}`;
+      statusBadge.textContent =
+        u.status === "pending" ? "Venter" : u.status === "approved" ? "Godkjent" : "Avvist";
+      strong.append(" ", statusBadge);
+
+      if (u.role === "admin") {
+        const adm = document.createElement("span");
+        adm.className = "mk-status-pill mk-status-admin";
+        adm.textContent = "Admin";
+        strong.append(" ", adm);
+      }
+
+      const meta = document.createElement("span");
+      meta.className = "mk-user-meta";
+      meta.textContent = `${u.email}${u.phone ? ` · Tlf: ${u.phone}` : ""} · Registrert ${formatDate(u.created_at)}`;
+
+      info.append(strong, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "mk-user-actions";
+
+      if (u.id !== currentUserId) {
+        if (u.status !== "approved") {
+          const approveBtn = document.createElement("button");
+          approveBtn.type = "button";
+          approveBtn.className = "button mk-btn-sm";
+          approveBtn.textContent = "Godkjenn";
+          approveBtn.addEventListener("click", () => updateUserStatus(u.id, "approved"));
+          actions.append(approveBtn);
+        }
+        if (u.status !== "rejected") {
+          const rejectBtn = document.createElement("button");
+          rejectBtn.type = "button";
+          rejectBtn.className = "mk-btn-outline mk-btn-sm mk-btn-danger";
+          rejectBtn.textContent = u.status === "approved" ? "Deaktiver" : "Avvis";
+          rejectBtn.addEventListener("click", () => updateUserStatus(u.id, "rejected"));
+          actions.append(rejectBtn);
+        }
+      }
+
+      row.append(info, actions);
+      adminUsersList.append(row);
+    }
+  }
+
+  async function updateUserStatus(userId: string, status: "approved" | "rejected") {
+    const { error } = await supabase.from("profiles").update({ status }).eq("id", userId);
+    if (error) {
+      showAlert(`Kunne ikke oppdatere bruker: ${error.message}`, "error");
+      return;
+    }
+    await loadAdminUsers();
+  }
+
+  // ---------- Listings Feed ----------
+  async function loadListings() {
+    const { data, error } = await supabase
+      .from("listings")
+      .select("*, profiles(full_name, email, phone)")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      showAlert(`Kunne ikke hente annonser: ${error.message}`, "error");
+      return;
+    }
+
+    allListings = (data ?? []) as Listing[];
+
+    const allPaths = allListings.flatMap((l) => l.images ?? []).filter(Boolean);
+    signedUrlMap = new Map();
+    if (allPaths.length > 0) {
+      const { data: signed } = await supabase.storage
+        .from(LISTING_BUCKET)
+        .createSignedUrls(allPaths, 3600);
+      if (signed) {
+        for (const entry of signed) {
+          if (entry.path && entry.signedUrl) {
+            signedUrlMap.set(entry.path, entry.signedUrl);
+          }
+        }
+      }
+    }
+
+    renderListings();
+  }
+
+  function renderListings() {
+    const category = categorySelect.value;
+    const query = searchInput.value.trim().toLowerCase();
+    const hideSold = hideSoldCheckbox.checked;
+
+    const filtered = allListings.filter((item) => {
+      if (hideSold && item.sold) return false;
+      if (activeTypeFilter === "mine" && item.user_id !== currentUserId) return false;
+      if (
+        activeTypeFilter !== "alle" &&
+        activeTypeFilter !== "mine" &&
+        item.type !== activeTypeFilter
+      ) {
+        return false;
+      }
+      if (category !== "alle" && item.category !== category) return false;
+      if (query) {
+        const hay = `${item.title} ${item.description} ${item.category} ${item.profiles?.full_name ?? ""}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    listingsGrid.replaceChildren();
+    listingsEmpty.hidden = filtered.length > 0;
+
+    for (const item of filtered) {
+      const card = document.createElement("article");
+      card.className = `mk-card${item.sold ? " is-sold" : ""}`;
+
+      const imgUrls = (item.images ?? [])
+        .map((p) => signedUrlMap.get(p))
+        .filter((u): u is string => Boolean(u));
+
+      const media = document.createElement("div");
+      media.className = "mk-card-media";
+
+      if (imgUrls.length > 0) {
+        const imgBtn = document.createElement("button");
+        imgBtn.type = "button";
+        imgBtn.className = "mk-card-imgbtn";
+        imgBtn.setAttribute("aria-label", `Se bilder for ${item.title}`);
+
+        const img = document.createElement("img");
+        img.src = imgUrls[0];
+        img.alt = item.title;
+        img.loading = "lazy";
+        imgBtn.append(img);
+
+        if (imgUrls.length > 1) {
+          const countPill = document.createElement("span");
+          countPill.className = "mk-photo-badge";
+          countPill.textContent = `1 / ${imgUrls.length} bilder`;
+          imgBtn.append(countPill);
+        }
+
+        imgBtn.addEventListener("click", () => openLightbox(imgUrls, 0));
+        media.append(imgBtn);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "mk-card-noimg";
+        placeholder.textContent = TYPE_LABELS[item.type] ?? "Annonse";
+        media.append(placeholder);
+      }
+
+      const badges = document.createElement("div");
+      badges.className = "mk-card-badges";
+
+      const typeTag = document.createElement("span");
+      typeTag.className = `mk-tag mk-tag-${item.type}`;
+      typeTag.textContent = item.sold ? "SOLGT" : TYPE_LABELS[item.type] ?? "Selges";
+      badges.append(typeTag);
+
+      const catTag = document.createElement("span");
+      catTag.className = "mk-tag mk-tag-cat";
+      catTag.textContent = item.category;
+      badges.append(catTag);
+
+      media.append(badges);
+
+      const body = document.createElement("div");
+      body.className = "mk-card-body";
+
+      const topRow = document.createElement("div");
+      topRow.className = "mk-card-top";
+
+      const priceEl = document.createElement("span");
+      priceEl.className = "mk-price";
+      priceEl.textContent = formatPrice(item);
+
+      const dateEl = document.createElement("time");
+      dateEl.className = "mk-date";
+      dateEl.dateTime = item.created_at;
+      dateEl.textContent = formatDate(item.created_at);
+
+      topRow.append(priceEl, dateEl);
+
+      const h3 = document.createElement("h3");
+      h3.textContent = item.title;
+
+      const desc = document.createElement("p");
+      desc.className = "mk-desc";
+      desc.textContent = item.description;
+
+      if (imgUrls.length > 1) {
+        const strip = document.createElement("div");
+        strip.className = "mk-thumb-strip";
+        imgUrls.forEach((u, idx) => {
+          const tBtn = document.createElement("button");
+          tBtn.type = "button";
+          tBtn.setAttribute("aria-label", `Vis bilde ${idx + 1}`);
+          const tImg = document.createElement("img");
+          tImg.src = u;
+          tImg.alt = "";
+          tImg.loading = "lazy";
+          tBtn.append(tImg);
+          tBtn.addEventListener("click", () => openLightbox(imgUrls, idx));
+          strip.append(tBtn);
+        });
+        body.append(topRow, h3, desc, strip);
+      } else {
+        body.append(topRow, h3, desc);
+      }
+
+      const foot = document.createElement("div");
+      foot.className = "mk-card-foot";
+
+      const seller = document.createElement("div");
+      seller.className = "mk-seller";
+      const sellerName = document.createElement("strong");
+      sellerName.textContent = item.profiles?.full_name || "Klubbmedlem";
+      seller.append(sellerName);
+
+      const contacts = document.createElement("div");
+      contacts.className = "mk-seller-links";
+      if (item.profiles?.email) {
+        const mail = document.createElement("a");
+        mail.href = `mailto:${item.profiles.email}?subject=${encodeURIComponent(`HPK Marked: ${item.title}`)}`;
+        mail.textContent = item.profiles.email;
+        contacts.append(mail);
+      }
+      if (item.profiles?.phone) {
+        const tel = document.createElement("a");
+        tel.href = `tel:${item.profiles.phone.replace(/\s+/g, "")}`;
+        tel.textContent = item.profiles.phone;
+        contacts.append(tel);
+      }
+      seller.append(contacts);
+      foot.append(seller);
+
+      const canManage = item.user_id === currentUserId || currentProfile?.role === "admin";
+      if (canManage) {
+        const manageRow = document.createElement("div");
+        manageRow.className = "mk-owner-actions";
+
+        const soldBtn = document.createElement("button");
+        soldBtn.type = "button";
+        soldBtn.className = "mk-btn-outline mk-btn-sm";
+        soldBtn.textContent = item.sold ? "Merk som aktiv" : "Marker solgt";
+        soldBtn.addEventListener("click", () => toggleSold(item));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "mk-btn-outline mk-btn-sm mk-btn-danger";
+        delBtn.textContent = "Slett annonse";
+        delBtn.addEventListener("click", () => deleteListing(item));
+
+        manageRow.append(soldBtn, delBtn);
+        foot.append(manageRow);
+      }
+
+      card.append(media, body, foot);
+      listingsGrid.append(card);
+    }
+  }
+
+  typeFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeTypeFilter = btn.dataset.filterType ?? "alle";
+      typeFilterBtns.forEach((b) =>
+        b.setAttribute("aria-pressed", String(b === btn))
+      );
+      renderListings();
+    });
+  });
+  categorySelect.addEventListener("change", renderListings);
+  searchInput.addEventListener("input", renderListings);
+  hideSoldCheckbox.addEventListener("change", renderListings);
+
+  async function toggleSold(item: Listing) {
+    const { error } = await supabase
+      .from("listings")
+      .update({ sold: !item.sold })
+      .eq("id", item.id);
+    if (error) {
+      showAlert(`Kunne ikke oppdatere annonse: ${error.message}`, "error");
+      return;
+    }
+    item.sold = !item.sold;
+    renderListings();
+  }
+
+  async function deleteListing(item: Listing) {
+    if (!window.confirm(`Vil du slette annonsen «${item.title}» permanent?`)) return;
+
+    const { error } = await supabase.from("listings").delete().eq("id", item.id);
+    if (error) {
+      showAlert(`Kunne ikke slette annonse: ${error.message}`, "error");
+      return;
+    }
+
+    if (item.images && item.images.length > 0) {
+      await supabase.storage.from(LISTING_BUCKET).remove(item.images);
+    }
+
+    allListings = allListings.filter((l) => l.id !== item.id);
+    renderListings();
+    showAlert("Annonsen er slettet.", "success");
+  }
+
+  // ---------- Create New Listing & Multi-Photo Upload ----------
+  function openComposer() {
+    composerMsg.hidden = true;
+    composerModal.hidden = false;
+    document.body.style.overflow = "hidden";
+    (composerForm.querySelector("input[name='title']") as HTMLInputElement)?.focus();
+  }
+
+  function closeComposer() {
+    composerModal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function clearSelectedImages() {
+    selectedFiles.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    selectedFiles = [];
+    renderPhotoPreviews();
+  }
+
+  newPostBtn.addEventListener("click", openComposer);
+  composerModal.querySelectorAll("[data-composer-close]").forEach((el) => {
+    el.addEventListener("click", closeComposer);
+  });
+
+  composerType.addEventListener("change", () => {
+    priceGroup.hidden = composerType.value === "gis_bort";
+  });
+
+  photoInput.addEventListener("change", () => {
+    const files = Array.from(photoInput.files ?? []);
+    photoInput.value = "";
+    if (!files.length) return;
+
+    const remaining = MAX_IMAGES_PER_POST - selectedFiles.length;
+    if (remaining <= 0) {
+      composerMsg.textContent = `Du kan legge ved maks ${MAX_IMAGES_PER_POST} bilder per annonse.`;
+      composerMsg.dataset.kind = "error";
+      composerMsg.hidden = false;
+      return;
+    }
+
+    for (const file of files.slice(0, remaining)) {
+      if (!file.type.startsWith("image/")) continue;
+      selectedFiles.push({
+        id: crypto.randomUUID(),
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
+    }
+    renderPhotoPreviews();
+  });
+
+  function renderPhotoPreviews() {
+    photoCountLabel.textContent = `${selectedFiles.length} / ${MAX_IMAGES_PER_POST} bilder valgt`;
+    photoPreviews.replaceChildren();
+    for (const item of selectedFiles) {
+      const box = document.createElement("div");
+      box.className = "mk-preview-item";
+
+      const img = document.createElement("img");
+      img.src = item.previewUrl;
+      img.alt = item.file.name;
+
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "mk-preview-remove";
+      rm.setAttribute("aria-label", `Fjern bilde ${item.file.name}`);
+      rm.textContent = "×";
+      rm.addEventListener("click", () => {
+        URL.revokeObjectURL(item.previewUrl);
+        selectedFiles = selectedFiles.filter((f) => f.id !== item.id);
+        renderPhotoPreviews();
+      });
+
+      box.append(img, rm);
+      photoPreviews.append(box);
+    }
+  }
+
+  composerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!currentUserId) return;
+
+    composerMsg.hidden = true;
+    const fd = new FormData(composerForm);
+    const type = (fd.get("type") as ListingType) || "selges";
+    const category = String(fd.get("category") ?? "Utstyr");
+    const title = String(fd.get("title") ?? "").trim();
+    const rawPrice = String(fd.get("price") ?? "").trim();
+    const description = String(fd.get("description") ?? "").trim();
+
+    if (title.length < 3) {
+      composerMsg.textContent = "Tittelen må være minst 3 tegn.";
+      composerMsg.dataset.kind = "error";
+      composerMsg.hidden = false;
+      return;
+    }
+    if (description.length < 5) {
+      composerMsg.textContent = "Skriv litt mer i beskrivelsen (minst 5 tegn).";
+      composerMsg.dataset.kind = "error";
+      composerMsg.hidden = false;
+      return;
+    }
+
+    const price =
+      type === "gis_bort" || rawPrice === "" ? null : Math.max(0, parseInt(rawPrice, 10) || 0);
+
+    submitPostBtn.disabled = true;
+    const originalBtnText = submitPostBtn.textContent;
+    submitPostBtn.textContent =
+      selectedFiles.length > 0 ? "Komprimerer og laster opp bilder…" : "Publiserer…";
+
+    const uploadedPaths: string[] = [];
+    try {
+      for (const item of selectedFiles) {
+        const { blob, ext, mime } = await compressImageForUpload(item.file);
+        const objectPath = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from(LISTING_BUCKET)
+          .upload(objectPath, blob, { contentType: mime, upsert: false });
+        if (upErr) {
+          throw new Error(`Bildeopplasting feilet: ${upErr.message}`);
+        }
+        uploadedPaths.push(objectPath);
+      }
+
+      submitPostBtn.textContent = "Lagrer annonse…";
+      const { error: insErr } = await supabase.from("listings").insert({
+        user_id: currentUserId,
+        type,
+        category,
+        title,
+        price,
+        description,
+        images: uploadedPaths,
+      });
+
+      if (insErr) {
+        throw new Error(insErr.message);
+      }
+
+      composerForm.reset();
+      priceGroup.hidden = false;
+      clearSelectedImages();
+      closeComposer();
+      await loadListings();
+      showAlert("Annonsen er publisert!", "success");
+    } catch (err) {
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from(LISTING_BUCKET).remove(uploadedPaths);
+      }
+      composerMsg.textContent = err instanceof Error ? err.message : "Noe gikk galt.";
+      composerMsg.dataset.kind = "error";
+      composerMsg.hidden = false;
+    } finally {
+      submitPostBtn.disabled = false;
+      submitPostBtn.textContent = originalBtnText;
+    }
+  });
+
+  // ---------- Lightbox ----------
+  function openLightbox(urls: string[], index: number) {
+    lightboxUrls = urls;
+    lightboxIndex = index;
+    updateLightbox();
+    lightbox.hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeLightbox() {
+    lightbox.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function updateLightbox() {
+    if (!lightboxUrls.length) return;
+    lightboxIndex = (lightboxIndex + lightboxUrls.length) % lightboxUrls.length;
+    lightboxImg.src = lightboxUrls[lightboxIndex];
+    lightboxCounter.textContent = `${lightboxIndex + 1} / ${lightboxUrls.length}`;
+    const multi = lightboxUrls.length > 1;
+    lightboxPrev.hidden = !multi;
+    lightboxNext.hidden = !multi;
+  }
+
+  lightboxPrev.addEventListener("click", () => {
+    lightboxIndex--;
+    updateLightbox();
+  });
+  lightboxNext.addEventListener("click", () => {
+    lightboxIndex++;
+    updateLightbox();
+  });
+  lightbox.querySelectorAll("[data-lightbox-close]").forEach((el) => {
+    el.addEventListener("click", closeLightbox);
+  });
+
+  let touchStartX = 0;
+  lightbox.addEventListener(
+    "touchstart",
+    (e) => {
+      touchStartX = e.touches[0].clientX;
+    },
+    { passive: true }
+  );
+  lightbox.addEventListener(
+    "touchend",
+    (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 45 && lightboxUrls.length > 1) {
+        lightboxIndex += dx < 0 ? 1 : -1;
+        updateLightbox();
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!lightbox.hidden) closeLightbox();
+      else if (!composerModal.hidden) closeComposer();
+    } else if (!lightbox.hidden && lightboxUrls.length > 1) {
+      if (e.key === "ArrowLeft") {
+        lightboxIndex--;
+        updateLightbox();
+      } else if (e.key === "ArrowRight") {
+        lightboxIndex++;
+        updateLightbox();
+      }
+    }
+  });
+
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      setOnlyView("recovery");
+    }
+  });
+
+  refreshSessionAndRender();
+}
