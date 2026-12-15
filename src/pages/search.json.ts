@@ -52,6 +52,11 @@ const staticPages = [
     text: "kjøp og salg marked medlemstorg brukte våpen pistol utstyr annonser",
   },
   {
+    url: withBase("/forum/"),
+    title: "Forum",
+    text: "forum medlemsforum diskusjon arrangementer spørsmål innlegg svar",
+  },
+  {
     url: withBase("/kontakt"),
     title: "Kontakt",
     text: "kontakt medlemskap banetider sikkerhetskurs e-post",

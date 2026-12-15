@@ -41,6 +41,36 @@ export interface Listing {
   profiles?: Pick<Profile, "full_name" | "email" | "phone"> | null;
 }
 
+export type ForumCategory = "generelt" | "arrangementer";
+
+export interface ForumThread {
+  id: string;
+  user_id: string;
+  author_name: string;
+  category: ForumCategory;
+  title: string;
+  body: string;
+  event_starts_at: string | null;
+  event_location: string | null;
+  pinned: boolean;
+  locked: boolean;
+  reply_count: number;
+  last_activity_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ForumReply {
+  id: string;
+  thread_id: string;
+  parent_id: string | null;
+  user_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     persistSession: true,
