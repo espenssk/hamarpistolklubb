@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import {
   supabase,
   LISTING_BUCKET,
@@ -5,7 +6,11 @@ import {
   type ListingType,
   type Profile,
 } from "./supabase";
-import { compressImageForUpload, MAX_IMAGES_PER_POST } from "./imageUpload";
+import {
+  compressImageForUpload,
+  hasValidImageSignature,
+  MAX_IMAGES_PER_POST,
+} from "./imageUpload";
 
 interface PendingImage {
   id: string;
@@ -259,10 +264,30 @@ export function initMarkedPage() {
     });
   });
 
+  const CONTROL_OR_BIDI_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+  const MULTILINE_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
+  function sanitizeSingleLine(raw: string, maxLen: number): string {
+    return raw.replace(CONTROL_OR_BIDI_RE, "").replace(/\s+/g, " ").trim().slice(0, maxLen);
+  }
+
+  function sanitizeMultiline(raw: string, maxLen: number): string {
+    return raw.replace(/\r\n?/g, "\n").replace(MULTILINE_CONTROL_RE, "").trim().slice(0, maxLen);
+  }
+
   function isValidEmail(email: string): boolean {
-    if (!email || email.includes(" ") || email.split("@").length !== 2) return false;
+    if (!email || email.length > 254 || CONTROL_OR_BIDI_RE.test(email) || email.includes(" ") || email.split("@").length !== 2) {
+      return false;
+    }
     const [local, domain] = email.split("@");
     return Boolean(local && domain && domain.includes(".") && !domain.startsWith(".") && !domain.endsWith("."));
+  }
+
+  function isValidPhone(phone: string): boolean {
+    if (!phone) return true;
+    if (phone.length > 25 || !/^[0-9+ ()\-]+$/.test(phone)) return false;
+    const digits = phone.replace(/\D/g, "");
+    return digits.length >= 5 && digits.length <= 15;
   }
 
   function clearInvalidInputs(form: HTMLFormElement) {
@@ -292,15 +317,15 @@ export function initMarkedPage() {
     showAuthMsg("");
     const emailInput = loginForm.querySelector("input[name='email']") as HTMLInputElement;
     const passwordInput = loginForm.querySelector("input[name='password']") as HTMLInputElement;
-    const email = emailInput.value.trim();
+    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
     const password = passwordInput.value;
 
     if (!isValidEmail(email)) {
       markInvalid(emailInput, `Ugyldig e-postadresse («${email || "tom"}»). Sjekk at det ikke er skrivefeil.`);
       return;
     }
-    if (!password) {
-      markInvalid(passwordInput, "Skriv inn passordet ditt.");
+    if (!password || password.length > 72) {
+      markInvalid(passwordInput, !password ? "Skriv inn passordet ditt." : "Passordet kan være maks 72 tegn.");
       return;
     }
     if (turnstileLoadedOk && !captchaToken) {
@@ -349,9 +374,9 @@ export function initMarkedPage() {
     const phoneInput = registerForm.querySelector("input[name='phone']") as HTMLInputElement;
     const passwordInput = registerForm.querySelector("input[name='password']") as HTMLInputElement;
 
-    const full_name = nameInput.value.trim();
-    const email = emailInput.value.trim();
-    const phone = phoneInput.value.trim();
+    const full_name = sanitizeSingleLine(nameInput.value, 80);
+    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
+    const phone = sanitizeSingleLine(phoneInput.value, 25);
     const password = passwordInput.value;
 
     if (full_name.length < 2) {
@@ -365,8 +390,15 @@ export function initMarkedPage() {
       );
       return;
     }
-    if (password.length < 8) {
-      markInvalid(passwordInput, "Passordet må være minst 8 tegn.");
+    if (!isValidPhone(phone)) {
+      markInvalid(phoneInput, "Ugyldig telefonnummer – bruk kun tall, mellomrom og evt. +47.");
+      return;
+    }
+    if (password.length < 8 || password.length > 72) {
+      markInvalid(
+        passwordInput,
+        password.length < 8 ? "Passordet må være minst 8 tegn." : "Passordet kan være maks 72 tegn."
+      );
       return;
     }
     if (turnstileLoadedOk && !captchaToken) {
@@ -416,9 +448,9 @@ export function initMarkedPage() {
 
   forgotBtn.addEventListener("click", async () => {
     const emailInput = loginForm.querySelector("input[name='email']") as HTMLInputElement;
-    const email = emailInput.value.trim();
-    if (!email) {
-      showAuthMsg("Skriv inn e-postadressen din i feltet over først, og trykk «Glemt passord?» igjen.", "info");
+    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
+    if (!email || !isValidEmail(email)) {
+      showAuthMsg("Skriv inn en gyldig e-postadresse i feltet over først, og trykk «Glemt passord?» igjen.", "info");
       emailInput.focus();
       return;
     }
@@ -448,8 +480,11 @@ export function initMarkedPage() {
     e.preventDefault();
     const fd = new FormData(recoveryForm);
     const password = String(fd.get("password") ?? "");
-    if (password.length < 8) {
-      showAlert("Passordet må være minst 8 tegn.", "error");
+    if (password.length < 8 || password.length > 72) {
+      showAlert(
+        password.length < 8 ? "Passordet må være minst 8 tegn." : "Passordet kan være maks 72 tegn.",
+        "error"
+      );
       return;
     }
     const btn = recoveryForm.querySelector("button[type='submit']") as HTMLButtonElement;
@@ -828,16 +863,22 @@ export function initMarkedPage() {
 
       const contacts = document.createElement("div");
       contacts.className = "mk-seller-links";
-      if (item.profiles?.email) {
+      if (item.profiles?.email && isValidEmail(item.profiles.email.trim().toLowerCase())) {
+        const cleanMail = item.profiles.email.trim().toLowerCase();
         const mail = document.createElement("a");
-        mail.href = `mailto:${item.profiles.email}?subject=${encodeURIComponent(`HPK Marked: ${item.title}`)}`;
-        mail.textContent = item.profiles.email;
+        mail.href = `mailto:${encodeURIComponent(cleanMail)}?subject=${encodeURIComponent(`HPK Marked: ${item.title}`)}`;
+        mail.textContent = cleanMail;
         contacts.append(mail);
       }
       if (item.profiles?.phone) {
-        const tel = document.createElement("a");
-        tel.href = `tel:${item.profiles.phone.replace(/\s+/g, "")}`;
-        tel.textContent = item.profiles.phone;
+        const dial = item.profiles.phone.replace(/[^0-9+]/g, "");
+        if (dial.length >= 5) {
+          const tel = document.createElement("a");
+          tel.href = `tel:${dial}`;
+          tel.textContent = item.profiles.phone;
+          contacts.append(tel);
+        }
+      }
         contacts.append(tel);
       }
       seller.append(contacts);
@@ -941,11 +982,12 @@ export function initMarkedPage() {
     priceGroup.hidden = composerType.value === "gis_bort";
   });
 
-  photoInput.addEventListener("change", () => {
+  photoInput.addEventListener("change", async () => {
     const files = Array.from(photoInput.files ?? []);
     photoInput.value = "";
     if (!files.length) return;
 
+    composerMsg.hidden = true;
     const remaining = MAX_IMAGES_PER_POST - selectedFiles.length;
     if (remaining <= 0) {
       composerMsg.textContent = `Du kan legge ved maks ${MAX_IMAGES_PER_POST} bilder per annonse.`;
@@ -954,13 +996,22 @@ export function initMarkedPage() {
       return;
     }
 
+    const rejected: string[] = [];
     for (const file of files.slice(0, remaining)) {
-      if (!file.type.startsWith("image/")) continue;
+      if (!(await hasValidImageSignature(file))) {
+        rejected.push(file.name);
+        continue;
+      }
       selectedFiles.push({
         id: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
       });
+    }
+    if (rejected.length > 0) {
+      composerMsg.textContent = `Avvist ugyldig bildefil (${rejected.join(", ")}) – kun ekte JPEG, PNG og WebP godtas.`;
+      composerMsg.dataset.kind = "error";
+      composerMsg.hidden = false;
     }
     renderPhotoPreviews();
   });
@@ -999,10 +1050,10 @@ export function initMarkedPage() {
     composerMsg.hidden = true;
     const fd = new FormData(composerForm);
     const type = (fd.get("type") as ListingType) || "selges";
-    const category = String(fd.get("category") ?? "Utstyr");
-    const title = String(fd.get("title") ?? "").trim();
+    const category = sanitizeSingleLine(String(fd.get("category") ?? "Annet"), 40);
+    const title = sanitizeSingleLine(String(fd.get("title") ?? ""), 120);
     const rawPrice = String(fd.get("price") ?? "").trim();
-    const description = String(fd.get("description") ?? "").trim();
+    const description = sanitizeMultiline(String(fd.get("description") ?? ""), 4000);
 
     if (title.length < 3) {
       composerMsg.textContent = "Tittelen må være minst 3 tegn.";
@@ -1017,26 +1068,45 @@ export function initMarkedPage() {
       return;
     }
 
-    const price =
-      type === "gis_bort" || rawPrice === "" ? null : Math.max(0, parseInt(rawPrice, 10) || 0);
+    const parsedPrice = rawPrice === "" ? null : parseInt(rawPrice, 10);
+    if (parsedPrice !== null && (Number.isNaN(parsedPrice) || parsedPrice < 0 || parsedPrice > 500000)) {
+      composerMsg.textContent = "Prisen må være mellom 0 og 500 000 kr.";
+      composerMsg.dataset.kind = "error";
+      composerMsg.hidden = false;
+      return;
+    }
+    const price = type === "gis_bort" ? null : parsedPrice;
 
     submitPostBtn.disabled = true;
     const originalBtnText = submitPostBtn.textContent;
     submitPostBtn.textContent =
-      selectedFiles.length > 0 ? "Komprimerer og laster opp bilder…" : "Publiserer…";
+      selectedFiles.length > 0 ? "Verifiserer og laster opp bilder…" : "Publiserer…";
 
     const uploadedPaths: string[] = [];
     try {
       for (const item of selectedFiles) {
-        const { blob, ext, mime } = await compressImageForUpload(item.file);
-        const objectPath = `${currentUserId}/${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from(LISTING_BUCKET)
-          .upload(objectPath, blob, { contentType: mime, upsert: false });
+        const { blob, mime } = await compressImageForUpload(item.file);
+        const { data: uploadRes, error: upErr } = await supabase.functions.invoke<{ path?: string; error?: string }>(
+          "upload-marked-image",
+          {
+            body: blob,
+            headers: { "Content-Type": mime },
+          }
+        );
         if (upErr) {
-          throw new Error(`Bildeopplasting feilet: ${upErr.message}`);
+          let detail = upErr.message;
+          if (upErr instanceof FunctionsHttpError) {
+            try {
+              const errJson = (await upErr.context.json()) as { error?: string };
+              if (errJson?.error) detail = errJson.error;
+            } catch {}
+          }
+          throw new Error(`Bildeopplasting avvist: ${detail}`);
         }
-        uploadedPaths.push(objectPath);
+        if (!uploadRes?.path) {
+          throw new Error("Bildeopplasting feilet: mangler filsti fra server.");
+        }
+        uploadedPaths.push(uploadRes.path);
       }
 
       submitPostBtn.textContent = "Lagrer annonse…";
