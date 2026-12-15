@@ -879,8 +879,6 @@ export function initMarkedPage() {
           contacts.append(tel);
         }
       }
-        contacts.append(tel);
-      }
       seller.append(contacts);
       foot.append(seller);
 
