@@ -128,6 +128,8 @@ export function initMarkedPage() {
   const mfaView = document.getElementById("mk-mfa")!;
   const mfaForm = document.getElementById("mk-mfa-form") as HTMLFormElement;
   const mfaMsg = document.getElementById("mk-mfa-msg")!;
+  const mfaFactorField = document.getElementById("mk-mfa-factor-field")!;
+  const mfaFactorSelect = document.getElementById("mk-mfa-factor") as HTMLSelectElement;
   const mfaSetupCard = document.getElementById("mk-mfa-setup")!;
   const mfaSetupMsg = document.getElementById("mk-mfa-setup-msg")!;
   const mfaSetupIntro = document.getElementById("mk-mfa-setup-intro")!;
@@ -512,7 +514,7 @@ export function initMarkedPage() {
     if (error) {
       // Supabase requires an aal2 session to change the password once MFA is enabled.
       if (error.code === "insufficient_aal") {
-        showMfaChallenge();
+        await showMfaChallenge();
         return;
       }
       showAlert(`Kunne ikke oppdatere passord: ${error.message}`, "error");
@@ -563,7 +565,7 @@ export function initMarkedPage() {
 
     const aal = await getAal();
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-      showMfaChallenge();
+      await showMfaChallenge();
       return;
     }
 
@@ -666,12 +668,25 @@ export function initMarkedPage() {
     show(message, "error");
   }
 
-  function showMfaChallenge() {
+  async function showMfaChallenge() {
     mfaForm.reset();
     clearInvalidInputs(mfaForm);
     showMfaMsg("");
     setOnlyView("mfa");
-    (mfaForm.querySelector("input[name='code']") as HTMLInputElement).focus();
+    const codeInput = mfaForm.querySelector("input[name='code']") as HTMLInputElement;
+    codeInput.focus();
+
+    // Let users with several authenticators pick which one the code comes from.
+    mfaFactorSelect.replaceChildren();
+    const { data } = await supabase.auth.mfa.listFactors();
+    const verified = (data?.totp ?? []).filter((f) => f.status === "verified");
+    verified.forEach((f, i) => {
+      const opt = document.createElement("option");
+      opt.value = f.id;
+      opt.textContent = f.friendly_name || `Autentiseringsapp ${i + 1}`;
+      mfaFactorSelect.append(opt);
+    });
+    mfaFactorField.hidden = verified.length < 2;
   }
 
   function resetMfaSetup() {
@@ -698,13 +713,16 @@ export function initMarkedPage() {
     const btn = mfaForm.querySelector("button[type='submit']") as HTMLButtonElement;
     btn.disabled = true;
     try {
-      const { data: factors, error: listErr } = await supabase.auth.mfa.listFactors();
-      const factor = factors?.totp.find((f) => f.status === "verified");
-      if (listErr || !factor) {
+      let factorId = mfaFactorSelect.value;
+      if (!factorId) {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        factorId = factors?.totp.find((f) => f.status === "verified")?.id ?? "";
+      }
+      if (!factorId) {
         showMfaMsg("Fant ingen aktiv autentiseringsapp på kontoen. Kontakt administrator.", "error");
         return;
       }
-      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
       if (error) {
         markCodeInvalid(input, showMfaMsg, "Koden stemte ikke eller er utløpt. Prøv den neste koden fra appen.");
         return;
@@ -1428,7 +1446,7 @@ export function initMarkedPage() {
   async function routeRecovery() {
     const aal = await getAal();
     if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-      showMfaChallenge();
+      await showMfaChallenge();
       return;
     }
     setOnlyView("recovery");
