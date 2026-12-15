@@ -186,8 +186,10 @@ import Layout from "../layouts/Layout.astro";
         Ingen annonser funnet. Trykk <strong>+ Ny annonse</strong> for å legge ut den første!
       </p>
     </div>
+  </div>
 
-    <!-- Create Post Modal / Bottom Sheet -->
+  <Fragment slot="modals">
+    <!-- Create Post Modal / Bottom Sheet (rendered outside <main> so view-transition never clips it) -->
     <div
       class="mk-modal"
       id="mk-composer-modal"
@@ -305,7 +307,7 @@ import Layout from "../layouts/Layout.astro";
         </div>
       </div>
     </div>
-  </div>
+  </Fragment>
 </Layout>
 
 <script>
@@ -398,7 +400,11 @@ import Layout from "../layouts/Layout.astro";
 </script>
 
 <style is:global>
-  .mk-app [hidden] {
+  .mk-app [hidden],
+  .mk-modal[hidden],
+  .mk-lightbox[hidden],
+  .mk-modal [hidden],
+  .mk-lightbox [hidden] {
     display: none !important;
   }
 
@@ -1052,7 +1058,7 @@ import Layout from "../layouts/Layout.astro";
   .mk-lightbox {
     position: fixed;
     inset: 0;
-    z-index: 300;
+    z-index: 970;
     display: grid;
     place-items: center;
     padding: 1rem;
@@ -1061,18 +1067,22 @@ import Layout from "../layouts/Layout.astro";
   .mk-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 21, 0.65);
+    background: rgba(10, 12, 16, 0.72);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
   }
 
   .mk-dialog {
     position: relative;
     width: min(580px, 100%);
     max-height: min(90dvh, 760px);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: var(--color-bg);
+    border-top: 5px solid var(--red);
     border-radius: var(--radius);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
   }
 
   .mk-dialog-head {
@@ -1081,21 +1091,21 @@ import Layout from "../layouts/Layout.astro";
     align-items: center;
     padding: 0.95rem 1.25rem;
     border-bottom: 1px solid var(--color-border);
-    position: sticky;
-    top: 0;
     background: var(--color-bg);
-    z-index: 1;
+    flex: none;
   }
 
   .mk-dialog-head h2 {
     margin: 0;
+    font: 800 1.25rem/1.15 var(--display);
+    text-transform: uppercase;
   }
 
   .mk-icon-close {
     appearance: none;
     width: 40px;
     height: 40px;
-    border-radius: 8px;
+    border-radius: 3px;
     border: 1px solid var(--color-border);
     background: var(--color-bg);
     color: var(--color-text);
@@ -1106,8 +1116,17 @@ import Layout from "../layouts/Layout.astro";
     place-items: center;
   }
 
+  .mk-icon-close:hover {
+    background: var(--black);
+    border-color: var(--black);
+    color: #fff;
+  }
+
   .mk-dialog-body {
     padding: 1.15rem 1.25rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
   }
 
   .mk-two-col {
@@ -1189,8 +1208,13 @@ import Layout from "../layouts/Layout.astro";
     display: flex;
     justify-content: flex-end;
     gap: 0.6rem;
-    padding-top: 0.5rem;
+    padding: 0.85rem 0 0.1rem;
     border-top: 1px solid var(--color-border);
+    position: sticky;
+    bottom: -1.15rem;
+    margin-bottom: -0.25rem;
+    background: var(--color-bg);
+    z-index: 1;
   }
 
   /* Lightbox */
