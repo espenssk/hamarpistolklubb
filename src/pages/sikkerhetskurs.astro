@@ -1,13 +1,18 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { courseFeeLabel, hasVippsPaymentLink } from "../data/sikkerhetskurs";
+import { WEB3FORMS_ACCESS_KEY } from "../utils/web3forms";
 
 const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
+// Web3Forms needs an absolute URL for the no-JavaScript redirect.
+const thanksPath = withBase("/sikkerhetskurs/takk/");
+const thanksUrl = Astro.site ? new URL(thanksPath, Astro.site).href : thanksPath;
 ---
 
 <Layout
   title="Sikkerhetskurs"
-  description="Sikkerhetskurs for pistolskyting hos Hamar Pistolklubb – opptak, gjennomføring og hva som kreves etter kurset."
+  description={`Sikkerhetskurs for pistolskyting hos Hamar Pistolklubb – påmelding og betaling med Vipps (${courseFeeLabel}), gjennomføring og hva som kreves etter kurset.`}
   eyebrow="Medlemskap · Nye skyttere"
   heading="Sikkerhetskurs"
   lead="Før du kan bruke eller eie våpen selvstendig, må du gjennom et sikkerhetskurs med teori, lover og regler og praktisk skyting."
@@ -24,6 +29,10 @@ const withBase = (path: string) => base + path.replace(/^\//, "");
     <div>
       <b>4 treninger</b>
       <span>Før kursbevis utstedes</span>
+    </div>
+    <div>
+      <b>{courseFeeLabel}</b>
+      <span>Kursavgift, betales med Vipps</span>
     </div>
   </div>
 
@@ -48,19 +57,179 @@ const withBase = (path: string) => base + path.replace(/^\//, "");
     </div>
   </section>
 
-  <section class="card-dark enroll-box" aria-labelledby="pamelding-heading">
-    <div>
-      <h2 id="pamelding-heading">Påmelding til sikkerhetskurs</h2>
-      <p>
-        Ta kontakt med <strong>Arne Vemund Bækken</strong> (nestleder) eller <strong>Jan Olav Nordhagen</strong> (leder)
-        via kontaktsiden, og last ned påmeldingsskjemaet under.
-      </p>
-    </div>
-    <div class="enroll-actions">
-      <a class="btn btn-red" href={withBase("/kontakt")}>Kontakt oss om kurs &rarr;</a>
-      <a class="btn btn-outline" href={withBase("/documents/hamar-pk-pamelding-kurs.docx")}>
-        Last ned påmeldingsskjema (DOCX)
-      </a>
+  <section class="enroll" id="pamelding" aria-labelledby="pamelding-heading">
+    <h2 class="h-section" id="pamelding-heading">Påmelding til sikkerhetskurs</h2>
+    <div class="enroll-layout">
+      <form
+        class="card site-form"
+        id="kurs-form"
+        action="https://api.web3forms.com/submit"
+        method="POST"
+        data-thanks-url={thanksPath}
+      >
+        {/*
+          Same setup as the contact form (see kontakt.astro for the
+          security notes): Web3Forms delivers the sign-up by e-mail, the
+          subject is fixed, and botcheck is an invisible honeypot.
+        */}
+        <input type="hidden" name="access_key" value={WEB3FORMS_ACCESS_KEY} />
+        <input type="hidden" name="subject" value="Ny påmelding - Sikkerhetskurs" />
+        <input type="hidden" name="from_name" value="Hamar Pistolklubb – kurspåmelding" />
+        <input type="hidden" name="redirect" value={thanksUrl} />
+        <input type="hidden" name="Kursavgift" value={`${courseFeeLabel} – betales med Vipps`} />
+        <input type="checkbox" name="botcheck" class="hidden-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+        <div class="field">
+          <label for="kurs-navn">Fullt navn *</label>
+          <input
+            id="kurs-navn"
+            name="Fullt navn"
+            type="text"
+            required
+            autocomplete="name"
+            maxlength="100"
+            pattern="[A-Za-zÀ-ÖØ-öø-ÿ' \-]+"
+            title="Kun bokstaver, mellomrom, bindestrek og apostrof"
+          />
+        </div>
+
+        <div class="field">
+          <label for="kurs-fodselsdato">Fødselsdato *</label>
+          <input
+            id="kurs-fodselsdato"
+            name="Fødselsdato"
+            type="date"
+            required
+            autocomplete="bday"
+            min="1900-01-01"
+          />
+        </div>
+
+        <div class="field">
+          <label for="kurs-adresse">Adresse *</label>
+          <input
+            id="kurs-adresse"
+            name="Adresse"
+            type="text"
+            required
+            autocomplete="street-address"
+            maxlength="150"
+          />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="kurs-postnummer">Postnummer *</label>
+            <input
+              id="kurs-postnummer"
+              name="Postnummer"
+              type="text"
+              required
+              inputmode="numeric"
+              autocomplete="postal-code"
+              maxlength="4"
+              pattern="[0-9]{4}"
+              title="Fire siffer"
+            />
+          </div>
+          <div class="field">
+            <label for="kurs-poststed">Poststed *</label>
+            <input
+              id="kurs-poststed"
+              name="Poststed"
+              type="text"
+              required
+              autocomplete="address-level2"
+              maxlength="60"
+              pattern="[A-Za-zÀ-ÖØ-öø-ÿ' \-]+"
+              title="Kun bokstaver, mellomrom, bindestrek og apostrof"
+            />
+          </div>
+        </div>
+
+        {/* Must stay named "email": Web3Forms uses it as the Reply-To address. */}
+        <div class="field">
+          <label for="kurs-email">E-post *</label>
+          <input id="kurs-email" name="email" type="email" required autocomplete="email" maxlength="254" />
+        </div>
+
+        <div class="field">
+          <label for="kurs-telefon">Telefon *</label>
+          <input
+            id="kurs-telefon"
+            name="Telefon"
+            type="tel"
+            required
+            autocomplete="tel"
+            maxlength="20"
+            pattern="[0-9+ \-]{8,20}"
+            title="Minst 8 tegn: tall, mellomrom, + og -"
+          />
+        </div>
+
+        <div class="field">
+          <label for="kurs-kommentar">Spørsmål eller ønsker om kursdato</label>
+          <textarea id="kurs-kommentar" name="Kommentar" rows="3" maxlength="1000"></textarea>
+        </div>
+
+        <div class="field field-checkbox">
+          <label>
+            <input
+              type="checkbox"
+              name="Bindende påmelding"
+              value="Ja"
+              required
+              data-required-message="Du må bekrefte at påmeldingen er bindende."
+            />
+            Jeg forstår at påmeldingen er bindende, og at kursavgiften på {courseFeeLabel} betales med Vipps. *
+          </label>
+        </div>
+
+        <div class="field field-checkbox">
+          <label>
+            <input
+              type="checkbox"
+              name="Samtykke"
+              value="Ja"
+              required
+              data-required-message="Du må samtykke før du kan sende påmeldingen."
+            />
+            Jeg samtykker til at Hamar Pistolklubb lagrer og behandler opplysningene jeg oppgir her, for å
+            administrere kurspåmeldingen og utstede kursbevis. *
+          </label>
+        </div>
+
+        {/* hCaptcha via Web3Forms' proxy - see kontakt.astro for setup notes. */}
+        <div class="h-captcha" data-captcha="true"></div>
+
+        <p class="form-status" role="status" aria-live="polite"></p>
+
+        <button class="button" type="submit">
+          {hasVippsPaymentLink ? "Send påmelding og gå til betaling" : "Send påmelding"}
+        </button>
+      </form>
+
+      <aside class="card-dark enroll-info">
+        <h3>Slik melder du deg på</h3>
+        <ol class="enroll-flow">
+          <li><strong>Fyll ut skjemaet</strong> med opplysningene vi trenger til kursbeviset.</li>
+          <li>
+            <strong>Betal {courseFeeLabel} med Vipps.</strong>
+            {hasVippsPaymentLink
+              ? " Du sendes rett til betaling når skjemaet er sendt."
+              : " Vi sender deg betalingslenke på e-post."}
+          </li>
+          <li><strong>Vi kontakter deg med kursdato</strong> når betalingen er mottatt.</li>
+        </ol>
+        <p>
+          Påmeldingen er bindende og registreres når kursavgiften er betalt. Får vi ikke tilbudt deg en kursdato,
+          refunderer vi kursavgiften.
+        </p>
+        <p>
+          Spørsmål om kurset? Ta kontakt med <strong>Arne Vemund Bækken</strong> (nestleder) eller
+          <strong>Jan Olav Nordhagen</strong> (leder) via <a href={withBase("/kontakt")}>kontaktsiden</a>.
+        </p>
+      </aside>
     </div>
   </section>
 
@@ -77,7 +246,7 @@ const withBase = (path: string) => base + path.replace(/^\//, "");
 <style>
   .kurs-facts {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     background: var(--stone);
     border: 1px solid var(--line);
     border-top: 4px solid var(--red);
@@ -143,28 +312,49 @@ const withBase = (path: string) => base + path.replace(/^\//, "");
     color: #44444a;
   }
 
-  .enroll-box {
-    display: grid;
-    gap: 1.25rem;
+  .enroll {
     margin-bottom: 2.75rem;
   }
 
-  .enroll-box h2 {
-    font: 800 1.35rem/1.15 var(--display);
+  .enroll-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+    gap: clamp(1.5rem, 4vw, 2.5rem);
+    align-items: start;
+    margin-top: 1.4rem;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 0 1rem;
+  }
+
+  .enroll-info h3 {
+    font: 800 1.15rem/1.15 var(--display);
     text-transform: uppercase;
-    margin-bottom: 0.5rem;
+    margin: 0 0 0.75rem;
   }
 
-  .enroll-box p {
-    margin: 0;
+  .enroll-flow {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+  }
+
+  .enroll-info p {
+    margin: 0 0 0.85rem;
     color: rgba(255, 255, 255, 0.84);
-    max-width: 62ch;
   }
 
-  .enroll-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+  .enroll-info p:last-child {
+    margin-bottom: 0;
+  }
+
+  .enroll-info a,
+  .enroll-info a:hover {
+    color: #fff;
   }
 
   .after-copy {
@@ -186,6 +376,34 @@ const withBase = (path: string) => base + path.replace(/^\//, "");
     .steps-grid {
       grid-template-columns: 1fr;
     }
+
+    .enroll-layout {
+      grid-template-columns: 1fr;
+    }
+
+    /* Show how sign-up and payment works before the form on small screens. */
+    .enroll-info {
+      order: -1;
+    }
   }
 </style>
+
+<script src="https://web3forms.com/client/script.js" async defer is:inline></script>
+
+<script>
+  import { bindWeb3Form } from "../utils/web3forms";
+
+  function initCourseForm() {
+    bindWeb3Form(document.getElementById("kurs-form") as HTMLFormElement | null, {
+      onSuccess(form, status) {
+        status.textContent = "Påmeldingen er sendt – sender deg videre …";
+        status.dataset.state = "success";
+        const { thanksUrl } = form.dataset;
+        if (thanksUrl) window.location.assign(thanksUrl);
+      },
+    });
+  }
+
+  initCourseForm();
+</script>
 
