@@ -1,0 +1,56 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { courseFeeLabel, hasVippsPaymentLink, VIPPS_PAYMENT_LINK } from "../../data/sikkerhetskurs";
+
+const base = import.meta.env.BASE_URL;
+const withBase = (path: string) => base + path.replace(/^\//, "");
+---
+
+<Layout
+  title="Betal kursavgift"
+  noindex
+  eyebrow="Sikkerhetskurs · Påmelding"
+  heading={hasVippsPaymentLink ? "Nesten ferdig – betal kursavgiften" : "Takk for påmeldingen!"}
+  lead={hasVippsPaymentLink
+    ? `Vi har mottatt påmeldingen din. Den er registrert når kursavgiften på ${courseFeeLabel} er betalt med Vipps.`
+    : `Vi har mottatt påmeldingen din, og sender deg betalingslenke for kursavgiften på ${courseFeeLabel} på e-post. Påmeldingen er registrert når betalingen er mottatt.`}
+>
+  {hasVippsPaymentLink && (
+    <p class="pay-action">
+      <a class="btn btn-red" href={VIPPS_PAYMENT_LINK}>Betal {courseFeeLabel} med Vipps &rarr;</a>
+    </p>
+  )}
+
+  <ul class="pay-notes">
+    {hasVippsPaymentLink && (
+      <li>Betal gjerne fra samme telefonnummer som du oppga i skjemaet, så finner vi betalingen din raskt.</li>
+    )}
+    {hasVippsPaymentLink && <li>Du får kvittering fra Vipps når betalingen er gjennomført.</li>}
+    <li>
+      Vi kontakter deg med kursdato når betalingen er mottatt. Får vi ikke tilbudt deg en kursdato, refunderer vi
+      kursavgiften.
+    </li>
+  </ul>
+
+  <p><a href={withBase("/sikkerhetskurs")}>&larr; Tilbake til sikkerhetskurs</a></p>
+</Layout>
+
+<style>
+  .pay-action {
+    margin: 0 0 1.75rem;
+  }
+
+  .pay-action .btn {
+    font-size: 1.1rem;
+    padding: 1rem 1.75rem;
+  }
+
+  .pay-notes {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 64ch;
+    margin: 0 0 1.75rem;
+    padding-left: 1.25rem;
+    color: #38383e;
+  }
+</style>
