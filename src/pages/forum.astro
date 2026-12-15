@@ -1,0 +1,717 @@
+---
+import Layout from "../layouts/Layout.astro";
+import "../styles/members.css";
+
+const base = import.meta.env.BASE_URL;
+const markedHref = `${base}marked/`;
+---
+
+<Layout
+  title="Forum"
+  description="Medlemsforum for Hamar Pistolklubb – generelle diskusjoner og arrangementer."
+  noindex
+  eyebrow="Medlemskap · Medlemsforum"
+  heading="Forum for medlemmer"
+  lead="Still spørsmål, del erfaringer og hold deg oppdatert på arrangementer i Hamar Pistolklubb."
+>
+  <div class="mk-app fm-app" id="forum-app">
+    <p class="mk-alert" id="fm-alert" role="status" aria-live="polite" hidden></p>
+
+    <section class="card mk-center-card" id="fm-loading" aria-live="polite">
+      <p class="mk-muted">Laster forumet…</p>
+    </section>
+
+    <!-- Logged out -->
+    <section class="card mk-auth-card" id="fm-auth" hidden>
+      <h2 class="fm-auth-title">Logg inn</h2>
+      <p class="mk-hint">
+        Forumet er åpent for godkjente medlemmer og bruker samme konto som
+        <a href={markedHref}>Kjøp og salg</a>.
+      </p>
+      <p class="mk-alert" id="fm-auth-msg" role="alert" hidden></p>
+      <form class="mk-form" id="fm-login-form" novalidate>
+        <label class="mk-field">
+          <span>E-post</span>
+          <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="navn@eksempel.no" />
+        </label>
+        <label class="mk-field">
+          <span>Passord</span>
+          <input type="password" name="password" autocomplete="current-password" required maxlength="72" placeholder="••••••••" />
+        </label>
+        <div class="mk-turnstile" id="fm-login-turnstile"></div>
+        <div class="mk-form-actions">
+          <button type="submit" class="button">Logg inn</button>
+        </div>
+      </form>
+      <p class="fm-auth-foot">
+        Ingen konto? <a href={markedHref}>Opprett bruker</a> · <a href={markedHref}>Glemt passord?</a>
+      </p>
+    </section>
+
+    <!-- Pending / rejected -->
+    <section class="card mk-center-card" id="fm-pending" hidden>
+      <h2 id="fm-pending-title">Venter på godkjenning</h2>
+      <p class="mk-user-chip" id="fm-pending-email"></p>
+      <p id="fm-pending-text"></p>
+      <div class="mk-form-actions">
+        <button type="button" class="button" id="fm-refresh-status">Sjekk status på nytt</button>
+        <button type="button" class="mk-btn-outline" data-signout>Logg ut</button>
+      </div>
+    </section>
+
+    <!-- Forum -->
+    <div id="fm-board" hidden>
+      <div class="mk-member-bar">
+        <span class="mk-member-id" id="fm-user-summary"></span>
+        <div class="mk-member-actions">
+          <button type="button" class="button" id="fm-new-btn">+ Nytt innlegg</button>
+          <button type="button" class="mk-btn-outline" data-signout>Logg ut</button>
+        </div>
+      </div>
+
+      <!-- Thread list -->
+      <section id="fm-list-view" aria-label="Tråder">
+        <div class="mk-filters fm-filters">
+          <div class="mk-type-pills" role="toolbar" aria-label="Filtrer etter kategori">
+            <button type="button" data-filter="alle" aria-pressed="true">Alle</button>
+            <button type="button" data-filter="generelt" aria-pressed="false">Generelt</button>
+            <button type="button" data-filter="arrangementer" aria-pressed="false">Arrangementer</button>
+            <button type="button" data-filter="mine" aria-pressed="false">Mine tråder</button>
+          </div>
+          <input type="search" id="fm-search" class="fm-search" placeholder="Søk i forumet…" aria-label="Søk i forumet" />
+        </div>
+
+        <div id="fm-thread-groups"></div>
+        <p class="card mk-empty" id="fm-empty" hidden>
+          Ingen tråder her ennå. Trykk <strong>+ Nytt innlegg</strong> for å starte en diskusjon!
+        </p>
+      </section>
+
+      <!-- Single thread -->
+      <section id="fm-thread-view" hidden aria-live="polite">
+        <a class="fm-back" id="fm-back" href="?">← Tilbake til forumet</a>
+
+        <article class="fm-post fm-post-main" id="fm-thread-article">
+          <header class="fm-post-head">
+            <div class="fm-tags" id="fm-thread-tags"></div>
+            <h2 class="fm-thread-title" id="fm-thread-title"></h2>
+            <p class="fm-byline" id="fm-thread-byline"></p>
+          </header>
+          <div class="fm-event-box" id="fm-thread-event" hidden></div>
+          <div class="fm-body" id="fm-thread-body"></div>
+          <div class="fm-actions" id="fm-thread-actions"></div>
+        </article>
+
+        <h3 class="fm-replies-heading" id="fm-replies-heading">Svar</h3>
+        <div class="fm-replies" id="fm-replies"></div>
+
+        <p class="fm-locked-note" id="fm-locked-note" hidden>
+          🔒 Denne tråden er låst av administrator. Nye svar er ikke mulig.
+        </p>
+
+        <form class="card mk-form fm-reply-form" id="fm-reply-form">
+          <p class="mk-alert" id="fm-reply-msg" role="alert" hidden></p>
+          <div class="fm-replying-to" id="fm-replying-to" hidden>
+            <span id="fm-replying-to-text"></span>
+            <button type="button" class="mk-link-btn" id="fm-replying-cancel">Avbryt</button>
+          </div>
+          <label class="mk-field">
+            <span>Skriv et svar</span>
+            <textarea name="body" id="fm-reply-body" rows="4" required maxlength="4000" placeholder="Del dine tanker…"></textarea>
+          </label>
+          <div class="mk-form-actions">
+            <button type="submit" class="button" id="fm-reply-submit">Publiser svar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <Fragment slot="modals">
+    <div class="mk-modal" id="fm-composer-modal" role="dialog" aria-modal="true" aria-labelledby="fm-composer-heading" hidden>
+      <div class="mk-backdrop" data-composer-close></div>
+      <div class="mk-dialog">
+        <div class="mk-dialog-head">
+          <h2 id="fm-composer-heading">Nytt innlegg</h2>
+          <button type="button" class="mk-icon-close" data-composer-close aria-label="Lukk">&times;</button>
+        </div>
+        <form class="mk-form mk-dialog-body" id="fm-composer-form" novalidate>
+          <p class="mk-alert" id="fm-composer-msg" role="alert" hidden></p>
+
+          <label class="mk-field">
+            <span>Kategori</span>
+            <select name="category" id="fm-composer-category">
+              <option value="generelt">Generelt</option>
+              <option value="arrangementer">Arrangementer</option>
+            </select>
+          </label>
+
+          <label class="mk-field">
+            <span>Tittel *</span>
+            <input type="text" name="title" required minlength="3" maxlength="120" placeholder="Hva handler innlegget om?" />
+          </label>
+
+          <fieldset class="fm-event-fields" id="fm-event-fields" hidden>
+            <legend>Arrangementsdetaljer (valgfritt)</legend>
+            <div class="mk-two-col">
+              <label class="mk-field">
+                <span>Dato</span>
+                <input type="date" name="event_date" />
+              </label>
+              <label class="mk-field">
+                <span>Klokkeslett</span>
+                <input type="time" name="event_time" step="300" />
+              </label>
+            </div>
+            <label class="mk-field">
+              <span>Sted</span>
+              <input type="text" name="event_location" maxlength="120" placeholder="F.eks. Ankerskogen skytebane" />
+            </label>
+          </fieldset>
+
+          <label class="mk-field">
+            <span>Innhold *</span>
+            <textarea name="body" rows="7" required minlength="2" maxlength="8000" placeholder="Skriv innlegget ditt her…"></textarea>
+          </label>
+
+          <div class="mk-dialog-foot">
+            <button type="button" class="mk-btn-outline" data-composer-close>Avbryt</button>
+            <button type="submit" class="button" id="fm-composer-submit">Publiser</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </Fragment>
+</Layout>
+
+<script>
+  function hasSavedSessionOrCallback(): boolean {
+    try {
+      if (location.hash.includes("access_token") || location.search.includes("code=")) return true;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i) ?? "";
+        if (key.startsWith("sb-") && key.endsWith("-auth-token")) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function bootstrapForum() {
+    const root = document.getElementById("forum-app");
+    if (!root || root.dataset.bootstrapped === "true") return;
+    root.dataset.bootstrapped = "true";
+
+    // Logged-out fast path: show the login card immediately while the Supabase chunk loads.
+    if (!hasSavedSessionOrCallback()) {
+      const loading = document.getElementById("fm-loading");
+      const auth = document.getElementById("fm-auth");
+      if (loading) loading.hidden = true;
+      if (auth) auth.hidden = false;
+    }
+
+    import("../utils/forumClient").then((m) => m.initForumPage());
+  }
+
+  bootstrapForum();
+</script>
+
+<style is:global>
+  .fm-auth-title {
+    margin: 0 0 0.35rem;
+  }
+
+  .fm-auth-card .mk-hint,
+  #fm-auth .mk-hint {
+    margin-bottom: 1rem;
+  }
+
+  .fm-auth-foot {
+    margin: 1rem 0 0;
+    font-size: 0.92rem;
+    color: var(--color-muted);
+  }
+
+  .fm-filters {
+    grid-template-columns: 1fr minmax(200px, 300px);
+    align-items: center;
+  }
+
+  .fm-search {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+    min-height: 42px;
+  }
+
+  .fm-group + .fm-group {
+    margin-top: 1.5rem;
+  }
+
+  .fm-group-title {
+    font: 700 0.85rem/1.2 var(--cond);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    margin: 0 0 0.6rem;
+  }
+
+  .fm-thread-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    overflow: hidden;
+  }
+
+  .fm-thread-list > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .fm-thread {
+    display: grid;
+    grid-template-columns: 52px 1fr auto;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .fm-thread:hover,
+  .fm-thread:focus-visible {
+    background: var(--color-surface);
+  }
+
+  .fm-thread.is-pinned {
+    background: #fffbeb;
+  }
+
+  .fm-thread.is-pinned:hover {
+    background: #fef3c7;
+  }
+
+  .fm-badge {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius);
+    display: grid;
+    place-items: center;
+    align-content: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-muted);
+    font: 700 1.2rem/1 var(--cond);
+    text-transform: uppercase;
+  }
+
+  .fm-badge-event {
+    background: var(--black);
+    border-color: var(--black);
+    color: #fff;
+  }
+
+  .fm-badge-event .fm-badge-day {
+    font: 800 1.35rem/1 var(--cond);
+  }
+
+  .fm-badge-event .fm-badge-month {
+    font: 700 0.7rem/1.1 var(--cond);
+    letter-spacing: 0.06em;
+    color: var(--gold);
+  }
+
+  .fm-thread.is-past .fm-badge-event {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-muted);
+  }
+
+  .fm-thread.is-past .fm-badge-event .fm-badge-month {
+    color: var(--color-muted);
+  }
+
+  .fm-thread-main {
+    min-width: 0;
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .fm-thread-main h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .fm-meta {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .fm-meta-event {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .fm-stats {
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    display: grid;
+    gap: 0.15rem;
+    justify-items: end;
+    white-space: nowrap;
+  }
+
+  .fm-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--color-text);
+  }
+
+  .fm-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .fm-tag {
+    font: 700 0.72rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+
+  .fm-tag-arrangementer {
+    background: var(--black);
+    border-color: var(--black);
+    color: #fff;
+  }
+
+  .fm-tag-pinned {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
+  .fm-tag-locked {
+    background: #fee2e2;
+    border-color: #fecaca;
+    color: #991b1b;
+  }
+
+  /* Thread view */
+  .fm-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: 0.5rem;
+  }
+
+  .fm-back:hover {
+    text-decoration: underline;
+  }
+
+  .fm-post {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    padding: 1.1rem 1.25rem;
+  }
+
+  .fm-post-main {
+    border-top: 4px solid var(--red);
+  }
+
+  .fm-post-head {
+    display: grid;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .fm-thread-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .fm-byline {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--color-muted);
+  }
+
+  .fm-byline strong {
+    color: var(--color-text);
+  }
+
+  .fm-event-box {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid var(--gold);
+    background: var(--color-surface);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    font-weight: 600;
+  }
+
+  .fm-body {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+
+  .fm-body a {
+    word-break: break-all;
+  }
+
+  .fm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--color-border);
+  }
+
+  .fm-actions:empty {
+    display: none;
+  }
+
+  .fm-replies-heading {
+    margin: 1.75rem 0 0.75rem;
+    font-size: 1.1rem;
+  }
+
+  .fm-replies {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .fm-reply {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    scroll-margin-top: 6rem;
+  }
+
+  .fm-reply.is-child {
+    margin-left: clamp(1rem, 5vw, 3rem);
+    background: var(--color-surface);
+  }
+
+  .fm-reply.is-highlight {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .fm-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--black);
+    color: #fff;
+    font: 700 0.95rem/1 var(--cond);
+    letter-spacing: 0.03em;
+  }
+
+  .fm-avatar.is-op {
+    background: var(--red);
+  }
+
+  .fm-reply-main {
+    min-width: 0;
+  }
+
+  .fm-reply-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.6rem;
+    align-items: baseline;
+    font-size: 0.86rem;
+    color: var(--color-muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .fm-reply-head strong {
+    color: var(--color-text);
+    font-size: 0.95rem;
+  }
+
+  .fm-op-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--red);
+  }
+
+  .fm-reply-to {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 0.82rem;
+    color: var(--color-muted);
+    cursor: pointer;
+    text-decoration: underline dotted;
+    margin-bottom: 0.3rem;
+  }
+
+  .fm-reply .fm-actions {
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
+  }
+
+  .fm-text-btn {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0.25rem 0.4rem;
+    min-height: 34px;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-muted);
+    cursor: pointer;
+    border-radius: var(--radius);
+  }
+
+  .fm-text-btn:hover {
+    color: var(--color-primary);
+    background: var(--color-surface);
+  }
+
+  .fm-text-btn.is-danger:hover {
+    color: #991b1b;
+    background: #fef2f2;
+  }
+
+  .fm-edit-form {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .fm-edit-form textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.6rem 0.8rem;
+    min-height: 100px;
+    resize: vertical;
+  }
+
+  .fm-edit-form div {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .fm-empty-replies {
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .fm-locked-note {
+    margin: 1rem 0 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-weight: 600;
+  }
+
+  .fm-reply-form {
+    margin-top: 1.25rem;
+  }
+
+  .fm-replying-to {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border-left: 3px solid var(--gold);
+    background: var(--color-bg);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .fm-event-fields {
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem 0.9rem;
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .fm-event-fields legend {
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 0 0.3rem;
+  }
+
+  @media (max-width: 720px) {
+    .fm-filters {
+      grid-template-columns: 1fr;
+    }
+
+    .fm-thread {
+      grid-template-columns: 44px 1fr;
+      gap: 0.75rem;
+      padding: 0.8rem 0.85rem;
+    }
+
+    .fm-badge {
+      width: 44px;
+      height: 44px;
+    }
+
+    .fm-stats {
+      grid-column: 2;
+      justify-items: start;
+      text-align: left;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .fm-reply {
+      grid-template-columns: 1fr;
+    }
+
+    .fm-avatar {
+      display: none;
+    }
+  }
+</style>
