@@ -39,7 +39,7 @@ const MOCKUPS = [
   backLabel="Tilbake til forsiden"
 >
   <p style="margin-top: 0;">
-    <a class="btn btn-black" href={withBase("/mockups/merkevare/")} data-astro-reload>
+    <a class="btn btn-black" href={withBase("/mockups/merkevare/")}>
       Visuell oversikt (desktop &amp; mobil side om side) &rarr;
     </a>
   </p>
@@ -47,7 +47,7 @@ const MOCKUPS = [
   <ol class="mockup-list">
     {MOCKUPS.map((m) => (
       <li>
-        <a href={m.href} data-astro-reload>
+        <a href={m.href}>
           <span class:list={["mockup-num", m.badgeClass]}>{m.num}</span>
           <span>
             <strong>{m.title}</strong>
