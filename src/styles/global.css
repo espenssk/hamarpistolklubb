@@ -366,7 +366,6 @@ h3 {
   background: var(--red);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.2s;
 }
 
 .nav-links > li > a:hover::after,
@@ -383,7 +382,6 @@ h3 {
 .nav-dropdown-toggle svg {
   width: 13px;
   height: 13px;
-  transition: transform 0.2s;
 }
 
 .nav-dropdown-toggle[aria-expanded="true"] svg {

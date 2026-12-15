@@ -1,7 +1,6 @@
 ---
 import "../styles/global.css";
 import { Image } from "astro:assets";
-import { ClientRouter } from "astro:transitions";
 
 import logoFarge from "../assets/images/logo-farge.svg";
 import logoHvit from "../assets/images/logo-hvit.svg";
@@ -135,8 +134,6 @@ const fontFaceCss = `
     <meta name="twitter:title" content={`${title} · Hamar Pistolklubb`} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageURL} />
-
-    <ClientRouter />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Hopp til innhold</a>
@@ -279,7 +276,6 @@ const fontFaceCss = `
     <main
       class={fullBleed ? undefined : "container page-main"}
       id="main-content"
-      transition:animate="fade"
     >
       <slot />
     </main>
@@ -662,7 +658,6 @@ const fontFaceCss = `
       }
 
       setupLayout();
-      document.addEventListener("astro:page-load", setupLayout);
     </script>
   </body>
 </html>
