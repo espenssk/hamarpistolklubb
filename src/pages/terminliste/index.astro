@@ -34,9 +34,9 @@ const links = [
 <Layout
   title="Terminliste"
   description="Terminliste for klubbarrangementer og lenker til NSFs terminliste, SkytterAdmin og RUBIC."
-  eyebrow="Stevner og trening · Kalender"
+  eyebrow="Stevner · Kalender"
   heading="Terminliste"
-  lead="Her finner du klubbens faste treningstider, egne arrangementer og direkte inngang til Skytterforbundets systemer."
+  lead="Her finner du klubbens egne arrangementer og direkte inngang til Skytterforbundets systemer."
 >
   <ul class="link-cards">
     {links.map((link) => (
@@ -52,16 +52,6 @@ const links = [
       </li>
     ))}
   </ul>
-
-  <div class="card-dark regular-bar">
-    <div>
-      <b>Faste treninger · Ankerskogen</b>
-      <span>Tirsdag kl. 18:00–20:30 (innslipp 18 og 19) · Lørdag kl. 13:00–16:30 (innslipp 13 og 14) · 25. aug 2026 – 27. apr 2027</span>
-    </div>
-    <a class="btn btn-red" href={`${import.meta.env.BASE_URL}skytebane/#kalender`}>
-      Se åpne &amp; stengte dager &rarr;
-    </a>
-  </div>
 
   <section class="club-events" aria-labelledby="club-events-heading">
     <h2 class="h-section" id="club-events-heading">Kommende klubbarrangementer</h2>
@@ -170,27 +160,6 @@ const links = [
     margin-top: 0.35rem;
     color: var(--gray);
     font-size: 0.95rem;
-  }
-
-  .regular-bar {
-    margin-bottom: 2.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem 1.5rem;
-    flex-wrap: wrap;
-  }
-
-  .regular-bar b {
-    display: block;
-    font: 700 1.25rem/1.15 var(--cond);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-bottom: 0.2rem;
-  }
-
-  .regular-bar span {
-    color: rgba(255, 255, 255, 0.82);
   }
 
   .club-events h2 {
