@@ -1,7 +1,7 @@
-// Sign up (free) at https://web3forms.com to get your own access key,
-// then replace the TODO below. No backend code required. The key is meant
-// to be public - it can only deliver submissions to the club's own inbox.
-export const WEB3FORMS_ACCESS_KEY = "TODO-REPLACE-WITH-YOUR-WEB3FORMS-ACCESS-KEY";
+// Web3Forms access key (form "Hamar Pistolklubb" at app.web3forms.com) used
+// by /kontakt and /sikkerhetskurs. No backend code required. The key is meant
+// to be public - it can only deliver submissions to the form owner's inbox.
+export const WEB3FORMS_ACCESS_KEY = "5a4dc865-99ac-4e39-91ca-23a30eeb1cb5";
 
 type Web3FormOptions = {
   /** Runs right before sending, e.g. to set a topic-specific e-mail subject. */
