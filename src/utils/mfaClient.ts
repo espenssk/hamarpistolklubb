@@ -60,12 +60,13 @@ export async function redirectIfMfaRequired(userId: string): Promise<boolean> {
 
   let required = aal.nextLevel === "aal2";
   if (!required) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", userId)
       .maybeSingle<{ role: string }>();
-    required = profile?.role === "admin";
+    // Fail closed: if the role can't be read, let /mfa check it again.
+    required = Boolean(profileError) || profile?.role === "admin";
   }
   if (required) redirectToMfa();
   return required;
@@ -77,8 +78,15 @@ function safeNext(): { href: string; explicit: boolean } {
   if (raw) {
     try {
       const url = new URL(raw, location.origin);
-      if (url.origin === location.origin && url.pathname.startsWith(base) && !url.pathname.startsWith(MFA_PATH)) {
-        return { href: url.pathname + url.search, explicit: true };
+      // Normalisation can turn e.g. "/.//evil.example" into the pathname "//evil.example",
+      // so reject protocol-relative pathnames and return an absolute same-origin URL.
+      if (
+        url.origin === location.origin &&
+        !url.pathname.startsWith("//") &&
+        url.pathname.startsWith(base) &&
+        !url.pathname.startsWith(MFA_PATH)
+      ) {
+        return { href: `${url.origin}${url.pathname}${url.search}`, explicit: true };
       }
     } catch {}
   }
@@ -108,6 +116,7 @@ export function initMfaPage() {
   const views = {
     loading: byId("mfa-loading"),
     signedOut: byId("mfa-signed-out"),
+    error: byId("mfa-error"),
     challenge: byId("mfa-challenge"),
     enroll: byId("mfa-enroll"),
     status: byId("mfa-status"),
@@ -213,9 +222,12 @@ export function initMfaPage() {
       supabase.auth.mfa.listFactors(),
       supabase.from("profiles").select("role").eq("id", user.id).maybeSingle<{ role: string }>(),
     ]);
-    if (aalRes.error || factorsRes.error) {
-      showAlert(`Kunne ikke hente tofaktor-status (${(aalRes.error ?? factorsRes.error)?.message}).`);
-      show("signedOut");
+    // An unknown role must never be treated as "member": that would skip the
+    // admin-only rules (required setup, no turning two-factor off).
+    if (aalRes.error || factorsRes.error || profileRes.error) {
+      const failure = aalRes.error ?? factorsRes.error ?? profileRes.error;
+      showAlert(`Kunne ikke hente tofaktor-status (${failure?.message}).`);
+      show("error");
       return;
     }
 
@@ -289,11 +301,12 @@ export function initMfaPage() {
           await supabase.auth.mfa.unenroll({ factorId: f.id });
         }
       }
-      // friendly_name must be unique per user, so add a timestamp for extra apps.
-      const stamp = new Date().toLocaleString("nb-NO", { dateStyle: "short", timeStyle: "short" });
+      // friendly_name must be unique per user, so add a random suffix for extra apps.
+      const stamp = new Date().toLocaleDateString("nb-NO");
+      const suffix = crypto.randomUUID().slice(0, 4);
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: "totp",
-        friendlyName: `Hamar PK (${stamp})`,
+        friendlyName: `Hamar PK (${stamp}, ${suffix})`,
         issuer: "Hamar Pistolklubb",
       });
       if (error || !data) {
@@ -354,6 +367,8 @@ export function initMfaPage() {
     showAlert("");
     showEnroll("extra");
   });
+
+  byId<HTMLButtonElement>("mfa-retry").addEventListener("click", () => void render());
 
   unenrollBtn.addEventListener("click", async () => {
     if (isAdmin) return;
