@@ -11,6 +11,14 @@ import {
   hasValidImageSignature,
   MAX_IMAGES_PER_POST,
 } from "./imageUpload";
+import {
+  clearPasswordRecovery,
+  hasPendingPasswordRecovery,
+  markPasswordRecovery,
+  mfaChallengePending,
+  redirectIfMfaRequired,
+  redirectToMfa,
+} from "./mfaClient";
 
 interface PendingImage {
   id: string;
@@ -124,21 +132,6 @@ export function initMarkedPage() {
   const pendingEmail = document.getElementById("mk-pending-email")!;
   const refreshStatusBtn = document.getElementById("mk-refresh-status") as HTMLButtonElement;
 
-  // Two-factor (MFA) elements
-  const mfaView = document.getElementById("mk-mfa")!;
-  const mfaForm = document.getElementById("mk-mfa-form") as HTMLFormElement;
-  const mfaMsg = document.getElementById("mk-mfa-msg")!;
-  const mfaFactorField = document.getElementById("mk-mfa-factor-field")!;
-  const mfaFactorSelect = document.getElementById("mk-mfa-factor") as HTMLSelectElement;
-  const mfaSetupCard = document.getElementById("mk-mfa-setup")!;
-  const mfaSetupMsg = document.getElementById("mk-mfa-setup-msg")!;
-  const mfaSetupIntro = document.getElementById("mk-mfa-setup-intro")!;
-  const mfaSetupStartBtn = document.getElementById("mk-mfa-setup-start") as HTMLButtonElement;
-  const mfaSetupForm = document.getElementById("mk-mfa-setup-form") as HTMLFormElement;
-  const mfaSetupCancelBtn = document.getElementById("mk-mfa-setup-cancel") as HTMLButtonElement;
-  const mfaQrImg = document.getElementById("mk-mfa-qr") as HTMLImageElement;
-  const mfaSecretEl = document.getElementById("mk-mfa-secret")!;
-
   // Member header & Admin panel
   const userSummary = document.getElementById("mk-user-summary")!;
   const adminPanel = document.getElementById("mk-admin-panel")!;
@@ -187,8 +180,8 @@ export function initMarkedPage() {
   let lightboxIndex = 0;
   // Admin tools only unlock on an MFA-verified (aal2) session; private.is_admin() enforces the same rule.
   let adminActive = false;
-  let recoveryPending = false;
-  let enrollFactorId: string | null = null;
+  // A password reset may continue here after the code was entered on /mfa.
+  let recoveryPending = hasPendingPasswordRecovery();
 
   // Cloudflare Turnstile state
   let activeAuthTab: "login" | "register" = !registerForm.hidden ? "register" : "login";
@@ -252,11 +245,10 @@ export function initMarkedPage() {
     authMsg.hidden = !message;
   }
 
-  function setOnlyView(view: "loading" | "auth" | "recovery" | "mfa" | "pending" | "board") {
+  function setOnlyView(view: "loading" | "auth" | "recovery" | "pending" | "board") {
     loadingView.hidden = view !== "loading";
     authView.hidden = view !== "auth";
     recoveryView.hidden = view !== "recovery";
-    mfaView.hidden = view !== "mfa";
     pendingView.hidden = view !== "pending";
     boardView.hidden = view !== "board";
     if (view === "auth") {
@@ -514,7 +506,8 @@ export function initMarkedPage() {
     if (error) {
       // Supabase requires an aal2 session to change the password once MFA is enabled.
       if (error.code === "insufficient_aal") {
-        await showMfaChallenge();
+        markPasswordRecovery();
+        redirectToMfa();
         return;
       }
       showAlert(`Kunne ikke oppdatere passord: ${error.message}`, "error");
@@ -522,6 +515,7 @@ export function initMarkedPage() {
     }
     recoveryForm.reset();
     recoveryPending = false;
+    clearPasswordRecovery();
     await refreshSessionAndRender();
     showAlert("Passordet er oppdatert.", "success");
   });
@@ -534,8 +528,7 @@ export function initMarkedPage() {
       allListings = [];
       adminActive = false;
       recoveryPending = false;
-      resetMfaSetup();
-      mfaSetupCard.hidden = true;
+      clearPasswordRecovery();
       adminPanel.hidden = true;
       showAlert("");
       setOnlyView("auth");
@@ -557,17 +550,25 @@ export function initMarkedPage() {
     if (!session?.user) {
       currentUserId = null;
       currentProfile = null;
+      recoveryPending = false;
+      clearPasswordRecovery();
       setOnlyView("auth");
       return;
     }
 
     currentUserId = session.user.id;
 
-    const aal = await getAal();
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-      await showMfaChallenge();
+    // During a password reset only the code check Supabase itself requires applies,
+    // so an admin without an authenticator can still reset their password first.
+    if (recoveryPending) {
+      if (await mfaChallengePending()) {
+        redirectToMfa();
+        return;
+      }
+    } else if (await redirectIfMfaRequired(currentUserId)) {
       return;
     }
+    const aal = await getAal();
 
     const { data: profile, error } = await supabase
       .from("profiles")
@@ -627,190 +628,20 @@ export function initMarkedPage() {
     setOnlyView("board");
 
     if (adminActive) {
-      resetMfaSetup();
-      mfaSetupCard.hidden = true;
       adminPanel.hidden = false;
       await loadAdminUsers();
     } else {
       adminPanel.hidden = true;
-      mfaSetupCard.hidden = profile.role !== "admin";
     }
 
     await loadListings();
   }
 
-  // ---------- Two-factor authentication (TOTP) ----------
+  // ---------- Two-factor (handled on the shared /mfa page) ----------
   async function getAal() {
     const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     return error ? null : data;
   }
-
-  function showMfaMsg(message: string, kind: "info" | "error" | "success" = "info") {
-    mfaMsg.textContent = message;
-    mfaMsg.dataset.kind = kind;
-    mfaMsg.hidden = !message;
-  }
-
-  function showMfaSetupMsg(message: string, kind: "info" | "error" | "success" = "info") {
-    mfaSetupMsg.textContent = message;
-    mfaSetupMsg.dataset.kind = kind;
-    mfaSetupMsg.hidden = !message;
-  }
-
-  function readTotpCode(form: HTMLFormElement): { input: HTMLInputElement; code: string | null } {
-    const input = form.querySelector("input[name='code']") as HTMLInputElement;
-    const code = input.value.replace(/\s+/g, "");
-    return { input, code: /^\d{6}$/.test(code) ? code : null };
-  }
-
-  function markCodeInvalid(input: HTMLInputElement, show: (msg: string, kind: "error") => void, message: string) {
-    input.setAttribute("aria-invalid", "true");
-    input.focus();
-    show(message, "error");
-  }
-
-  async function showMfaChallenge() {
-    mfaForm.reset();
-    clearInvalidInputs(mfaForm);
-    showMfaMsg("");
-    setOnlyView("mfa");
-    const codeInput = mfaForm.querySelector("input[name='code']") as HTMLInputElement;
-    codeInput.focus();
-
-    // Let users with several authenticators pick which one the code comes from.
-    mfaFactorSelect.replaceChildren();
-    const { data } = await supabase.auth.mfa.listFactors();
-    const verified = (data?.totp ?? []).filter((f) => f.status === "verified");
-    verified.forEach((f, i) => {
-      const opt = document.createElement("option");
-      opt.value = f.id;
-      opt.textContent = f.friendly_name || `Autentiseringsapp ${i + 1}`;
-      mfaFactorSelect.append(opt);
-    });
-    mfaFactorField.hidden = verified.length < 2;
-  }
-
-  function resetMfaSetup() {
-    enrollFactorId = null;
-    mfaSetupForm.reset();
-    clearInvalidInputs(mfaSetupForm);
-    mfaSetupForm.hidden = true;
-    mfaSetupIntro.hidden = false;
-    mfaQrImg.removeAttribute("src");
-    mfaSecretEl.textContent = "";
-    showMfaSetupMsg("");
-  }
-
-  mfaForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearInvalidInputs(mfaForm);
-    showMfaMsg("");
-    const { input, code } = readTotpCode(mfaForm);
-    if (!code) {
-      markCodeInvalid(input, showMfaMsg, "Koden består av 6 sifre.");
-      return;
-    }
-
-    const btn = mfaForm.querySelector("button[type='submit']") as HTMLButtonElement;
-    btn.disabled = true;
-    try {
-      let factorId = mfaFactorSelect.value;
-      if (!factorId) {
-        const { data: factors } = await supabase.auth.mfa.listFactors();
-        factorId = factors?.totp.find((f) => f.status === "verified")?.id ?? "";
-      }
-      if (!factorId) {
-        showMfaMsg("Fant ingen aktiv autentiseringsapp på kontoen. Kontakt administrator.", "error");
-        return;
-      }
-      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-      if (error) {
-        markCodeInvalid(input, showMfaMsg, "Koden stemte ikke eller er utløpt. Prøv den neste koden fra appen.");
-        return;
-      }
-      mfaForm.reset();
-      await refreshSessionAndRender();
-    } catch (err) {
-      showMfaMsg(`Nettverksfeil: ${err instanceof Error ? err.message : String(err)}`, "error");
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  mfaSetupStartBtn.addEventListener("click", async () => {
-    showMfaSetupMsg("");
-    mfaSetupStartBtn.disabled = true;
-    try {
-      // Abandoned attempts leave unverified factors behind; clear them so enroll() starts fresh.
-      const { data: factors } = await supabase.auth.mfa.listFactors();
-      for (const f of factors?.all ?? []) {
-        if (f.factor_type === "totp" && f.status === "unverified") {
-          await supabase.auth.mfa.unenroll({ factorId: f.id });
-        }
-      }
-
-      const { data, error } = await supabase.auth.mfa.enroll({
-        factorType: "totp",
-        friendlyName: "Hamar PK medlemstorg",
-        issuer: "Hamar Pistolklubb",
-      });
-      if (error || !data) {
-        showMfaSetupMsg(`Kunne ikke starte oppsettet: ${error?.message ?? "ukjent feil"}`, "error");
-        return;
-      }
-
-      enrollFactorId = data.id;
-      mfaQrImg.src = data.totp.qr_code;
-      mfaSecretEl.textContent = data.totp.secret;
-      mfaSetupIntro.hidden = true;
-      mfaSetupForm.hidden = false;
-      (mfaSetupForm.querySelector("input[name='code']") as HTMLInputElement).focus();
-    } catch (err) {
-      showMfaSetupMsg(`Nettverksfeil: ${err instanceof Error ? err.message : String(err)}`, "error");
-    } finally {
-      mfaSetupStartBtn.disabled = false;
-    }
-  });
-
-  mfaSetupCancelBtn.addEventListener("click", async () => {
-    const factorId = enrollFactorId;
-    resetMfaSetup();
-    if (factorId) {
-      await supabase.auth.mfa.unenroll({ factorId });
-    }
-  });
-
-  mfaSetupForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearInvalidInputs(mfaSetupForm);
-    showMfaSetupMsg("");
-    const { input, code } = readTotpCode(mfaSetupForm);
-    if (!code) {
-      markCodeInvalid(input, showMfaSetupMsg, "Koden består av 6 sifre.");
-      return;
-    }
-    if (!enrollFactorId) {
-      resetMfaSetup();
-      return;
-    }
-
-    const btn = mfaSetupForm.querySelector("button[type='submit']") as HTMLButtonElement;
-    btn.disabled = true;
-    try {
-      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: enrollFactorId, code });
-      if (error) {
-        markCodeInvalid(input, showMfaSetupMsg, "Koden stemte ikke. Sjekk at klokka på mobilen er riktig og prøv neste kode.");
-        return;
-      }
-      resetMfaSetup();
-      await refreshSessionAndRender();
-      showAlert("Tofaktor er aktivert. Administratorverktøyene er nå tilgjengelige.", "success");
-    } catch (err) {
-      showMfaSetupMsg(`Nettverksfeil: ${err instanceof Error ? err.message : String(err)}`, "error");
-    } finally {
-      btn.disabled = false;
-    }
-  });
 
   // ---------- Admin Approval Panel ----------
   adminToggleBtn.addEventListener("click", () => {
@@ -1439,15 +1270,15 @@ export function initMarkedPage() {
   supabase.auth.onAuthStateChange((event) => {
     if (event === "PASSWORD_RECOVERY") {
       recoveryPending = true;
+      markPasswordRecovery();
       // Defer: awaiting auth calls inside this callback can deadlock the auth lock.
       setTimeout(() => void routeRecovery(), 0);
     }
   });
 
   async function routeRecovery() {
-    const aal = await getAal();
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
-      await showMfaChallenge();
+    if (await mfaChallengePending()) {
+      redirectToMfa();
       return;
     }
     setOnlyView("recovery");
