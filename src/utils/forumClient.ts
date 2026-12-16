@@ -5,6 +5,7 @@ import {
   type ForumThread,
   type Profile,
 } from "./supabase";
+import { redirectIfMfaRequired } from "./mfaClient";
 import { loadTurnstileApi, TURNSTILE_SITE_KEY } from "./turnstile";
 
 type ListFilter = "alle" | ForumCategory | "mine";
@@ -319,6 +320,7 @@ export function initForumPage() {
       setOnlyView("auth");
       return;
     }
+    if (await redirectIfMfaRequired(user.id)) return;
 
     const { data: prof, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>();
     if (error || !prof) {

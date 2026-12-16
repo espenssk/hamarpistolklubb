@@ -4,6 +4,7 @@ import "../styles/members.css";
 
 const base = import.meta.env.BASE_URL;
 const markedHref = `${base}marked/`;
+const mfaHref = `${base}mfa/`;
 ---
 
 <Layout
@@ -65,6 +66,7 @@ const markedHref = `${base}marked/`;
         <span class="mk-member-id" id="fm-user-summary"></span>
         <div class="mk-member-actions">
           <button type="button" class="button" id="fm-new-btn">+ Nytt innlegg</button>
+          <a class="mk-btn-outline" href={mfaHref}>Tofaktor</a>
           <button type="button" class="mk-btn-outline" data-signout>Logg ut</button>
         </div>
       </div>
@@ -422,12 +424,7 @@ const markedHref = `${base}marked/`;
     align-items: center;
     min-height: 40px;
     font-weight: 600;
-    text-decoration: none;
     margin-bottom: 0.5rem;
-  }
-
-  .fm-back:hover {
-    text-decoration: underline;
   }
 
   .fm-post {
@@ -516,7 +513,7 @@ const markedHref = `${base}marked/`;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-bg);
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 7.5rem;
   }
 
   .fm-reply.is-child {
@@ -579,10 +576,17 @@ const markedHref = `${base}marked/`;
     padding: 0;
     font: inherit;
     font-size: 0.82rem;
-    color: var(--color-muted);
+    color: var(--red);
     cursor: pointer;
-    text-decoration: underline dotted;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
     margin-bottom: 0.3rem;
+  }
+
+  .fm-reply-to:hover {
+    color: var(--red-dark);
+    text-decoration-thickness: 2px;
   }
 
   .fm-reply .fm-actions {

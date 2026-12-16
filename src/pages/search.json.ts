@@ -29,7 +29,7 @@ const staticPages = [
   {
     url: withBase("/skytebane"),
     title: "Skytebane",
-    text: "Ankerskogen Hamar innendørsbane 10 standplasser pappskiver elektroniske skiver Megalink luftpistol 22LR 9mm treningstider tirsdag lørdag åpningstider stengt kalender juleferie",
+    text: "Ankerskogen Hamar innendørsbane 10 standplasser pappskiver elektroniske skiver Megalink luftpistol 22LR 9mm treningstider tirsdag lørdag åpningstider kalender",
   },
   {
     url: withBase("/terminliste"),
