@@ -1456,7 +1456,7 @@ export function initMarkedPage() {
   // ---------- Email link callbacks (PKCE) ----------
   const AUTH_URL_PARAMS = ["code", "sb_flow_id", "error", "error_code", "error_description"];
 
-  function readAuthLinkProblem(initError: Error | null, hadSession: boolean): string | null {
+  function readAuthLinkProblem(initError: Error | null): string | null {
     const url = new URL(window.location.href);
     const hash = new URLSearchParams(url.hash.slice(1));
     const get = (k: string) => url.searchParams.get(k) ?? hash.get(k);
@@ -1467,9 +1467,10 @@ export function initMarkedPage() {
     if (initError || get("error") || hash.has("access_token")) {
       return "Lenken er ugyldig eller fra en eldre e-post. Be om en ny lenke.";
     }
-    // A ?code= that survives initialization could not be exchanged: the link was
-    // opened in a different browser than the one that requested it.
-    if (get("code") && !hadSession) {
+    // A successful exchange removes ?code= during initialization, so one that is
+    // still here could not be redeemed: the link was opened in a different browser
+    // than the one that requested it (even if another account is signed in here).
+    if (get("code")) {
       return "Lenken må åpnes i samme nettleser som du ba om den fra. Har du bekreftet e-posten din, kan du logge inn nå. Glemt passord? Be om en ny lenke her.";
     }
     return null;
@@ -1494,8 +1495,7 @@ export function initMarkedPage() {
 
   async function start() {
     const { error: initError } = await supabase.auth.initialize();
-    const { data } = await supabase.auth.getSession();
-    const problem = readAuthLinkProblem(initError, Boolean(data.session));
+    const problem = readAuthLinkProblem(initError);
     stripAuthParamsFromUrl();
 
     await refreshSessionAndRender();
