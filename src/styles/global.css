@@ -675,7 +675,6 @@ h3 {
 .site-form input[type="text"],
 .site-form input[type="email"],
 .site-form input[type="tel"],
-.site-form input[type="date"],
 .site-form select,
 .site-form textarea {
   width: 100%;

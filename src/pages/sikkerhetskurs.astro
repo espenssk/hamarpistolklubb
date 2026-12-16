@@ -93,15 +93,20 @@ const thanksUrl = Astro.site ? new URL(thanksPath, Astro.site).href : thanksPath
           />
         </div>
 
+        {/* Plain text instead of type="date": native date pickers open far
+            from a typical birth year and need a lot of scrolling. */}
         <div class="field">
           <label for="kurs-fodselsdato">Fødselsdato *</label>
           <input
             id="kurs-fodselsdato"
             name="Fødselsdato"
-            type="date"
+            type="text"
             required
             autocomplete="bday"
-            min="1900-01-01"
+            maxlength="10"
+            placeholder="dd.mm.åååå"
+            pattern="\d{1,2}[.\/\-]\d{1,2}[.\/\-]\d{4}|\d{8}"
+            title="Skriv datoen som dd.mm.åååå, f.eks. 12.05.1990"
           />
         </div>
 
@@ -393,8 +398,42 @@ const thanksUrl = Astro.site ? new URL(thanksPath, Astro.site).href : thanksPath
 <script>
   import { bindWeb3Form } from "../utils/web3forms";
 
+  // Accepts 12.05.1990, 1.5.1990, 12/05/1990, 12-05-1990 or 12051990 and
+  // returns it as "dd.mm.åååå", or null if it isn't a real, past date.
+  function normalizeBirthDate(raw: string): string | null {
+    const value = raw.trim();
+    const match = value.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/) ?? value.match(/^(\d{2})(\d{2})(\d{4})$/);
+    if (!match) return null;
+    const [day, month, year] = match.slice(1).map(Number);
+    const date = new Date(year, month - 1, day);
+    const isRealDate = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    if (!isRealDate || year < 1900 || date > new Date()) return null;
+    return `${String(day).padStart(2, "0")}.${String(month).padStart(2, "0")}.${year}`;
+  }
+
+  function bindBirthDate(input: HTMLInputElement | null) {
+    if (!input) return;
+    const check = () => {
+      const valid = !input.value.trim() || normalizeBirthDate(input.value) !== null;
+      input.setCustomValidity(valid ? "" : "Skriv en gyldig fødselsdato som dd.mm.åååå, f.eks. 12.05.1990.");
+    };
+    const tidy = () => {
+      const normalized = normalizeBirthDate(input.value);
+      if (normalized) input.value = normalized;
+      check();
+    };
+    input.addEventListener("input", check);
+    input.addEventListener("change", tidy);
+    return tidy;
+  }
+
   function initCourseForm() {
-    bindWeb3Form(document.getElementById("kurs-form") as HTMLFormElement | null, {
+    const form = document.getElementById("kurs-form") as HTMLFormElement | null;
+    if (form?.dataset.formReady === "true") return;
+    const tidyBirthDate = bindBirthDate(form?.querySelector<HTMLInputElement>("#kurs-fodselsdato") ?? null);
+
+    bindWeb3Form(form, {
+      beforeSubmit: () => tidyBirthDate?.(),
       onSuccess(form, status) {
         status.textContent = "Påmeldingen er sendt – sender deg videre …";
         status.dataset.state = "success";
