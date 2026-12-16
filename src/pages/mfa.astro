@@ -1,0 +1,92 @@
+---
+import Layout from "../layouts/Layout.astro";
+import "../styles/members.css";
+
+const base = import.meta.env.BASE_URL;
+const forumHref = `${base}forum/`;
+---
+
+<Layout
+  title="Tofaktor"
+  description="Sett opp eller bekreft tofaktor-innlogging for medlemskontoen din i Hamar Pistolklubb."
+  noindex
+  eyebrow="Medlemskap · Sikkerhet"
+  heading="Tofaktor-innlogging"
+  lead="Bruk en autentiseringsapp, for eksempel Google Authenticator, Microsoft Authenticator eller 1Password, som en ekstra innloggingsfaktor."
+>
+  <div class="mk-app" id="mfa-app">
+    <p class="mk-alert" id="mfa-alert" role="status" aria-live="polite" hidden></p>
+
+    <section class="card mk-center-card" id="mfa-loading" aria-live="polite">
+      <p class="mk-muted">Laster tofaktor-status…</p>
+    </section>
+
+    <section class="card mk-center-card" id="mfa-signed-out" hidden>
+      <h2>Logg inn først</h2>
+      <p class="mk-hint">Du må være innlogget for å sette opp eller bekrefte tofaktor.</p>
+      <div class="mk-form-actions">
+        <a class="button" href={forumHref}>Til innlogging</a>
+      </div>
+    </section>
+
+    <section class="card mk-center-card" id="mfa-challenge" hidden>
+      <h2>Bekreft innloggingen</h2>
+      <p class="mk-hint">Skriv inn den 6-sifrede koden fra autentiseringsappen din.</p>
+      <form class="mk-form" id="mfa-challenge-form" novalidate>
+        <label class="mk-field">
+          <span>Kode fra appen</span>
+          <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+        </label>
+        <div class="mk-form-actions">
+          <button type="submit" class="button">Bekreft</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card mk-center-card" id="mfa-enroll" hidden>
+      <h2>Sett opp tofaktor</h2>
+      <p class="mk-hint" id="mfa-enroll-intro"></p>
+      <div class="mk-form-actions">
+        <button type="button" class="button" id="mfa-start">Start oppsett</button>
+      </div>
+      <div id="mfa-setup" hidden>
+        <ol>
+          <li>Åpne autentiseringsappen og legg til en ny konto.</li>
+          <li>Skann QR-koden, eller skriv inn nøkkelen manuelt.</li>
+          <li>Skriv inn den 6-sifrede koden fra appen under.</li>
+        </ol>
+        <img id="mfa-qr" alt="QR-kode for tofaktor" width="200" height="200" />
+        <p>Manuell nøkkel: <code id="mfa-secret"></code></p>
+        <form class="mk-form" id="mfa-enroll-form" novalidate>
+          <label class="mk-field">
+            <span>Kode fra appen</span>
+            <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+          </label>
+          <div class="mk-form-actions">
+            <button type="submit" class="button">Aktiver tofaktor</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card mk-center-card" id="mfa-status" hidden>
+      <h2>Tofaktor er aktiv</h2>
+      <p class="mk-hint">Kontoen din krever en kode fra appen når du logger inn.</p>
+      <p class="mk-hint" id="mfa-admin-note" hidden>Som administrator må du alltid bruke tofaktor.</p>
+      <div class="mk-form-actions">
+        <button type="button" class="mk-btn-outline" id="mfa-unenroll" hidden>Fjern tofaktor</button>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  function bootstrapMfa() {
+    const root = document.getElementById("mfa-app");
+    if (!root || root.dataset.bootstrapped === "true") return;
+    root.dataset.bootstrapped = "true";
+    import("../utils/mfaClient").then((m) => m.initMfaPage());
+  }
+
+  bootstrapMfa();
+</script>

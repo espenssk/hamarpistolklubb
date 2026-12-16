@@ -82,6 +82,27 @@
   min-height: 100px;
 }
 
+.mk-field > .mk-input-affix {
+  position: relative;
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.mk-input-affix input {
+  padding-right: 2.8rem;
+}
+
+.mk-input-suffix {
+  position: absolute;
+  top: 50%;
+  right: 0.8rem;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  font-weight: 600;
+  pointer-events: none;
+}
+
 .mk-field input[aria-invalid="true"],
 .mk-field textarea[aria-invalid="true"] {
   border-color: #dc2626;
@@ -129,6 +150,7 @@
   min-height: 44px;
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -169,6 +191,13 @@
   cursor: pointer;
   padding: 0 0.25rem;
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.mk-link-btn:hover {
+  color: var(--color-primary-dark);
+  text-decoration-thickness: 2px;
 }
 
 .mk-user-chip {
@@ -233,9 +262,9 @@
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   color: var(--color-text);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font: 700 0.9rem/1 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   min-height: 40px;
   padding: 0 0.9rem;
   border-radius: 999px;

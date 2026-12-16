@@ -139,6 +139,7 @@ const fontFaceCss = `
   <body>
     <a class="skip-link" href="#main-content">Hopp til innhold</a>
 
+    <div class="site-top">
     <div class="topbar">
       <div class="container">
         <a class="live" id="nt-root" href={withBase("/skytebane/#kalender")} style="color: inherit; text-decoration: none;">
@@ -148,7 +149,7 @@ const fontFaceCss = `
         <nav aria-label="Snarveier">
           <a href="https://app.skyting.no/" target="_blank" rel="noopener">SkytterAdmin</a>
           <a href="https://app.rubic.no/" target="_blank" rel="noopener">RUBIC</a>
-          <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook</a>
+          <a data-authenticated-only hidden href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook</a>
         </nav>
       </div>
     </div>
@@ -242,7 +243,7 @@ const fontFaceCss = `
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
 
-        <a class="btn btn-red header-cta" href={withBase("/sikkerhetskurs")}>Bli medlem</a>
+        <a class="btn btn-red header-cta" data-anonymous-only href={withBase("/sikkerhetskurs")}>Bli medlem</a>
 
         <button
           class="icon-btn nav-toggle"
@@ -256,6 +257,7 @@ const fontFaceCss = `
         </button>
       </div>
     </header>
+    </div>
 
     <slot name="hero" />
 
@@ -315,7 +317,7 @@ const fontFaceCss = `
           </section>
         )}
 
-        <section class="social" aria-labelledby="social-heading">
+        <section class="social" aria-labelledby="social-heading" data-authenticated-only hidden>
           <div class="container">
             <div>
               <h2 id="social-heading">Følg oss</h2>
@@ -366,8 +368,10 @@ const fontFaceCss = `
       <div class="container footer-bottom">
         <span>&copy; {new Date().getFullYear()} Hamar Pistolklubb</span>
         <span>
-          <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook<span class="sr-only"> (åpnes i ny fane)</span></a>
-          {" · "}
+          <span data-authenticated-only hidden>
+            <a href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook<span class="sr-only"> (åpnes i ny fane)</span></a>
+            {" · "}
+          </span>
           <a href={withBase("/kontakt")}>Kontakt oss</a>
         </span>
       </div>
@@ -657,6 +661,29 @@ const fontFaceCss = `
         initDropdown("membership-menu-toggle", "membership-menu");
         initDropdown("about-menu-toggle", "about-menu");
         initSearch();
+        initAuthVisibility();
+      }
+
+      function setAuthVisibility(authenticated: boolean) {
+        document.querySelectorAll<HTMLElement>("[data-authenticated-only]")
+          .forEach((el) => { el.hidden = !authenticated; });
+        document.querySelectorAll<HTMLElement>("[data-anonymous-only]")
+          .forEach((el) => { el.hidden = authenticated; });
+      }
+
+      // Only download supabase-js when a stored session exists or the page already uses auth.
+      async function initAuthVisibility() {
+        let hasStoredSession = false;
+        try {
+          hasStoredSession = Object.keys(localStorage).some((key) => key.startsWith("sb-") && key.endsWith("-auth-token"));
+        } catch {
+          // Storage can be unavailable (e.g. blocked cookies); treat as signed out.
+        }
+        const isAuthPage = Boolean(document.querySelector("#marked-app, #forum-app, #mfa-app"));
+        if (!hasStoredSession && !isAuthPage) return;
+
+        const { supabase } = await import("../utils/supabase");
+        supabase.auth.onAuthStateChange((_event, session) => setAuthVisibility(Boolean(session?.user)));
       }
 
       setupLayout();
