@@ -28,6 +28,15 @@ const loginHref = `${base}marked/`;
       </div>
     </section>
 
+    <section class="card mfa-card" id="mfa-error" aria-labelledby="mfa-error-title" hidden>
+      <h2 id="mfa-error-title">Noe gikk galt</h2>
+      <p class="mfa-muted">Vi fikk ikke hentet kontoen din. Sjekk nettforbindelsen og prøv igjen.</p>
+      <div class="mfa-actions">
+        <button type="button" class="button" id="mfa-retry">Prøv igjen</button>
+        <button type="button" class="mfa-btn-outline" data-mfa-signout>Logg ut</button>
+      </div>
+    </section>
+
     <section class="card mfa-card" id="mfa-challenge" aria-labelledby="mfa-challenge-title" hidden>
       <h2 id="mfa-challenge-title">Bekreft innloggingen</h2>
       <p class="mfa-muted">Skriv inn den 6-sifrede koden fra autentiseringsappen din.</p>
