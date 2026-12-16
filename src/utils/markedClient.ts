@@ -575,7 +575,8 @@ export function initMarkedPage() {
       .eq("id", currentUserId)
       .maybeSingle<Profile>();
 
-    // PASSWORD_RECOVERY can fire while the profile request is in flight.
+    // PASSWORD_RECOVERY fires right after the reset link's code is exchanged,
+    // usually while the profile request above is still in flight.
     if (recoveryPending) {
       setOnlyView("recovery");
       return;
@@ -1452,5 +1453,57 @@ export function initMarkedPage() {
     setOnlyView("recovery");
   }
 
-  refreshSessionAndRender();
+  // ---------- Email link callbacks (PKCE) ----------
+  const AUTH_URL_PARAMS = ["code", "sb_flow_id", "error", "error_code", "error_description"];
+
+  function readAuthLinkProblem(initError: Error | null, hadSession: boolean): string | null {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    const get = (k: string) => url.searchParams.get(k) ?? hash.get(k);
+
+    if (get("error_code") === "otp_expired") {
+      return "Lenken er utløpt eller allerede brukt. Be om en ny lenke.";
+    }
+    if (initError || get("error") || hash.has("access_token")) {
+      return "Lenken er ugyldig eller fra en eldre e-post. Be om en ny lenke.";
+    }
+    // A ?code= that survives initialization could not be exchanged: the link was
+    // opened in a different browser than the one that requested it.
+    if (get("code") && !hadSession) {
+      return "Lenken må åpnes i samme nettleser som du ba om den fra. Har du bekreftet e-posten din, kan du logge inn nå. Glemt passord? Be om en ny lenke her.";
+    }
+    return null;
+  }
+
+  function stripAuthParamsFromUrl() {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    let changed = false;
+    for (const key of AUTH_URL_PARAMS) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (["access_token", "refresh_token", "error", "error_code", "type"].some((k) => hash.has(k))) {
+      url.hash = "";
+      changed = true;
+    }
+    if (changed) window.history.replaceState(window.history.state, "", url.toString());
+  }
+
+  async function start() {
+    const { error: initError } = await supabase.auth.initialize();
+    const { data } = await supabase.auth.getSession();
+    const problem = readAuthLinkProblem(initError, Boolean(data.session));
+    stripAuthParamsFromUrl();
+
+    await refreshSessionAndRender();
+    if (problem) {
+      if (!authView.hidden) showAuthMsg(problem, "error");
+      else showAlert(problem, "error");
+    }
+  }
+
+  start();
 }

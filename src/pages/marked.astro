@@ -411,7 +411,8 @@ import Layout from "../layouts/Layout.astro";
       if (
         location.hash.includes("access_token") ||
         location.hash.includes("type=recovery") ||
-        location.search.includes("code=")
+        location.search.includes("code=") ||
+        location.href.includes("error_code=")
       ) {
         return true;
       }
