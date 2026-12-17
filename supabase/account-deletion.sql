@@ -11,7 +11,8 @@
 -- Applied as migration "account_deletion_cleanup", after forum.sql. Deploy the Edge
 -- Function first (with verify_jwt off: it only acts on users that no longer exist).
 
-create extension if not exists pg_net;
+-- pg_net lives in the extensions schema (its functions are in the "net" schema).
+create extension if not exists pg_net with schema extensions;
 
 -- ---------- Forum posts survive account deletion, anonymised ----------
 alter table public.forum_threads alter column user_id drop not null;
