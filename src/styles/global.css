@@ -260,7 +260,7 @@ h3 {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  min-height: 34px;
+  min-height: 40px;
 }
 
 .topbar .live {
@@ -483,7 +483,7 @@ h3 {
     top: 100%;
     left: calc(-1 * var(--gutter));
     right: calc(-1 * var(--gutter));
-    max-height: calc(100dvh - 102px);
+    max-height: calc(100dvh - 108px);
     overflow-y: auto;
     background: var(--black);
     padding: 0.5rem var(--gutter) 1.25rem;
@@ -542,7 +542,7 @@ h3 {
 
 @media (max-width: 640px) {
   .topbar .container {
-    min-height: 30px;
+    min-height: 34px;
   }
 
   .topbar .live {
@@ -869,8 +869,10 @@ td:first-child {
 .partners .logos a {
   background: #fff;
   height: 80px;
-  display: grid;
-  place-items: center;
+  /* Flex (not grid) so the image's max-height: 100% resolves against the box and stays centred. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 1rem 1.4rem;
   border-bottom: 3px solid transparent;
   transition: border-color 0.2s;
@@ -882,6 +884,7 @@ td:first-child {
 
 .partners .logos img {
   max-height: 100%;
+  max-width: 100%;
   width: auto;
   object-fit: contain;
 }
