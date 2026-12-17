@@ -197,7 +197,7 @@ export function initForumPage() {
   let turnstileLoadedOk = false;
 
   const isAdmin = () => profile?.role === "admin";
-  const canModify = (ownerId: string) => Boolean(profile && (profile.id === ownerId || isAdmin()));
+  const canModify = (ownerId: string | null) => Boolean(profile && ((ownerId && profile.id === ownerId) || isAdmin()));
 
   function setAlert(target: HTMLElement, message: string, kind: AlertKind = "info") {
     target.textContent = message;
@@ -343,7 +343,7 @@ export function initForumPage() {
       } else {
         pendingTitle.textContent = "Venter på godkjenning";
         pendingText.textContent =
-          "Kontoen din venter på godkjenning fra administrator. Når du er godkjent får du tilgang til forumet.";
+          "Kontoen din venter på godkjenning fra administrator. Når du er godkjent, setter du opp tofaktor-innlogging og får tilgang til forumet.";
       }
       return;
     }
@@ -644,7 +644,7 @@ export function initForumPage() {
   }
 
   function renderReply(r: ForumReply, isChild: boolean, byId: Map<string, ForumReply>, t: ForumThread): HTMLElement {
-    const isOp = r.user_id === t.user_id;
+    const isOp = r.user_id !== null && r.user_id === t.user_id;
     const edited = Date.parse(r.updated_at) - Date.parse(r.created_at) > 60_000;
     const body = el("div", { className: "fm-body" });
     renderRichText(body, r.body);
