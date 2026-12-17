@@ -138,7 +138,13 @@ Kontoene administreres i Supabase-dashbordet (supabase.com → prosjektet
 - **Passord:** minst 12 tegn med både bokstaver og tall. Kravet står under
   Authentication → Sign In / Providers → Email («Minimum password length» og
   «Password requirements»). Endrer dere det, må teksten i registreringsskjemaet
-  i `src/pages/marked.astro` og sjekken i `src/utils/markedClient.ts` også endres.
+  i `src/components/MemberAuth.astro` og sjekken i `src/utils/authClient.ts` også endres.
+- **Innlogging og registrering** er felles for Forum og Kjøp og salg
+  (`src/components/MemberAuth.astro`). Lenker i e-post (bekreftelse og nytt passord)
+  sender medlemmet tilbake til siden de startet fra. Derfor må både
+  `…/hamarpistolklubb/forum/` og `…/hamarpistolklubb/marked/` være tillatt under
+  Authentication → URL Configuration → Redirect URLs (f.eks. med
+  `https://espenssk.github.io/hamarpistolklubb/**`). Ellers havner lenken på «Site URL».
 - **Tofaktor** er påkrevd for alle godkjente medlemmer. Nye medlemmer settes opp
   på `/innstillinger` første gang de logger inn etter at de er godkjent.
 - **Har et medlem mistet mobilen med autentiseringsappen?** Sjekk først at det

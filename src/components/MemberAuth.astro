@@ -1,0 +1,73 @@
+---
+// Shared login / sign-up card and new-password form for the member pages (Forum, Kjøp og salg).
+// The behaviour lives in src/utils/authClient.ts; IDs are fixed, so use it once per page.
+---
+
+<section class="card mk-auth-card" id="auth-view" hidden>
+  <div class="mk-auth-tabs" role="tablist" aria-label="Innlogging eller registrering">
+    <button type="button" role="tab" aria-selected="true" class="is-active" data-auth-tab="login">
+      Logg inn
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-auth-tab="register">
+      Opprett bruker
+    </button>
+  </div>
+
+  <p class="mk-hint mk-auth-intro">Forum og Kjøp og salg bruker samme medlemskonto.</p>
+
+  <p class="mk-alert" id="auth-msg" role="alert" hidden></p>
+
+  <form class="mk-form" id="auth-login-form" novalidate>
+    <label class="mk-field">
+      <span>E-post</span>
+      <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="navn@eksempel.no" />
+    </label>
+    <label class="mk-field">
+      <span>Passord</span>
+      <input type="password" name="password" autocomplete="current-password" required maxlength="72" placeholder="••••••••" />
+    </label>
+    <div class="mk-turnstile" id="auth-login-turnstile"></div>
+    <div class="mk-form-actions">
+      <button type="submit" class="button">Logg inn</button>
+      <button type="button" class="mk-link-btn" id="auth-forgot-btn">Glemt passord?</button>
+    </div>
+  </form>
+
+  <form class="mk-form" id="auth-register-form" novalidate hidden>
+    <p class="mk-hint">
+      Nye kontoer godkjennes av administrator før du får tilgang. Når kontoen er godkjent, må du sette opp
+      tofaktor-innlogging med en autentiseringsapp på mobilen.
+    </p>
+    <label class="mk-field">
+      <span>Fullt navn *</span>
+      <input type="text" name="full_name" autocomplete="name" required minlength="2" maxlength="80" placeholder="Ola Nordmann" />
+    </label>
+    <label class="mk-field">
+      <span>E-post *</span>
+      <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="navn@eksempel.no" />
+    </label>
+    <label class="mk-field">
+      <span>Telefon (valgfritt – vises kun på dine annonser i Kjøp og salg)</span>
+      <input type="tel" name="phone" autocomplete="tel" maxlength="25" pattern="[0-9+ ()\-]*" placeholder="900 00 000" />
+    </label>
+    <label class="mk-field">
+      <span>Passord * (minst 12 tegn, med bokstaver og tall)</span>
+      <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="72" placeholder="Minst 12 tegn" />
+    </label>
+    <div class="mk-turnstile" id="auth-register-turnstile"></div>
+    <div class="mk-form-actions">
+      <button type="submit" class="button">Send forespørsel om bruker</button>
+    </div>
+  </form>
+</section>
+
+<section class="card mk-auth-card" id="auth-recovery" hidden>
+  <h2>Velg nytt passord</h2>
+  <form class="mk-form" id="auth-recovery-form">
+    <label class="mk-field">
+      <span>Nytt passord (minst 12 tegn, med bokstaver og tall)</span>
+      <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="72" />
+    </label>
+    <button type="submit" class="button">Lagre nytt passord</button>
+  </form>
+</section>

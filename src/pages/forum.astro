@@ -1,9 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import MemberAuth from "../components/MemberAuth.astro";
 import "../styles/members.css";
 
 const base = import.meta.env.BASE_URL;
-const markedHref = `${base}marked/`;
 const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}forum/`)}`;
 ---
 
@@ -22,32 +22,8 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}fo
       <p class="mk-muted">Laster forumet…</p>
     </section>
 
-    <!-- Logged out -->
-    <section class="card mk-auth-card" id="fm-auth" hidden>
-      <h2 class="fm-auth-title">Logg inn</h2>
-      <p class="mk-hint">
-        Forumet er åpent for godkjente medlemmer og bruker samme konto som
-        <a href={markedHref}>Kjøp og salg</a>.
-      </p>
-      <p class="mk-alert" id="fm-auth-msg" role="alert" hidden></p>
-      <form class="mk-form" id="fm-login-form" novalidate>
-        <label class="mk-field">
-          <span>E-post</span>
-          <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="navn@eksempel.no" />
-        </label>
-        <label class="mk-field">
-          <span>Passord</span>
-          <input type="password" name="password" autocomplete="current-password" required maxlength="72" placeholder="••••••••" />
-        </label>
-        <div class="mk-turnstile" id="fm-login-turnstile"></div>
-        <div class="mk-form-actions">
-          <button type="submit" class="button">Logg inn</button>
-        </div>
-      </form>
-      <p class="fm-auth-foot">
-        Ingen konto? <a href={markedHref}>Opprett bruker</a> · <a href={markedHref}>Glemt passord?</a>
-      </p>
-    </section>
+    <!-- Login / sign-up and new password (shared with Kjøp og salg) -->
+    <MemberAuth />
 
     <!-- Pending / rejected -->
     <section class="card mk-center-card" id="fm-pending" hidden>
@@ -187,52 +163,16 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}fo
 </Layout>
 
 <script>
-  function hasSavedSessionOrCallback(): boolean {
-    try {
-      if (location.hash.includes("access_token") || location.search.includes("code=")) return true;
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i) ?? "";
-        if (key.startsWith("sb-") && key.endsWith("-auth-token")) return true;
-      }
-    } catch {}
-    return false;
-  }
+  import { bootstrapMemberPage } from "../utils/memberBootstrap";
 
-  function bootstrapForum() {
-    const root = document.getElementById("forum-app");
-    if (!root || root.dataset.bootstrapped === "true") return;
-    root.dataset.bootstrapped = "true";
-
-    // Logged-out fast path: show the login card immediately while the Supabase chunk loads.
-    if (!hasSavedSessionOrCallback()) {
-      const loading = document.getElementById("fm-loading");
-      const auth = document.getElementById("fm-auth");
-      if (loading) loading.hidden = true;
-      if (auth) auth.hidden = false;
-    }
-
-    import("../utils/forumClient").then((m) => m.initForumPage());
-  }
-
-  bootstrapForum();
+  bootstrapMemberPage({
+    rootId: "forum-app",
+    loadingId: "fm-loading",
+    load: () => import("../utils/forumClient").then((m) => m.initForumPage()),
+  });
 </script>
 
 <style is:global>
-  .fm-auth-title {
-    margin: 0 0 0.35rem;
-  }
-
-  .fm-auth-card .mk-hint,
-  #fm-auth .mk-hint {
-    margin-bottom: 1rem;
-  }
-
-  .fm-auth-foot {
-    margin: 1rem 0 0;
-    font-size: 0.92rem;
-    color: var(--color-muted);
-  }
-
   .fm-filters {
     grid-template-columns: 1fr minmax(200px, 300px);
     align-items: center;
