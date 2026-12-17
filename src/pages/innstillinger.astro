@@ -1,0 +1,278 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const base = import.meta.env.BASE_URL;
+const loginHref = `${base}marked/`;
+---
+
+<Layout
+  title="Innstillinger"
+  description="Innstillinger for medlemskontoen din i Hamar Pistolklubb, blant annet tofaktor-innlogging."
+  noindex
+  eyebrow="Medlemskap · Innstillinger"
+  heading="Innstillinger"
+  lead="Innstillinger for medlemskontoen din i Hamar Pistolklubb."
+>
+  <section class="settings-section" id="tofaktor" aria-labelledby="tofaktor-heading">
+    <header class="settings-section-head">
+      <h2 id="tofaktor-heading">Tofaktor-innlogging</h2>
+      <p class="mfa-muted">
+        En kode fra en autentiseringsapp på mobilen, i tillegg til passordet, beskytter medlemskontoen din.
+      </p>
+    </header>
+
+    <div class="mfa-app" id="mfa-app">
+      <p class="mfa-alert" id="mfa-alert" role="status" aria-live="polite" hidden></p>
+
+      <section class="card mfa-card" id="mfa-loading" aria-live="polite">
+        <p class="mfa-muted">Laster tofaktor-status…</p>
+      </section>
+
+      <section class="card mfa-card" id="mfa-signed-out" aria-labelledby="mfa-signed-out-title" hidden>
+        <h3 id="mfa-signed-out-title">Logg inn først</h3>
+        <p class="mfa-muted">Du må være innlogget for å sette opp eller bekrefte tofaktor.</p>
+        <div class="mfa-actions">
+          <a class="button" href={loginHref}>Til innlogging</a>
+        </div>
+      </section>
+
+      <section class="card mfa-card" id="mfa-error" aria-labelledby="mfa-error-title" hidden>
+        <h3 id="mfa-error-title">Noe gikk galt</h3>
+        <p class="mfa-muted">Vi fikk ikke hentet kontoen din. Sjekk nettforbindelsen og prøv igjen.</p>
+        <div class="mfa-actions">
+          <button type="button" class="button" id="mfa-retry">Prøv igjen</button>
+          <button type="button" class="mfa-btn-outline" data-mfa-signout>Logg ut</button>
+        </div>
+      </section>
+
+      <section class="card mfa-card" id="mfa-challenge" aria-labelledby="mfa-challenge-title" hidden>
+        <h3 id="mfa-challenge-title">Bekreft innloggingen</h3>
+        <p class="mfa-muted">Skriv inn den 6-sifrede koden fra autentiseringsappen din.</p>
+        <form class="mfa-form" id="mfa-challenge-form" novalidate>
+          <label class="mfa-field" id="mfa-factor-field" hidden>
+            <span>Autentiseringsapp</span>
+            <select name="factor" id="mfa-factor"></select>
+          </label>
+          <label class="mfa-field">
+            <span>Engangskode</span>
+            <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7" placeholder="123456" />
+          </label>
+          <div class="mfa-actions">
+            <button type="submit" class="button">Bekreft</button>
+            <button type="button" class="mfa-btn-outline" data-mfa-signout>Logg ut</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card mfa-card" id="mfa-enroll" aria-labelledby="mfa-enroll-title" hidden>
+        <h3 id="mfa-enroll-title">Sett opp tofaktor</h3>
+        <p class="mfa-muted" id="mfa-enroll-intro"></p>
+        <p class="mfa-muted">
+          Du trenger en autentiseringsapp, f.eks. Microsoft Authenticator, Google Authenticator eller 1Password.
+        </p>
+        <div class="mfa-actions" id="mfa-enroll-actions">
+          <button type="button" class="button" id="mfa-enroll-start">Start oppsett</button>
+          <a class="mfa-btn-outline" id="mfa-enroll-skip" href={loginHref}>Ikke nå</a>
+          <button type="button" class="mfa-btn-outline" data-mfa-signout>Logg ut</button>
+        </div>
+        <form class="mfa-form" id="mfa-enroll-form" novalidate hidden>
+          <ol class="mfa-steps">
+            <li>Skann QR-koden med autentiseringsappen.</li>
+            <li>Skriv inn den 6-sifrede koden appen viser.</li>
+          </ol>
+          <img class="mfa-qr" id="mfa-qr" alt="QR-kode for å legge til kontoen i autentiseringsappen" width="200" height="200" />
+          <p class="mfa-muted">
+            Kan du ikke skanne? Legg inn denne nøkkelen manuelt:
+            <code class="mfa-secret" id="mfa-secret"></code>
+          </p>
+          <label class="mfa-field">
+            <span>Kode fra appen</span>
+            <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7" placeholder="123456" />
+          </label>
+          <div class="mfa-actions">
+            <button type="submit" class="button">Aktiver</button>
+            <button type="button" class="mfa-btn-outline" id="mfa-enroll-cancel">Avbryt</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card mfa-card" id="mfa-status" aria-labelledby="mfa-status-title" hidden>
+        <h3 id="mfa-status-title">Tofaktor er aktiv</h3>
+        <p class="mfa-muted">Kontoen din krever en kode fra appen når du logger inn. Registrerte apper:</p>
+        <ul class="mfa-factor-list" id="mfa-factor-list"></ul>
+        <p class="mfa-muted" id="mfa-admin-note" hidden>Som administrator må du alltid bruke tofaktor.</p>
+        <div class="mfa-actions">
+          <a class="button" href={loginHref} data-mfa-continue>Fortsett</a>
+          <button type="button" class="mfa-btn-outline" id="mfa-add-factor">Legg til en ekstra app</button>
+          <button type="button" class="mfa-btn-outline mfa-btn-danger" id="mfa-unenroll" hidden>Slå av tofaktor</button>
+        </div>
+      </section>
+    </div>
+  </section>
+</Layout>
+
+<style is:global>
+  .mfa-app [hidden] {
+    display: none !important;
+  }
+
+  .settings-section {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .settings-section-head {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+
+  .settings-section-head h2 {
+    margin: 0;
+  }
+
+  .mfa-card {
+    display: grid;
+    gap: 0.9rem;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .mfa-card h3 {
+    margin: 0;
+  }
+
+  .mfa-muted {
+    color: var(--color-muted);
+    margin: 0;
+  }
+
+  .mfa-alert {
+    max-width: 480px;
+    margin: 0 auto 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    font-weight: 500;
+  }
+
+  .mfa-alert[data-kind="error"] {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+  }
+
+  .mfa-alert[data-kind="success"] {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+  }
+
+  .mfa-form {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .mfa-field {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .mfa-field > span {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .mfa-field input,
+  .mfa-field select {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem; /* >=16px prevents iOS Safari auto-zoom */
+    color: var(--color-text);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.62rem 0.8rem;
+    min-height: 44px;
+  }
+
+  .mfa-field input[aria-invalid="true"] {
+    border-color: #dc2626;
+    background: #fef2f2;
+    outline: 2px solid rgba(220, 38, 38, 0.25);
+  }
+
+  .mfa-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .mfa-actions .button {
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .mfa-btn-outline {
+    appearance: none;
+    background: var(--color-bg);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 0.55rem 1rem;
+    min-height: 44px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  .mfa-btn-danger {
+    color: #b91c1c;
+    border-color: #fecaca;
+  }
+
+  .mfa-steps,
+  .mfa-factor-list {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .mfa-qr {
+    display: block;
+    width: 200px;
+    height: 200px;
+    padding: 0.5rem;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+  }
+
+  .mfa-secret {
+    font-size: 0.95rem;
+    word-break: break-all;
+    user-select: all;
+  }
+</style>
+
+<script>
+  function bootstrapMfa() {
+    const root = document.getElementById("mfa-app");
+    if (!root || root.dataset.bootstrapped === "true") return;
+    root.dataset.bootstrapped = "true";
+    import("../utils/mfaClient").then((m) => m.initMfaPage());
+  }
+
+  bootstrapMfa();
+</script>

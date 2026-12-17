@@ -8,6 +8,7 @@ Disallow: /mockups/
 Disallow: /marked/
 Disallow: /forum/
 Disallow: /mfa/
+Disallow: /innstillinger/
 
 # Opt out of AI-training crawlers. Remove any of these if the club wants
 # its public content used by that assistant/search product - this is a

@@ -20,6 +20,11 @@ export default defineConfig({
   site,
   base,
   compressHTML: true,
+  // Two-factor moved from /mfa to the Innstillinger page; keep old links working.
+  // Astro doesn't prefix redirect destinations with `base`, so add it here.
+  redirects: {
+    "/mfa": `${base.replace(/\/?$/, "/")}innstillinger/`,
+  },
   prefetch: {
     prefetchAll: false,
     defaultStrategy: "hover",
@@ -48,6 +53,7 @@ export default defineConfig({
         !page.includes("/marked") &&
         !page.includes("/forum") &&
         !page.includes("/mfa/") &&
+        !page.includes("/innstillinger/") &&
         !page.replace(/\/$/, "").endsWith("/kontakt/takk") &&
         !page.replace(/\/$/, "").endsWith("/sikkerhetskurs/takk") &&
         !page.replace(/\/$/, "").endsWith("/search.json"),
