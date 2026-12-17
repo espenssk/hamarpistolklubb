@@ -103,6 +103,33 @@ mer tekniske medlemmene, eller lag endringen som et forslag ("pull
 request") i stedet for å committe rett på `master`, så kan noen se over
 den først.
 
+## Sikkerhetskurs: påmelding, kursavgift og Vipps-lenke
+
+Påmeldingen på `/sikkerhetskurs` er et nettskjema. Når noen melder seg på,
+kommer påmeldingen på e-post (via Web3Forms), og personen sendes videre til
+betaling med Vipps. Betalingen kommer inn i Vipps-portalen
+(portal.vippsmobilepay.com), og du får e-postvarsel fra Vipps hvis det er
+slått på for betalingslenken.
+
+Kursavgiften og Vipps-lenken står i `src/data/sikkerhetskurs.ts`:
+
+```ts
+export const COURSE_FEE_NOK = 2000;
+export const VIPPS_PAYMENT_LINK = "https://...";
+```
+
+- Endrer dere prisen, må den endres både her og på betalingslenken i
+  Vipps-portalen.
+- Lenken lages i Vipps-portalen under salgsstedet → "Betalingslenker".
+  Lim inn hele adressen (som begynner med `https://`) mellom anførselstegnene.
+- Står lenken tom (`""`), får de som melder seg på beskjed om at
+  betalingslenken sendes på e-post.
+
+Rutine ved ny påmelding: finn betalingen i Vipps-portalen (samme navn eller
+telefonnummer), før personen opp på kurslisten og send kursdato. Får dere
+ikke tilbudt personen en kursdato, refunderes betalingen fra
+Vipps-portalen.
+
 ## Sikkerhet: bruk gjerne "pull request" i stedet for å committe rett på master
 
 Dette repoet er privat og på gratisplanen, så GitHub kan ikke håndheve

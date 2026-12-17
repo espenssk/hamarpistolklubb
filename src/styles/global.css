@@ -674,6 +674,65 @@ h3 {
   padding: 1.45rem 1.65rem;
 }
 
+/* ---------- Web3Forms forms (/kontakt, /sikkerhetskurs) ---------- */
+.site-form .field {
+  margin-bottom: 1rem;
+}
+
+.site-form label {
+  display: block;
+  font: 700 0.9rem/1.2 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.site-form input[type="text"],
+.site-form input[type="email"],
+.site-form input[type="tel"],
+.site-form select,
+.site-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 1rem;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.site-form .field-checkbox label {
+  display: flex;
+  gap: 0.55rem;
+  font: 400 0.96rem/1.5 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+  align-items: flex-start;
+}
+
+.site-form .field-checkbox input {
+  margin-top: 0.2rem;
+}
+
+.site-form .hidden-field {
+  display: none;
+}
+
+.site-form .form-status {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+
+.site-form .form-status[data-state="success"] {
+  color: var(--color-primary);
+}
+
+.site-form .form-status[data-state="error"] {
+  color: #b3261e;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

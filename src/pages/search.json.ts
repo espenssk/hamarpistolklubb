@@ -39,7 +39,7 @@ const staticPages = [
   {
     url: withBase("/sikkerhetskurs"),
     title: "Sikkerhetskurs",
-    text: "sikkerhetskurs nye medlemmer våpenkurs kurs medlemskap",
+    text: "sikkerhetskurs nye medlemmer våpenkurs kurs medlemskap påmelding kursavgift betaling Vipps",
   },
   {
     url: withBase("/vapensoknad"),
