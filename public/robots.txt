@@ -6,6 +6,7 @@ Disallow: /documents/
 # Homepage design mockups and members-only marketplace - not indexed.
 Disallow: /mockups/
 Disallow: /marked/
+Disallow: /mfa/
 
 # Opt out of AI-training crawlers. Remove any of these if the club wants
 # its public content used by that assistant/search product - this is a
