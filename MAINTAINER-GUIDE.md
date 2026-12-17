@@ -130,6 +130,30 @@ telefonnummer), før personen opp på kurslisten og send kursdato. Får dere
 ikke tilbudt personen en kursdato, refunderes betalingen fra
 Vipps-portalen.
 
+## Medlemskontoer (Forum og Kjøp og salg)
+
+Kontoene administreres i Supabase-dashbordet (supabase.com → prosjektet
+«hamarpistolklubb»).
+
+- **Passord:** minst 12 tegn med både bokstaver og tall. Kravet står under
+  Authentication → Sign In / Providers → Email («Minimum password length» og
+  «Password requirements»). Endrer dere det, må teksten i registreringsskjemaet
+  i `src/pages/marked.astro` og sjekken i `src/utils/markedClient.ts` også endres.
+- **Tofaktor** er påkrevd for alle godkjente medlemmer. Nye medlemmer settes opp
+  på `/innstillinger` første gang de logger inn etter at de er godkjent.
+- **Har et medlem mistet mobilen med autentiseringsappen?** Sjekk først at det
+  virkelig er medlemmet som spør (ring eller snakk med personen). Finn så
+  brukerens ID under Authentication → Users, og kjør i SQL Editor:
+
+  ```sql
+  delete from auth.mfa_factors where user_id = 'BRUKERENS-ID';
+  ```
+
+  Neste gang medlemmet logger inn, setter det opp en ny app.
+- **Slette en konto:** Authentication → Users → finn brukeren → Delete user.
+  Profilen, annonsene og annonsebildene slettes automatisk. Foruminnlegg blir
+  stående, men vises som «Tidligere medlem».
+
 ## Sikkerhet: bruk gjerne "pull request" i stedet for å committe rett på master
 
 Dette repoet er privat og på gratisplanen, så GitHub kan ikke håndheve

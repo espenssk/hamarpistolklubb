@@ -1,62 +1,28 @@
--- MFA (TOTP) enforcement for the members' area.
---   * Admins must be at aal2 for every request.
---   * Members must be at aal2 only if they have a verified TOTP factor (opt-in).
--- Restrictive policies are ANDed with the existing permissive policies, so the
--- table-specific rules in forum.sql / marked setup stay unchanged.
+-- Two-factor authentication (TOTP, aal2) is required for all approved members.
+-- Apply as migration "require_mfa_for_members" AFTER the site that sends approved
+-- members to /innstillinger to set up or confirm two-factor has been deployed.
+--
+-- Every member rule in RLS (listings, forum, sellers' profiles and listing images in
+-- storage.objects) goes through private.is_approved_member(), so this single change
+-- covers all of them. Members can still read their own profile at aal1 ("Read profiles"
+-- allows id = auth.uid()), which the site uses to tell pending members apart.
+-- Admins already need aal2 (admin-mfa.sql). Grants are preserved by CREATE OR REPLACE.
+--
+-- This replaces an earlier, never-enforced draft that made two-factor opt-in for
+-- members through restrictive policies; its helper private.mfa_satisfied() is dropped.
 
--- ---------- Helper (private schema is not exposed via the Data API) ----------
-create or replace function private.mfa_satisfied()
+create or replace function private.is_approved_member()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select (select auth.jwt()->>'aal') = 'aal2'
-    or (
-      not (select private.is_admin())
-      and not exists (
-        select 1 from auth.mfa_factors f
-        where f.user_id = (select auth.uid()) and f.status = 'verified'
-      )
+  select coalesce((select auth.jwt() ->> 'aal'), '') = 'aal2'
+    and exists (
+      select 1 from public.profiles
+      where id = (select auth.uid()) and status = 'approved'
     );
 $$;
 
-revoke all on function private.mfa_satisfied() from public, anon;
-grant execute on function private.mfa_satisfied() to authenticated;
-
--- ---------- Restrictive policies ----------
--- Members read their own profile before the MFA challenge so the client can
--- tell admins apart and redirect them. All other profile access needs aal2.
-create policy "MFA required to read other profiles"
-  on public.profiles as restrictive for select to authenticated
-  using ((select private.mfa_satisfied()) or id = (select auth.uid()));
-
-create policy "MFA required to change profiles"
-  on public.profiles as restrictive for insert to authenticated
-  with check ((select private.mfa_satisfied()));
-
-create policy "MFA required to update profiles"
-  on public.profiles as restrictive for update to authenticated
-  using ((select private.mfa_satisfied()))
-  with check ((select private.mfa_satisfied()));
-
-create policy "MFA required to delete profiles"
-  on public.profiles as restrictive for delete to authenticated
-  using ((select private.mfa_satisfied()));
-
-create policy "MFA required for forum threads"
-  on public.forum_threads as restrictive for all to authenticated
-  using ((select private.mfa_satisfied()));
-
-create policy "MFA required for forum replies"
-  on public.forum_replies as restrictive for all to authenticated
-  using ((select private.mfa_satisfied()));
-
-create policy "MFA required for listings"
-  on public.listings as restrictive for all to authenticated
-  using ((select private.mfa_satisfied()));
-
-create policy "MFA required for storage objects"
-  on storage.objects as restrictive for all to authenticated
-  using ((select private.mfa_satisfied()));
+drop function if exists private.mfa_satisfied();
