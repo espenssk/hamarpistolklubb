@@ -5,8 +5,7 @@ import {
   type ForumThread,
   type Profile,
 } from "./supabase";
-import { redirectIfMfaRequired } from "./mfaClient";
-import { loadTurnstileApi, TURNSTILE_SITE_KEY } from "./turnstile";
+import { initMemberAuth } from "./authClient";
 
 type ListFilter = "alle" | ForumCategory | "mine";
 type AlertKind = "info" | "error" | "success";
@@ -134,13 +133,10 @@ export function initForumPage() {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
   const loadingView = $("fm-loading");
-  const authView = $("fm-auth");
   const pendingView = $("fm-pending");
   const boardView = $("fm-board");
   const globalAlert = $("fm-alert");
 
-  const loginForm = $<HTMLFormElement>("fm-login-form");
-  const authMsg = $("fm-auth-msg");
   const pendingTitle = $("fm-pending-title");
   const pendingEmail = $("fm-pending-email");
   const pendingText = $("fm-pending-text");
@@ -192,10 +188,6 @@ export function initForumPage() {
   let lastFocusBeforeModal: HTMLElement | null = null;
   const listTitle = document.title;
 
-  let turnstileWidgetId: string | null = null;
-  let captchaToken = "";
-  let turnstileLoadedOk = false;
-
   const isAdmin = () => profile?.role === "admin";
   const canModify = (ownerId: string | null) => Boolean(profile && ((ownerId && profile.id === ownerId) || isAdmin()));
 
@@ -205,94 +197,20 @@ export function initForumPage() {
     target.hidden = !message;
   }
 
-  function setOnlyView(view: "loading" | "auth" | "pending" | "board") {
+  function setOnlyView(view: "loading" | "auth" | "recovery" | "pending" | "board") {
     loadingView.hidden = view !== "loading";
-    authView.hidden = view !== "auth";
+    auth.authView.hidden = view !== "auth";
+    auth.recoveryView.hidden = view !== "recovery";
     pendingView.hidden = view !== "pending";
     boardView.hidden = view !== "board";
-    if (view === "auth") mountTurnstile();
+    if (view === "auth") auth.onAuthViewShown();
   }
 
-  // ---------- Auth ----------
-  async function mountTurnstile() {
-    const slot = document.getElementById("fm-login-turnstile");
-    if (!slot || authView.hidden) return;
-    const api = await loadTurnstileApi();
-    if (!api || !document.body.contains(slot) || authView.hidden) return;
-    turnstileLoadedOk = true;
-    if (turnstileWidgetId) {
-      try {
-        api.remove(turnstileWidgetId);
-      } catch {}
-    }
-    captchaToken = "";
-    slot.replaceChildren();
-    turnstileWidgetId = api.render(slot, {
-      sitekey: TURNSTILE_SITE_KEY,
-      theme: "light",
-      callback: (token) => (captchaToken = token),
-      "expired-callback": () => (captchaToken = ""),
-      "error-callback": () => {
-        captchaToken = "";
-        turnstileLoadedOk = false;
-      },
-    });
-  }
-
-  function resetTurnstile() {
-    captchaToken = "";
-    if (turnstileWidgetId && window.turnstile) {
-      try {
-        window.turnstile.reset(turnstileWidgetId);
-      } catch {}
-    }
-  }
-
-  loginForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    setAlert(authMsg, "");
-    const emailInput = loginForm.elements.namedItem("email") as HTMLInputElement;
-    const passwordInput = loginForm.elements.namedItem("password") as HTMLInputElement;
-    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
-    const password = passwordInput.value;
-    if (!email.includes("@") || !password) {
-      setAlert(authMsg, "Skriv inn e-post og passord.", "error");
-      return;
-    }
-    if (turnstileLoadedOk && !captchaToken) {
-      setAlert(authMsg, "Vent et øyeblikk på sikkerhetssjekken før du logger inn.", "error");
-      return;
-    }
-    const btn = loginForm.querySelector<HTMLButtonElement>("button[type='submit']")!;
-    btn.disabled = true;
-    btn.textContent = "Logger inn…";
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-        options: captchaToken ? { captchaToken } : undefined,
-      });
-      if (error) {
-        setAlert(
-          authMsg,
-          error.message.includes("Email not confirmed")
-            ? "E-posten din er ikke bekreftet ennå. Sjekk innboksen for bekreftelseslenken."
-            : error.message.toLowerCase().includes("captcha")
-              ? "Sikkerhetssjekken må fullføres på nytt. Prøv igjen."
-              : "Feil e-post eller passord.",
-          "error"
-        );
-        return;
-      }
-      loginForm.reset();
-      await refreshSessionAndRender();
-    } catch (err) {
-      setAlert(authMsg, `Nettverksfeil ved innlogging: ${err instanceof Error ? err.message : String(err)}`, "error");
-    } finally {
-      resetTurnstile();
-      btn.disabled = false;
-      btn.textContent = "Logg inn";
-    }
+  // Login, sign-up and new password (shared with Kjøp og salg).
+  const auth = initMemberAuth({
+    onSignedIn: () => refreshSessionAndRender(),
+    showPageAlert: (message, kind) => setAlert(globalAlert, message, kind),
+    showRecoveryView: () => setOnlyView("recovery"),
   });
 
   root.querySelectorAll<HTMLButtonElement>("[data-signout]").forEach((btn) =>
@@ -300,6 +218,7 @@ export function initForumPage() {
       await supabase.auth.signOut();
       profile = null;
       threads = [];
+      auth.endRecovery();
       setAlert(globalAlert, "");
       setOnlyView("auth");
     })
@@ -317,12 +236,20 @@ export function initForumPage() {
     const user = data.session?.user;
     if (!user) {
       profile = null;
+      auth.endRecovery();
       setOnlyView("auth");
       return;
     }
-    if (await redirectIfMfaRequired(user.id)) return;
+    if (await auth.gate(user.id)) return;
 
     const { data: prof, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>();
+
+    // PASSWORD_RECOVERY fires right after the reset link's code is exchanged,
+    // usually while the profile request above is still in flight.
+    if (auth.recoveryPending) {
+      setOnlyView("recovery");
+      return;
+    }
     if (error || !prof) {
       setOnlyView("pending");
       pendingTitle.textContent = "Fant ikke medlemsprofil";
@@ -934,8 +861,14 @@ export function initForumPage() {
     }
   });
 
-  refreshSessionAndRender().catch((err) => {
+  async function start() {
+    const problem = await auth.handleEmailLink();
+    await refreshSessionAndRender();
+    if (problem) auth.showLinkProblem(problem);
+  }
+
+  start().catch((err) => {
     setOnlyView("auth");
-    setAlert(authMsg, `Kunne ikke laste forumet: ${err instanceof Error ? err.message : String(err)}`, "error");
+    setAlert(globalAlert, `Kunne ikke laste forumet: ${err instanceof Error ? err.message : String(err)}`, "error");
   });
 }
