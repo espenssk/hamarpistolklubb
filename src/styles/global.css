@@ -541,10 +541,6 @@ h3 {
 }
 
 @media (max-width: 640px) {
-  .topbar .container {
-    min-height: 34px;
-  }
-
   .topbar .live {
     font-size: 0.76rem;
     white-space: nowrap;
