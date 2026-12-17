@@ -137,7 +137,7 @@ export function initMarkedPage() {
   let detailListingId: string | null = null;
   // Admin tools only unlock on an MFA-verified (aal2) session; private.is_admin() enforces the same rule.
   let adminActive = false;
-  // A password reset may continue here after the code was entered on /mfa.
+  // A password reset may continue here after the code was entered on /innstillinger.
   let recoveryPending = hasPendingPasswordRecovery();
 
   // Cloudflare Turnstile state
@@ -594,7 +594,7 @@ export function initMarkedPage() {
     await loadListings();
   }
 
-  // ---------- Two-factor (handled on the shared /mfa page) ----------
+  // ---------- Two-factor (handled on the shared /innstillinger page) ----------
   async function getAal() {
     const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     return error ? null : data;
