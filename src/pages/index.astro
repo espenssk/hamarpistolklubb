@@ -5,7 +5,6 @@ import { buildICS } from "../utils/ics";
 import { Image, getImage } from "astro:assets";
 import heroPhotoshoot from "../assets/images/ute-gruppe.webp";
 import rangeStandplass from "../assets/images/inne-standplass.webp";
-import fallbackNewsImg from "../assets/images/inne-hall.webp";
 import { sponsors } from "../data/sponsors";
 
 const base = import.meta.env.BASE_URL;
@@ -51,17 +50,15 @@ const rawNews = (await getCollection("nyheter"))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 6);
 
-const fallbackOpt = await getImage({ src: fallbackNewsImg, width: 800, quality: 75, format: "webp" });
-const fallbackThumbOpt = await getImage({ src: fallbackNewsImg, width: 320, quality: 78, format: "webp" });
-
+// Posts without their own image get no picture (as on /nyheter and the post page) instead of a shared stand-in photo.
 const qrItems = await Promise.all(
   rawNews.map(async (post) => {
     const imgOpt = post.data.image
       ? await getImage({ src: post.data.image, width: 800, quality: 75, format: "webp" })
-      : fallbackOpt;
+      : null;
     const thumbOpt = post.data.image
       ? await getImage({ src: post.data.image, width: 320, quality: 78, format: "webp" })
-      : fallbackThumbOpt;
+      : null;
 
     const longDate = post.data.date.toLocaleDateString("nb-NO", {
       day: "numeric",
@@ -90,8 +87,8 @@ const qrItems = await Promise.all(
       shortDate,
       ddmm,
       title: post.data.title,
-      img: imgOpt.src,
-      thumb: thumbOpt.src,
+      img: imgOpt?.src ?? null,
+      thumb: thumbOpt?.src ?? null,
       contain: post.data.imageFit === "contain",
       text: combinedText.length > 360 ? `${combinedText.slice(0, 357).trimEnd()}…` : combinedText,
       docs: extractPostLinks(post.body ?? "", post.id),
@@ -153,10 +150,12 @@ const upcomingEvents = (await getCollection("terminliste"))
             <a class="nwb-all" href={withBase("/nyheter")}>Alle saker &rarr;</a>
           </div>
 
-          <button class="nwb-lead" type="button" data-qr-open="0">
-            <div class:list={["nwb-thumb", { "is-contain": leadItem.contain }]}>
-              <img src={leadItem.thumb} alt="" width="152" height="108" loading="eager" decoding="async" />
-            </div>
+          <button class:list={["nwb-lead", { "no-thumb": !leadItem.thumb }]} type="button" data-qr-open="0">
+            {leadItem.thumb && (
+              <div class:list={["nwb-thumb", { "is-contain": leadItem.contain }]}>
+                <img src={leadItem.thumb} alt="" width="152" height="108" loading="eager" decoding="async" />
+              </div>
+            )}
             <div>
               <div class="nwb-meta">
                 <span class="nwb-pill">Ny</span>
@@ -406,7 +405,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   interface QrItem {
     meta: string;
     title: string;
-    img: string;
+    img: string | null;
     contain: boolean;
     text: string;
     docs: Array<[string, string]>;
@@ -442,7 +441,8 @@ const upcomingEvents = (await getCollection("terminliste"))
       const it = items[cur];
       meta.textContent = it.meta;
       title.textContent = it.title;
-      img.src = it.img;
+      img.hidden = !it.img;
+      if (it.img) img.src = it.img;
       img.classList.toggle("contain", it.contain);
       text.textContent = it.text;
 
@@ -699,6 +699,10 @@ const upcomingEvents = (await getCollection("terminliste"))
     background: #faf8f6;
   }
 
+  .nwb-lead.no-thumb {
+    grid-template-columns: 1fr;
+  }
+
   .nwb-thumb {
     width: 164px;
     height: 118px;
@@ -900,6 +904,10 @@ const upcomingEvents = (await getCollection("terminliste"))
     aspect-ratio: 21 / 9;
     object-fit: cover;
     background: var(--stone);
+  }
+
+  .qr-img[hidden] {
+    display: none;
   }
 
   .qr-img.contain {
