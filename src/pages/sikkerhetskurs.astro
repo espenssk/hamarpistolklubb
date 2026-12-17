@@ -186,19 +186,10 @@ const thanksUrl = Astro.site ? new URL(thanksPath, Astro.site).href : thanksPath
           </label>
         </div>
 
-        <div class="field field-checkbox">
-          <label>
-            <input
-              type="checkbox"
-              name="Samtykke"
-              value="Ja"
-              required
-              data-required-message="Du må samtykke før du kan sende påmeldingen."
-            />
-            Jeg samtykker til at Hamar Pistolklubb lagrer og behandler opplysningene jeg oppgir her, for å
-            administrere kurspåmeldingen og utstede kursbevis. *
-          </label>
-        </div>
+        <p class="form-privacy">
+          Vi bruker opplysningene til å administrere kurset og utstede kursbevis. Les mer i
+          <a href={`${import.meta.env.BASE_URL}personvern/`}>personvernerklæringen</a>.
+        </p>
 
         {/* hCaptcha via Web3Forms' proxy - see kontakt.astro for setup notes. */}
         <div class="h-captcha" data-captcha="true"></div>

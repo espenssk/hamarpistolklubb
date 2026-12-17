@@ -731,6 +731,12 @@ h3 {
   color: #b3261e;
 }
 
+.site-form .form-privacy {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--gray);
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
