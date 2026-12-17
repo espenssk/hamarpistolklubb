@@ -46,19 +46,28 @@ const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 const norm = (p: string) => (p === "/" ? "/" : p.replace(/\/$/, ""));
 
-const skytingMenu = [
+type NavItem = { href: string; label: string; external?: boolean; authOnly?: boolean };
+
+const skytingMenu: NavItem[] = [
   { href: "/skytebane", label: "Skytebane" },
   { href: "/terminliste", label: "Terminliste" },
 ];
 
-const membershipMenu = [
+// Public pages, in the order people go through them: course, membership/fee, weapon application.
+const membershipMenu: NavItem[] = [
   { href: "/sikkerhetskurs", label: "Sikkerhetskurs" },
+  { href: "https://app.rubic.no/", label: "Kontingent (RUBIC)", external: true },
   { href: "/vapensoknad", label: "Våpensøknad" },
-  { href: "/marked", label: "Kjøp og salg" },
-  { href: "/forum", label: "Forum" },
 ];
 
-const aboutMenu = [
+// Login-only member tools.
+const membersMenu: NavItem[] = [
+  { href: "/forum", label: "Forum" },
+  { href: "/marked", label: "Kjøp og salg" },
+  { href: "/mfa", label: "Tofaktor", authOnly: true },
+];
+
+const aboutMenu: NavItem[] = [
   { href: "/om-klubben", label: "Om klubben" },
   { href: "/styreinfo", label: "Styreinfo" },
   { href: "/kontakt", label: "Kontakt oss" },
@@ -66,6 +75,7 @@ const aboutMenu = [
 
 const currentPath = norm(Astro.url.pathname);
 const isMatch = (href: string) => {
+  if (/^https?:/.test(href)) return false;
   const target = norm(withBase(href));
   if (href === "/") return currentPath === norm(base);
   return currentPath === target || currentPath.startsWith(`${target}/`);
@@ -201,9 +211,15 @@ const fontFaceCss = `
               <ul class="nav-dropdown-menu" id="membership-menu" aria-labelledby="membership-menu-toggle">
                 {membershipMenu.map((item) => (
                   <li>
-                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
-                      {item.label}
-                    </a>
+                    {item.external ? (
+                      <a href={item.href} target="_blank" rel="noopener">
+                        {item.label}<span aria-hidden="true"> ↗</span><span class="sr-only"> (åpnes i ny fane)</span>
+                      </a>
+                    ) : (
+                      <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
+                        {item.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -229,6 +245,29 @@ const fontFaceCss = `
               <ul class="nav-dropdown-menu" id="about-menu" aria-labelledby="about-menu-toggle">
                 {aboutMenu.map((item) => (
                   <li>
+                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+            <li class="nav-dropdown">
+              <button
+                class="nav-dropdown-toggle"
+                type="button"
+                id="members-menu-toggle"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-controls="members-menu"
+                aria-current={membersMenu.some((item) => isMatch(item.href)) ? "page" : undefined}
+              >
+                For medlemmer
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <ul class="nav-dropdown-menu" id="members-menu" aria-labelledby="members-menu-toggle">
+                {membersMenu.map((item) => (
+                  <li data-authenticated-only={item.authOnly ? "" : undefined} hidden={item.authOnly}>
                     <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
                       {item.label}
                     </a>
@@ -350,10 +389,15 @@ const fontFaceCss = `
           <h3>Medlemskap</h3>
           <ul>
             <li><a href={withBase("/sikkerhetskurs")}>Sikkerhetskurs</a></li>
+            <li><a href="https://app.rubic.no/" target="_blank" rel="noopener">Kontingent (RUBIC)<span class="sr-only"> (åpnes i ny fane)</span></a></li>
             <li><a href={withBase("/vapensoknad")}>Våpensøknad</a></li>
-            <li><a href={withBase("/marked")}>Kjøp og salg</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>For medlemmer</h3>
+          <ul>
             <li><a href={withBase("/forum")}>Forum</a></li>
-            <li><a href="https://app.rubic.no/" target="_blank" rel="noopener">RUBIC<span class="sr-only"> (åpnes i ny fane)</span></a></li>
+            <li><a href={withBase("/marked")}>Kjøp og salg</a></li>
           </ul>
         </div>
         <div>
@@ -497,6 +541,7 @@ const fontFaceCss = `
           ["skyting-menu-toggle", "skyting-menu"],
           ["membership-menu-toggle", "membership-menu"],
           ["about-menu-toggle", "about-menu"],
+          ["members-menu-toggle", "members-menu"],
         ].forEach(([tId, mId]) => {
           if (tId === exceptId) return;
           document.getElementById(tId)?.setAttribute("aria-expanded", "false");
@@ -660,6 +705,7 @@ const fontFaceCss = `
         initDropdown("skyting-menu-toggle", "skyting-menu");
         initDropdown("membership-menu-toggle", "membership-menu");
         initDropdown("about-menu-toggle", "about-menu");
+        initDropdown("members-menu-toggle", "members-menu");
         initSearch();
         initAuthVisibility();
       }
