@@ -1,9 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { WEB3FORMS_ACCESS_KEY } from "../utils/web3forms";
 
-// Sign up (free) at https://web3forms.com to get your own access key,
-// then replace the TODO below. No backend code required.
-const WEB3FORMS_ACCESS_KEY = "TODO-REPLACE-WITH-YOUR-WEB3FORMS-ACCESS-KEY";
 const base = import.meta.env.BASE_URL;
 ---
 
@@ -16,7 +14,7 @@ const base = import.meta.env.BASE_URL;
 >
   <div class="contact-layout">
   <form
-    class="card contact-card"
+    class="card contact-card site-form"
     id="contact-form"
     action="https://api.web3forms.com/submit"
     method="POST"
@@ -96,7 +94,14 @@ const base = import.meta.env.BASE_URL;
 
     <div class="field field-checkbox">
       <label>
-        <input type="checkbox" id="samtykke" name="Samtykke" value="Ja" required />
+        <input
+          type="checkbox"
+          id="samtykke"
+          name="Samtykke"
+          value="Ja"
+          required
+          data-required-message="Du må samtykke før du kan sende meldingen."
+        />
         Jeg samtykker til at Hamar Pistolklubb lagrer og behandler
         opplysningene jeg oppgir her, for å kunne svare på henvendelsen. *
       </label>
@@ -159,75 +164,15 @@ const base = import.meta.env.BASE_URL;
     margin-bottom: 0;
   }
 
-  .field {
-    margin-bottom: 1rem;
-  }
-
-  label {
-    display: block;
-    font: 700 0.9rem/1.2 var(--cond);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 0.35rem;
-  }
-
-  input[type="text"],
-  input[type="email"],
-  input[type="tel"],
-  select,
-  textarea {
-    width: 100%;
-    min-height: 44px;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--color-border);
-    border-radius: 3px;
-    font: inherit;
-    font-size: 1rem;
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-
-  .field-checkbox label {
-    display: flex;
-    gap: 0.55rem;
-    font: 400 0.96rem/1.5 var(--body);
-    letter-spacing: normal;
-    text-transform: none;
-    align-items: flex-start;
-  }
-
   @media (max-width: 860px) {
     .contact-layout {
       grid-template-columns: 1fr;
     }
   }
-
-  .field-checkbox input {
-    margin-top: 0.2rem;
-  }
-
-  .hidden-field {
-    display: none;
-  }
-
-  .form-status {
-    margin: 0 0 1rem;
-    font-weight: 600;
-  }
-
-  .form-status[data-state="success"] {
-    color: var(--color-primary);
-  }
-
-  .form-status[data-state="error"] {
-    color: #b3261e;
-  }
 </style>
 
 <script>
-  // Progressive enhancement: submit via fetch so we can show an inline
-  // confirmation instead of a full-page redirect. Falls back to the normal
-  // POST + redirect if JavaScript is unavailable.
+  import { bindWeb3Form } from "../utils/web3forms";
 
   // Fixed lookup so the email subject reflects the topic without ever
   // using the raw <select> value/text directly (defense in depth).
@@ -239,73 +184,20 @@ const base = import.meta.env.BASE_URL;
     Annet: "Ny henvendelse - Annet",
   };
 
-  // Re-bound on astro:page-load so the enhancement also applies after
-  // client-side navigation; the ready flag prevents binding the submit
-  // handler twice, which would send the message twice.
   function initContactForm() {
-    const form = document.getElementById("contact-form") as HTMLFormElement | null;
-    if (!form || form.dataset.formReady === "true") return;
-    form.dataset.formReady = "true";
-
-    const status = document.getElementById("form-status");
-    const subjectField = document.getElementById("subject") as HTMLInputElement | null;
-
-    // Native validation already blocks submitting without consent; this only
-    // replaces the browser's default English wording.
-    const samtykke = document.getElementById("samtykke") as HTMLInputElement | null;
-    const setConsentMessage = () =>
-      samtykke?.setCustomValidity(
-        samtykke.checked ? "" : "Du må samtykke før du kan sende meldingen."
-      );
-    setConsentMessage();
-    samtykke?.addEventListener("change", setConsentMessage);
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!status) return;
-
-      const topic = (form.querySelector<HTMLSelectElement>("#emne"))?.value;
-      if (subjectField && topic && subjectByTopic[topic]) {
-        subjectField.value = subjectByTopic[topic];
-      }
-
-      // hCaptcha renders a hidden textarea named "h-captcha-response" once
-      // solved. If it's empty, the widget hasn't been completed yet - block
-      // the submit instead of letting Web3Forms reject it after the fact.
-      const hCaptchaField = form.querySelector<HTMLTextAreaElement>("textarea[name='h-captcha-response']");
-      if (form.querySelector(".h-captcha") && !hCaptchaField?.value) {
-        status.textContent = "Bekreft at du ikke er en robot (hCaptcha) før du sender.";
-        status.dataset.state = "error";
-        return;
-      }
-
-      status.textContent = "Sender...";
-      status.dataset.state = "";
-
-      const submitButton = form.querySelector("button[type='submit']") as HTMLButtonElement | null;
-      submitButton?.setAttribute("disabled", "true");
-
-      try {
-        const response = await fetch(form.action, {
-          method: "POST",
-          body: new FormData(form),
-          headers: { Accept: "application/json" },
-        });
-        const result = await response.json();
-
-        if (result.success) {
-          status.textContent = "Takk! Meldingen din er sendt – vi svarer så snart vi kan.";
-          status.dataset.state = "success";
-          form.reset();
-        } else {
-          throw new Error(result.message || "Ukjent feil");
+    bindWeb3Form(document.getElementById("contact-form") as HTMLFormElement | null, {
+      beforeSubmit(form) {
+        const subjectField = form.querySelector<HTMLInputElement>("#subject");
+        const topic = form.querySelector<HTMLSelectElement>("#emne")?.value;
+        if (subjectField && topic && subjectByTopic[topic]) {
+          subjectField.value = subjectByTopic[topic];
         }
-      } catch (error) {
-        status.textContent = "Noe gikk galt. Prøv igjen, eller send oss en e-post direkte.";
-        status.dataset.state = "error";
-      } finally {
-        submitButton?.removeAttribute("disabled");
-      }
+      },
+      onSuccess(form, status) {
+        status.textContent = "Takk! Meldingen din er sendt – vi svarer så snart vi kan.";
+        status.dataset.state = "success";
+        form.reset();
+      },
     });
   }
 
