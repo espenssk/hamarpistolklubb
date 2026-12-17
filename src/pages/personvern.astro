@@ -1,0 +1,326 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const base = import.meta.env.BASE_URL;
+const withBase = (path: string) => base + path.replace(/^\//, "");
+const contactHref = `${withBase("/kontakt")}?emne=Personvern`;
+
+const LAST_UPDATED = "17. desember 2026";
+
+// One card per kind of processing: what we collect, why, legal basis (GDPR art. 6) and how long we keep it.
+const processing = [
+  {
+    title: "Besøk på nettsiden",
+    data: "IP-adresse, nettleser og tidspunkt i serverloggen.",
+    purpose: "Drifte nettsiden og beskytte den mot angrep og misbruk.",
+    basis: "Berettiget interesse (art. 6 nr. 1 bokstav f).",
+    retention: "Loggen føres av GitHub, som drifter nettsiden, og lagres etter GitHubs egne rutiner. Klubben har ikke tilgang til den.",
+  },
+  {
+    title: "Kontaktskjemaet",
+    data: "Navn, e-post, telefon (valgfritt), emne og meldingen din.",
+    purpose: "Svare på henvendelsen.",
+    basis: "Berettiget interesse (art. 6 nr. 1 bokstav f).",
+    retention: "Slettes når saken er avsluttet, og senest 12 måneder etter siste kontakt.",
+  },
+  {
+    title: "Påmelding til sikkerhetskurs",
+    data: "Navn, fødselsdato, adresse, e-post, telefon og eventuell kommentar. Ved betaling får vi opplysninger om betalingen fra Vipps (blant annet navn og beløp).",
+    purpose: "Administrere kurset, utstede kursbevis og følge opp betaling av kursavgiften.",
+    basis: "Avtale – du har meldt deg på kurset (art. 6 nr. 1 bokstav b). Betalingsopplysninger oppbevares fordi bokføringsloven krever det (bokstav c).",
+    retention: "Påmeldingen slettes senest 12 måneder etter kurset. Betalingsdokumentasjon oppbevares i 5 år, slik bokføringsloven krever.",
+  },
+  {
+    title: "Medlemskonto for Forum og Kjøp og salg",
+    data: "Navn, e-post, telefon (valgfritt), passord (lagret kryptert), om kontoen er godkjent, eventuell tofaktor-app og tidspunkt for innlogging.",
+    purpose: "Gi medlemmer tilgang til Forum og Kjøp og salg. En administrator godkjenner nye kontoer.",
+    basis: "Avtale – du har bedt om en konto (art. 6 nr. 1 bokstav b).",
+    retention: "Så lenge du har konto. Vi sletter kontoen når du ber om det, eller når den ikke har vært brukt på 2 år.",
+  },
+  {
+    title: "Annonser og innlegg",
+    data: "Det du skriver og laster opp (tekst, bilder og pris), navnet ditt, og e-post og telefon på annonsene dine.",
+    purpose: "Vise annonsene og innleggene dine for andre godkjente medlemmer, slik at de kan svare eller ta kontakt.",
+    basis: "Avtale (art. 6 nr. 1 bokstav b).",
+    retention: "Til du sletter dem selv. Sletter du kontoen, slettes også annonsene, bildene og innleggene dine.",
+  },
+  {
+    title: "Styret og årsmøtet",
+    data: "Navn på styremedlemmer og tillitsvalgte, og årsmøtedokumenter og protokoller som kan inneholde navn.",
+    purpose: "Åpenhet om hvem som leder klubben og hva som er bestemt.",
+    basis: "Berettiget interesse (art. 6 nr. 1 bokstav f).",
+    retention: "Styret vises så lenge vervet varer. Årsmøtedokumenter beholdes som klubbens historikk.",
+  },
+];
+
+const processors = [
+  {
+    name: "Supabase",
+    role: "Database, innlogging og bilder for Forum og Kjøp og salg.",
+    where: "Lagret i EU (Stockholm, Sverige). Supabase er et amerikansk selskap, og eventuell tilgang fra USA er regulert i databehandleravtalen.",
+  },
+  {
+    name: "Web3Forms",
+    role: "Sender kontaktskjemaet og kurspåmeldingen videre til klubbens e-post.",
+    where: "Servere i EU og USA.",
+  },
+  {
+    name: "GitHub (Microsoft)",
+    role: "Drifter selve nettsiden.",
+    where: "USA.",
+  },
+  {
+    name: "Cloudflare Turnstile og hCaptcha",
+    role: "Bot-beskyttelse på innlogging, registrering og skjemaer.",
+    where: "USA.",
+  },
+];
+---
+
+<Layout
+  title="Personvern"
+  description="Slik behandler Hamar Pistolklubb personopplysninger på nettsiden, i skjemaene og i medlemstjenestene Forum og Kjøp og salg."
+  eyebrow="Om klubben · Personvern"
+  heading="Personvernerklæring"
+  lead="Slik behandler Hamar Pistolklubb personopplysninger på nettsiden, i skjemaene og i medlemstjenestene Forum og Kjøp og salg."
+>
+  <div class="pv">
+    <aside class="card-dark pv-summary" aria-label="Kort fortalt">
+      <h2>Kort fortalt</h2>
+      <ul>
+        <li>Vi samler bare inn det vi trenger for å svare deg, holde kurs og drive Forum og Kjøp og salg.</li>
+        <li>Vi bruker ikke analyseverktøy, annonsesporing eller informasjonskapsler til markedsføring.</li>
+        <li>Medlemskontoer, annonser og innlegg lagres i EU.</li>
+        <li>Du kan når som helst be om innsyn, retting eller sletting.</li>
+      </ul>
+    </aside>
+
+    <section aria-labelledby="pv-ansvarlig">
+      <h2 class="h-section" id="pv-ansvarlig">Hvem er ansvarlig</h2>
+      <p>
+        <strong>Hamar Pistolklubb</strong> (org.nr. 919 817 518) er behandlingsansvarlig, og styret har det
+        daglige ansvaret. Har du spørsmål om personvern, send oss en melding via
+        <a href={contactHref}>kontaktskjemaet</a> og velg emnet «Personvern».
+      </p>
+    </section>
+
+    <section aria-labelledby="pv-hva">
+      <h2 class="h-section" id="pv-hva">Hva vi behandler, hvorfor og hvor lenge</h2>
+      <div class="pv-cards">
+        {processing.map((p) => (
+          <article class="card pv-card">
+            <h3>{p.title}</h3>
+            <dl>
+              <dt>Opplysninger</dt>
+              <dd>{p.data}</dd>
+              <dt>Formål</dt>
+              <dd>{p.purpose}</dd>
+              <dt>Rettslig grunnlag</dt>
+              <dd>{p.basis}</dd>
+              <dt>Lagringstid</dt>
+              <dd>{p.retention}</dd>
+            </dl>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section aria-labelledby="pv-tilgang">
+      <h2 class="h-section" id="pv-tilgang">Hvem som ser opplysningene</h2>
+      <ul>
+        <li>
+          <strong>Andre medlemmer:</strong> Godkjente medlemmer ser navnet ditt på innlegg og annonser, og e-post og
+          telefon på annonsene dine. Telefon er valgfritt.
+        </li>
+        <li>
+          <strong>Administratorer</strong> i klubben ser navn, e-post og telefon for alle kontoer, slik at de kan
+          godkjenne nye medlemmer. Administratorer må bruke tofaktor-innlogging.
+        </li>
+        <li>
+          <strong>Styret</strong> mottar kontaktskjemaer og kurspåmeldinger på e-post.
+        </li>
+      </ul>
+      <p>Vi selger aldri personopplysninger, og deler dem ikke med andre enn dem som står her, med mindre loven krever det.</p>
+
+      <h3>Leverandører som behandler opplysninger for oss</h3>
+      <p>Disse er databehandlere for klubben og kan bare bruke opplysningene til å levere tjenesten til oss.</p>
+      <ul class="pv-processors">
+        {processors.map((p) => (
+          <li>
+            <strong>{p.name}</strong> – {p.role} <span class="pv-where">{p.where}</span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        Når en leverandør kan behandle opplysninger i USA, skjer det på grunnlag av EU–USA-rammeverket for personvern
+        (Data Privacy Framework) eller EUs standard personvernbestemmelser (SCC).
+      </p>
+      <p>
+        <strong>Vipps MobilePay</strong> brukes til betaling av kursavgift og er selv ansvarlig for
+        betalingsopplysningene. Se Vipps MobilePays egen personvernerklæring.
+      </p>
+    </section>
+
+    <section aria-labelledby="pv-medlemsregister">
+      <h2 class="h-section" id="pv-medlemsregister">Medlemskap og kontingent</h2>
+      <p>
+        Medlemskap, kontingent og lisenser håndteres i RUBIC og i idrettens egne systemer, ikke på denne nettsiden. Les
+        mer i <a href="https://www.idrettsforbundet.no/om-nif/personvern-i-idretten/Personvernerklering/" target="_blank" rel="noopener">Norges idrettsforbunds personvernerklæring<span class="sr-only"> (åpnes i ny fane)</span></a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="pv-kapsler">
+      <h2 class="h-section" id="pv-kapsler">Informasjonskapsler og lagring i nettleseren</h2>
+      <p>
+        Vi bruker ikke informasjonskapsler til analyse eller markedsføring, og trenger derfor ikke å be om samtykke
+        til det. Nettsiden lagrer bare det som er nødvendig for at tjenestene skal virke:
+      </p>
+      <ul>
+        <li>
+          <strong>Innlogging:</strong> Når du logger inn på Forum eller Kjøp og salg, lagres en innloggingsnøkkel i
+          nettleseren din. Den fjernes når du logger ut.
+        </li>
+        <li>
+          <strong>Nytt passord:</strong> Når du bytter passord via e-postlenken, lagres en midlertidig markør i
+          nettleseren i inntil 15 minutter.
+        </li>
+        <li>
+          <strong>Bot-beskyttelse:</strong> Skjemaene og innloggingen bruker hCaptcha og Cloudflare Turnstile, som
+          kan lese og lagre tekniske opplysninger for å skille mennesker fra roboter.
+        </li>
+        <li>
+          <strong>Kart:</strong> Kartet på <a href={withBase("/skytebane")}>Skytebane</a>-siden lastes fra Google
+          først når du trykker «Vis interaktivt kart». Da får Google IP-adressen din og kan sette
+          informasjonskapsler, se
+          <a href="https://policies.google.com/privacy?hl=no" target="_blank" rel="noopener">Googles personvernerklæring<span class="sr-only"> (åpnes i ny fane)</span></a>.
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="pv-rettigheter">
+      <h2 class="h-section" id="pv-rettigheter">Dine rettigheter</h2>
+      <p>Du har rett til å:</p>
+      <ul>
+        <li>få vite hvilke opplysninger vi har om deg (innsyn), og få en kopi av dem</li>
+        <li>få rettet opplysninger som er feil</li>
+        <li>få opplysninger slettet, for eksempel hele medlemskontoen din</li>
+        <li>be oss begrense bruken av opplysningene, eller protestere mot bruk som bygger på berettiget interesse</li>
+        <li>få utlevert opplysninger du har gitt oss, i et vanlig filformat (dataportabilitet)</li>
+      </ul>
+      <p>
+        Annonser og innlegg kan du slette selv. For alt annet, send oss en melding via
+        <a href={contactHref}>kontaktskjemaet</a> (emne «Personvern»). Vi svarer innen én måned.
+      </p>
+      <p>
+        Mener du at vi ikke behandler opplysningene dine riktig, kan du
+        <a href="https://www.datatilsynet.no/om-datatilsynet/kontakt-oss/klage-til-datatilsynet/" target="_blank" rel="noopener">klage til Datatilsynet<span class="sr-only"> (åpnes i ny fane)</span></a>.
+        Ta gjerne kontakt med oss først, så prøver vi å løse det.
+      </p>
+    </section>
+
+    <section aria-labelledby="pv-sikkerhet">
+      <h2 class="h-section" id="pv-sikkerhet">Sikkerhet</h2>
+      <ul>
+        <li>All trafikk til nettsiden og tjenestene er kryptert.</li>
+        <li>Databasen har tilgangsstyring, slik at bare godkjente medlemmer ser annonser og innlegg.</li>
+        <li>Bilder i Kjøp og salg vises bare via lenker som utløper etter kort tid.</li>
+        <li>Administratorer må bruke tofaktor-innlogging, og alle medlemmer kan slå det på selv.</li>
+      </ul>
+    </section>
+
+    <p class="pv-updated">Sist oppdatert {LAST_UPDATED}.</p>
+  </div>
+</Layout>
+
+<style>
+  .pv {
+    max-width: 860px;
+  }
+
+  .pv section {
+    margin-top: 2.6rem;
+  }
+
+  .pv h2.h-section {
+    margin-bottom: 1rem;
+  }
+
+  .pv h3 {
+    font: 700 1.25rem/1.15 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 1.4rem 0 0.5rem;
+  }
+
+  .pv p,
+  .pv li {
+    max-width: 72ch;
+  }
+
+  .pv ul {
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .pv-summary h2 {
+    font: 700 1.25rem/1.1 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.6rem;
+  }
+
+  .pv-summary ul {
+    margin: 0;
+  }
+
+  .pv-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .pv-card + .pv-card {
+    margin-top: 0;
+  }
+
+  .pv-card h3 {
+    margin-top: 0;
+    font-size: 1.15rem;
+  }
+
+  .pv-card dl {
+    margin: 0;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .pv-card dt {
+    font: 700 0.78rem/1.2 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-top: 0.55rem;
+  }
+
+  .pv-card dd {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .pv-where {
+    color: var(--gray);
+  }
+
+  .pv-updated {
+    margin-top: 2.6rem;
+    color: var(--gray);
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 720px) {
+    .pv-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

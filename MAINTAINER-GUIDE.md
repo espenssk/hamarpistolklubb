@@ -130,6 +130,37 @@ telefonnummer), før personen opp på kurslisten og send kursdato. Får dere
 ikke tilbudt personen en kursdato, refunderes betalingen fra
 Vipps-portalen.
 
+## Personvern: rutiner for styret
+
+Personvernerklæringen ligger i `src/pages/personvern.astro` og vises på
+`/personvern`. Oppdater den, og datoen «Sist oppdatert», når dere tar i bruk
+nye tjenester eller skjemaer, eller endrer hvor lenge opplysninger lagres.
+
+**Når noen ber om innsyn, retting eller sletting** (kommer via
+kontaktskjemaet med emnet «Personvern»): svar innen én måned.
+
+- Opplysningene ligger i Supabase-dashbordet under Table Editor: `profiles`
+  (navn, e-post, telefon), `listings` (annonser), `forum_threads` og
+  `forum_replies` (innlegg).
+- Slette en medlemskonto: Authentication → Users → finn brukeren → Delete
+  user. Profil, annonser og foruminnlegg slettes da automatisk. Slett også
+  bildene i Storage → `marked-images` → mappen som heter det samme som
+  brukerens ID.
+
+**Fast opprydding** (for eksempel ved hvert årsmøte):
+
+- Slett e-poster fra kontaktskjemaet og kurspåmeldinger som er eldre enn
+  lagringstiden i personvernerklæringen (12 måneder).
+- Slett gamle innsendinger i Web3Forms-dashbordet. Ellers lagres de der i
+  inntil 3 år.
+- Slett medlemskontoer som ikke har vært brukt på 2 år (Authentication →
+  Users, sorter på siste innlogging).
+
+**Ved brudd på personopplysningssikkerheten**, for eksempel at uvedkommende
+har fått tilgang til medlemsdatabasen eller e-posten med påmeldinger: meld
+fra til Datatilsynet innen 72 timer, og varsle de som er berørt hvis det er
+høy risiko for dem.
+
 ## Sikkerhet: bruk gjerne "pull request" i stedet for å committe rett på master
 
 Dette repoet er privat og på gratisplanen, så GitHub kan ikke håndheve
