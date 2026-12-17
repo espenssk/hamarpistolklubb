@@ -130,6 +130,36 @@ telefonnummer), før personen opp på kurslisten og send kursdato. Får dere
 ikke tilbudt personen en kursdato, refunderes betalingen fra
 Vipps-portalen.
 
+## Medlemskontoer (Forum og Kjøp og salg)
+
+Kontoene administreres i Supabase-dashbordet (supabase.com → prosjektet
+«hamarpistolklubb»).
+
+- **Passord:** minst 12 tegn med både bokstaver og tall. Kravet står under
+  Authentication → Sign In / Providers → Email («Minimum password length» og
+  «Password requirements»). Endrer dere det, må teksten i registreringsskjemaet
+  i `src/components/MemberAuth.astro` og sjekken i `src/utils/authClient.ts` også endres.
+- **Innlogging og registrering** er felles for Forum og Kjøp og salg
+  (`src/components/MemberAuth.astro`). Lenker i e-post (bekreftelse og nytt passord)
+  sender medlemmet tilbake til siden de startet fra. Derfor må både
+  `…/hamarpistolklubb/forum/` og `…/hamarpistolklubb/marked/` være tillatt under
+  Authentication → URL Configuration → Redirect URLs (f.eks. med
+  `https://espenssk.github.io/hamarpistolklubb/**`). Ellers havner lenken på «Site URL».
+- **Tofaktor** er påkrevd for alle godkjente medlemmer. Nye medlemmer settes opp
+  på `/innstillinger` første gang de logger inn etter at de er godkjent.
+- **Har et medlem mistet mobilen med autentiseringsappen?** Sjekk først at det
+  virkelig er medlemmet som spør (ring eller snakk med personen). Finn så
+  brukerens ID under Authentication → Users, og kjør i SQL Editor:
+
+  ```sql
+  delete from auth.mfa_factors where user_id = 'BRUKERENS-ID';
+  ```
+
+  Neste gang medlemmet logger inn, setter det opp en ny app.
+- **Slette en konto:** Authentication → Users → finn brukeren → Delete user.
+  Profilen, annonsene og annonsebildene slettes automatisk. Foruminnlegg blir
+  stående, men vises som «Tidligere medlem».
+
 ## Personvern: rutiner for styret
 
 Personvernerklæringen ligger i `src/pages/personvern.astro` og vises på
@@ -142,10 +172,9 @@ kontaktskjemaet med emnet «Personvern»): svar innen én måned.
 - Opplysningene ligger i Supabase-dashbordet under Table Editor: `profiles`
   (navn, e-post, telefon), `listings` (annonser), `forum_threads` og
   `forum_replies` (innlegg).
-- Slette en medlemskonto: Authentication → Users → finn brukeren → Delete
-  user. Profil, annonser og foruminnlegg slettes da automatisk. Slett også
-  bildene i Storage → `marked-images` → mappen som heter det samme som
-  brukerens ID.
+- Slette en medlemskonto: se «Slette en konto» under Medlemskontoer over.
+  Profil, annonser og annonsebilder slettes automatisk, mens foruminnlegg
+  blir stående som «Tidligere medlem».
 
 **Fast opprydding** (for eksempel ved hvert årsmøte):
 

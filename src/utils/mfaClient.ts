@@ -1,12 +1,12 @@
 import { supabase } from "./supabase";
 
 const base = import.meta.env.BASE_URL;
-const MFA_PATH = `${base}mfa/`;
+const MFA_PATH = `${base}innstillinger/`;
 const DEFAULT_NEXT = `${base}marked/`;
 const AUTH_URL_PARAMS = ["code", "sb_flow_id", "error", "error_code", "error_description"];
 
 // PASSWORD_RECOVERY fires only once (when the reset link is exchanged), so the
-// reset intent is kept in sessionStorage to survive the round trip to /mfa.
+// reset intent is kept in sessionStorage to survive the round trip to /innstillinger.
 const RECOVERY_KEY = "hpk-password-recovery";
 const RECOVERY_TTL_MS = 15 * 60 * 1000;
 
@@ -49,10 +49,11 @@ export async function mfaChallengePending(): Promise<boolean> {
 }
 
 /**
- * Sends the user to /mfa when the session must be upgraded to aal2: anyone with a
- * verified authenticator who only signed in with a password, and admins, who must
- * always use two-factor (private.is_admin() requires aal2). Returns true when a
- * redirect was started.
+ * Sends the user to /innstillinger when the session must be upgraded to aal2: anyone with a
+ * verified authenticator who only signed in with a password, and every approved member
+ * (including admins), who must use two-factor (private.is_approved_member() and
+ * private.is_admin() require aal2). Pending members are not redirected. Returns true when
+ * a redirect was started.
  */
 export async function redirectIfMfaRequired(userId: string): Promise<boolean> {
   const { data: aal, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -62,14 +63,19 @@ export async function redirectIfMfaRequired(userId: string): Promise<boolean> {
   if (!required) {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, status")
       .eq("id", userId)
-      .maybeSingle<{ role: string }>();
-    // Fail closed: if the role can't be read, let /mfa check it again.
-    required = Boolean(profileError) || profile?.role === "admin";
+      .maybeSingle<{ role: string; status: string }>();
+    // Fail closed: if the profile can't be read, let /innstillinger check it again.
+    required = Boolean(profileError) || mustUseMfa(profile);
   }
   if (required) redirectToMfa();
   return required;
+}
+
+/** Approved members and admins must use two-factor; pending or rejected accounts may opt in. */
+function mustUseMfa(profile: { role: string; status: string } | null | undefined): boolean {
+  return profile?.role === "admin" || profile?.status === "approved";
 }
 
 /** Same-origin path under the site base only; anything else falls back to /marked/. */
@@ -144,7 +150,7 @@ export function initMfaPage() {
 
   let pendingFactorId: string | null = null;
   let enrollMode: "required" | "optional" | "extra" = "optional";
-  let isAdmin = false;
+  let mfaRequired = false;
 
   function show(view: keyof typeof views) {
     for (const [name, el] of Object.entries(views)) el.hidden = name !== view;
@@ -188,10 +194,10 @@ export function initMfaPage() {
     enrollTitle.textContent = mode === "extra" ? "Legg til en ekstra app" : "Sett opp tofaktor";
     enrollIntro.textContent =
       mode === "required"
-        ? "Administratorer må bruke tofaktor. Sett opp en autentiseringsapp på mobilen før du fortsetter."
+        ? "Tofaktor er påkrevd for medlemmer. Sett opp en autentiseringsapp på mobilen før du fortsetter."
         : mode === "extra"
           ? "En ekstra app (f.eks. på et nettbrett eller i en passordbehandler) er en reserve hvis du mister mobilen."
-          : "Tofaktor er valgfritt for medlemmer. Når det er slått på, må du skrive inn en kode fra appen hver gang du logger inn.";
+          : "Når kontoen din er godkjent, må du bruke tofaktor. Du kan sette det opp nå eller senere.";
     enrollSkip.hidden = mode === "required";
     enrollSkip.textContent = mode === "extra" ? "Avbryt" : "Ikke nå";
     if (mode === "extra") {
@@ -220,10 +226,14 @@ export function initMfaPage() {
     const [aalRes, factorsRes, profileRes] = await Promise.all([
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
       supabase.auth.mfa.listFactors(),
-      supabase.from("profiles").select("role").eq("id", user.id).maybeSingle<{ role: string }>(),
+      supabase
+        .from("profiles")
+        .select("role, status")
+        .eq("id", user.id)
+        .maybeSingle<{ role: string; status: string }>(),
     ]);
-    // An unknown role must never be treated as "member": that would skip the
-    // admin-only rules (required setup, no turning two-factor off).
+    // An unreadable profile must never be treated as "optional": that would skip the
+    // member rules (required setup, no turning two-factor off).
     if (aalRes.error || factorsRes.error || profileRes.error) {
       const failure = aalRes.error ?? factorsRes.error ?? profileRes.error;
       showAlert(`Kunne ikke hente tofaktor-status (${failure?.message}).`);
@@ -231,11 +241,11 @@ export function initMfaPage() {
       return;
     }
 
-    isAdmin = profileRes.data?.role === "admin";
+    mfaRequired = mustUseMfa(profileRes.data);
     const verified = factorsRes.data.totp.filter((f) => f.status === "verified");
 
     if (verified.length === 0) {
-      showEnroll(isAdmin ? "required" : "optional");
+      showEnroll(mfaRequired ? "required" : "optional");
       return;
     }
 
@@ -260,8 +270,8 @@ export function initMfaPage() {
       li.textContent = f.friendly_name || `Autentiseringsapp ${i + 1}`;
       factorList.append(li);
     });
-    adminNote.hidden = !isAdmin;
-    unenrollBtn.hidden = isAdmin;
+    adminNote.hidden = !mfaRequired;
+    unenrollBtn.hidden = mfaRequired;
     show("status");
   }
 
@@ -371,7 +381,7 @@ export function initMfaPage() {
   byId<HTMLButtonElement>("mfa-retry").addEventListener("click", () => void render());
 
   unenrollBtn.addEventListener("click", async () => {
-    if (isAdmin) return;
+    if (mfaRequired) return;
     if (!window.confirm("Slå av tofaktor? Du logger da inn med bare passord.")) return;
     unenrollBtn.disabled = true;
     try {

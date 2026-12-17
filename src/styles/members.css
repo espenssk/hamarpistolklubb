@@ -40,6 +40,39 @@
   margin-inline: auto;
 }
 
+/* Login / sign-up card (src/components/MemberAuth.astro) */
+.mk-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  margin-bottom: 1.15rem;
+}
+
+.mk-auth-tabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 600;
+  min-height: 42px;
+  border-radius: calc(var(--radius) - 3px);
+  cursor: pointer;
+}
+
+.mk-auth-tabs button.is-active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.mk-auth-card .mk-auth-intro {
+  margin: -0.4rem 0 1rem;
+}
+
 .mk-form {
   display: grid;
   gap: 0.9rem;
