@@ -11,15 +11,8 @@ import {
   hasValidImageSignature,
   MAX_IMAGES_PER_POST,
 } from "./imageUpload";
-import {
-  clearPasswordRecovery,
-  hasPendingPasswordRecovery,
-  markPasswordRecovery,
-  mfaChallengePending,
-  redirectIfMfaRequired,
-  redirectToMfa,
-} from "./mfaClient";
-import { loadTurnstileApi, TURNSTILE_SITE_KEY } from "./turnstile";
+import { initMemberAuth } from "./authClient";
+import { isValidEmail, sanitizeSingleLine } from "./textInput";
 
 interface PendingImage {
   id: string;
@@ -62,19 +55,9 @@ export function initMarkedPage() {
 
   // Views
   const loadingView = document.getElementById("mk-loading")!;
-  const authView = document.getElementById("mk-auth")!;
-  const recoveryView = document.getElementById("mk-recovery")!;
   const pendingView = document.getElementById("mk-pending")!;
   const boardView = document.getElementById("mk-board")!;
   const globalAlert = document.getElementById("mk-alert")!;
-
-  // Auth elements
-  const authTabs = root.querySelectorAll<HTMLButtonElement>("[data-auth-tab]");
-  const loginForm = document.getElementById("mk-login-form") as HTMLFormElement;
-  const registerForm = document.getElementById("mk-register-form") as HTMLFormElement;
-  const forgotBtn = document.getElementById("mk-forgot-btn") as HTMLButtonElement;
-  const recoveryForm = document.getElementById("mk-recovery-form") as HTMLFormElement;
-  const authMsg = document.getElementById("mk-auth-msg")!;
 
   // Pending elements
   const pendingTitle = document.getElementById("mk-pending-title")!;
@@ -137,58 +120,6 @@ export function initMarkedPage() {
   let detailListingId: string | null = null;
   // Admin tools only unlock on an MFA-verified (aal2) session; private.is_admin() enforces the same rule.
   let adminActive = false;
-  // A password reset may continue here after the code was entered on /mfa.
-  let recoveryPending = hasPendingPasswordRecovery();
-
-  // Cloudflare Turnstile state
-  let activeAuthTab: "login" | "register" = !registerForm.hidden ? "register" : "login";
-  let turnstileWidgetId: string | null = null;
-  let captchaToken = "";
-  let turnstileLoadedOk = false;
-
-  async function mountTurnstileForActiveTab() {
-    if (authView.hidden || !document.body.contains(root)) return;
-    const slotId = activeAuthTab === "register" ? "mk-register-turnstile" : "mk-login-turnstile";
-    const slot = document.getElementById(slotId);
-    if (!slot) return;
-
-    const api = await loadTurnstileApi();
-    if (!api || !document.body.contains(slot)) return;
-    turnstileLoadedOk = true;
-
-    if (turnstileWidgetId) {
-      try {
-        api.remove(turnstileWidgetId);
-      } catch {}
-      turnstileWidgetId = null;
-    }
-    captchaToken = "";
-    slot.replaceChildren();
-
-    turnstileWidgetId = api.render(slot, {
-      sitekey: TURNSTILE_SITE_KEY,
-      theme: "light",
-      callback: (token) => {
-        captchaToken = token;
-      },
-      "expired-callback": () => {
-        captchaToken = "";
-      },
-      "error-callback": () => {
-        captchaToken = "";
-        turnstileLoadedOk = false;
-      },
-    });
-  }
-
-  function resetTurnstile() {
-    captchaToken = "";
-    if (turnstileWidgetId && window.turnstile) {
-      try {
-        window.turnstile.reset(turnstileWidgetId);
-      } catch {}
-    }
-  }
 
   function showAlert(message: string, kind: "info" | "error" | "success" = "info") {
     globalAlert.textContent = message;
@@ -196,71 +127,26 @@ export function initMarkedPage() {
     globalAlert.hidden = !message;
   }
 
-  function showAuthMsg(message: string, kind: "info" | "error" | "success" = "info") {
-    authMsg.textContent = message;
-    authMsg.dataset.kind = kind;
-    authMsg.hidden = !message;
-  }
-
   function setOnlyView(view: "loading" | "auth" | "recovery" | "pending" | "board") {
     loadingView.hidden = view !== "loading";
-    authView.hidden = view !== "auth";
-    recoveryView.hidden = view !== "recovery";
+    auth.authView.hidden = view !== "auth";
+    auth.recoveryView.hidden = view !== "recovery";
     pendingView.hidden = view !== "pending";
     boardView.hidden = view !== "board";
-    if (view === "auth") {
-      mountTurnstileForActiveTab();
-    }
+    if (view === "auth") auth.onAuthViewShown();
   }
 
-  // ---------- Auth tab switching ----------
-  function setAuthTab(tab: "login" | "register") {
-    activeAuthTab = tab;
-    authTabs.forEach((btn) => {
-      const active = btn.dataset.authTab === tab;
-      btn.setAttribute("aria-selected", String(active));
-      btn.classList.toggle("is-active", active);
-    });
-    loginForm.hidden = tab !== "login";
-    registerForm.hidden = tab !== "register";
-    showAuthMsg("");
-    mountTurnstileForActiveTab();
-  }
-
-  authTabs.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setAuthTab(btn.dataset.authTab === "register" ? "register" : "login");
-    });
+  // Login, sign-up and new password (shared with the forum).
+  const auth = initMemberAuth({
+    onSignedIn: () => refreshSessionAndRender(),
+    showPageAlert: (message, kind) => showAlert(message, kind),
+    showRecoveryView: () => setOnlyView("recovery"),
   });
 
-  const CONTROL_OR_BIDI_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
   const MULTILINE_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
-
-  function sanitizeSingleLine(raw: string, maxLen: number): string {
-    return raw.replace(CONTROL_OR_BIDI_RE, "").replace(/\s+/g, " ").trim().slice(0, maxLen);
-  }
 
   function sanitizeMultiline(raw: string, maxLen: number): string {
     return raw.replace(/\r\n?/g, "\n").replace(MULTILINE_CONTROL_RE, "").trim().slice(0, maxLen);
-  }
-
-  function isValidEmail(email: string): boolean {
-    if (!email || email.length > 254 || CONTROL_OR_BIDI_RE.test(email) || email.includes(" ") || email.split("@").length !== 2) {
-      return false;
-    }
-    const [local, domain] = email.split("@");
-    return Boolean(local && domain && domain.includes(".") && !domain.startsWith(".") && !domain.endsWith("."));
-  }
-
-  function isValidPhone(phone: string): boolean {
-    if (!phone) return true;
-    if (phone.length > 25 || !/^[0-9+ ()\-]+$/.test(phone)) return false;
-    const digits = phone.replace(/\D/g, "");
-    return digits.length >= 5 && digits.length <= 15;
-  }
-
-  function clearInvalidInputs(form: HTMLFormElement) {
-    form.querySelectorAll("[aria-invalid='true']").forEach((el) => el.removeAttribute("aria-invalid"));
   }
 
   root.addEventListener("input", (e) => {
@@ -270,213 +156,6 @@ export function initMarkedPage() {
     }
   });
 
-  function markInvalid(input: HTMLElement | null, message: string) {
-    if (input) {
-      input.setAttribute("aria-invalid", "true");
-      input.focus();
-    }
-    showAuthMsg(message, "error");
-    authMsg.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-
-  // ---------- Sign in / Register / Reset / Sign out ----------
-  loginForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearInvalidInputs(loginForm);
-    showAuthMsg("");
-    const emailInput = loginForm.querySelector("input[name='email']") as HTMLInputElement;
-    const passwordInput = loginForm.querySelector("input[name='password']") as HTMLInputElement;
-    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
-    const password = passwordInput.value;
-
-    if (!isValidEmail(email)) {
-      markInvalid(emailInput, `Ugyldig e-postadresse («${email || "tom"}»). Sjekk at det ikke er skrivefeil.`);
-      return;
-    }
-    if (!password || password.length > 72) {
-      markInvalid(passwordInput, !password ? "Skriv inn passordet ditt." : "Passordet kan være maks 72 tegn.");
-      return;
-    }
-    if (turnstileLoadedOk && !captchaToken) {
-      showAuthMsg("Vent et øyeblikk eller kryss av sikkerhetssjekken (Turnstile) før du logger inn.", "error");
-      return;
-    }
-
-    const btn = loginForm.querySelector("button[type='submit']") as HTMLButtonElement;
-    const origText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Logger inn…";
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-        options: captchaToken ? { captchaToken } : undefined,
-      });
-      if (error) {
-        showAuthMsg(
-          error.message.includes("Email not confirmed")
-            ? "E-posten din er ikke bekreftet ennå. Sjekk innboksen (og søppelpost) for bekreftelseslenken."
-            : error.message.toLowerCase().includes("captcha")
-              ? "Sikkerhetssjekken (Captcha) må fullføres på nytt. Prøv igjen."
-              : "Feil e-post eller passord.",
-          "error"
-        );
-        return;
-      }
-      loginForm.reset();
-      await refreshSessionAndRender();
-    } catch (err) {
-      showAuthMsg(`Nettverksfeil ved innlogging: ${err instanceof Error ? err.message : String(err)}`, "error");
-    } finally {
-      resetTurnstile();
-      btn.disabled = false;
-      btn.textContent = origText;
-    }
-  });
-
-  registerForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearInvalidInputs(registerForm);
-    showAuthMsg("");
-    const nameInput = registerForm.querySelector("input[name='full_name']") as HTMLInputElement;
-    const emailInput = registerForm.querySelector("input[name='email']") as HTMLInputElement;
-    const phoneInput = registerForm.querySelector("input[name='phone']") as HTMLInputElement;
-    const passwordInput = registerForm.querySelector("input[name='password']") as HTMLInputElement;
-
-    const full_name = sanitizeSingleLine(nameInput.value, 80);
-    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
-    const phone = sanitizeSingleLine(phoneInput.value, 25);
-    const password = passwordInput.value;
-
-    if (full_name.length < 2) {
-      markInvalid(nameInput, "Skriv inn fullt navn (minst 2 tegn).");
-      return;
-    }
-    if (!isValidEmail(email)) {
-      markInvalid(
-        emailInput,
-        `Ugyldig e-postadresse («${email || "tom"}»). Sjekk at det kun er én @ og riktig domene.`
-      );
-      return;
-    }
-    if (!isValidPhone(phone)) {
-      markInvalid(phoneInput, "Ugyldig telefonnummer – bruk kun tall, mellomrom og evt. +47.");
-      return;
-    }
-    if (password.length < 8 || password.length > 72) {
-      markInvalid(
-        passwordInput,
-        password.length < 8 ? "Passordet må være minst 8 tegn." : "Passordet kan være maks 72 tegn."
-      );
-      return;
-    }
-    if (turnstileLoadedOk && !captchaToken) {
-      showAuthMsg("Vent et øyeblikk eller kryss av sikkerhetssjekken (Turnstile) før du sender forespørsel.", "error");
-      return;
-    }
-
-    const btn = registerForm.querySelector("button[type='submit']") as HTMLButtonElement;
-    const origText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Sender forespørsel…";
-    try {
-      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: redirectTo,
-          captchaToken: captchaToken || undefined,
-          data: { full_name, phone },
-        },
-      });
-
-      if (error) {
-        showAuthMsg(`Kunne ikke opprette bruker: ${error.message}`, "error");
-        return;
-      }
-
-      registerForm.reset();
-      if (data.session) {
-        await refreshSessionAndRender();
-      } else {
-        setAuthTab("login");
-        showAuthMsg(
-          `Bruker opprettet for ${email}! Sjekk innboksen (og søppelpost) for bekreftelseslenke før du logger inn.`,
-          "success"
-        );
-      }
-    } catch (err) {
-      showAuthMsg(`Nettverksfeil: ${err instanceof Error ? err.message : String(err)}`, "error");
-    } finally {
-      resetTurnstile();
-      btn.disabled = false;
-      btn.textContent = origText;
-    }
-  });
-
-  forgotBtn.addEventListener("click", async () => {
-    const emailInput = loginForm.querySelector("input[name='email']") as HTMLInputElement;
-    const email = sanitizeSingleLine(emailInput.value, 254).toLowerCase();
-    if (!email || !isValidEmail(email)) {
-      showAuthMsg("Skriv inn en gyldig e-postadresse i feltet over først, og trykk «Glemt passord?» igjen.", "info");
-      emailInput.focus();
-      return;
-    }
-    if (turnstileLoadedOk && !captchaToken) {
-      showAuthMsg("Vent et øyeblikk på sikkerhetssjekken (Turnstile) og trykk «Glemt passord?» på nytt.", "error");
-      return;
-    }
-    forgotBtn.disabled = true;
-    try {
-      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}marked/`;
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo,
-        captchaToken: captchaToken || undefined,
-      });
-      if (error) {
-        showAuthMsg(`Kunne ikke sende lenke: ${error.message}`, "error");
-      } else {
-        showAuthMsg("Tilbakestillingslenke er sendt på e-post.", "success");
-      }
-    } finally {
-      resetTurnstile();
-      forgotBtn.disabled = false;
-    }
-  });
-
-  recoveryForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(recoveryForm);
-    const password = String(fd.get("password") ?? "");
-    if (password.length < 8 || password.length > 72) {
-      showAlert(
-        password.length < 8 ? "Passordet må være minst 8 tegn." : "Passordet kan være maks 72 tegn.",
-        "error"
-      );
-      return;
-    }
-    const btn = recoveryForm.querySelector("button[type='submit']") as HTMLButtonElement;
-    btn.disabled = true;
-    const { error } = await supabase.auth.updateUser({ password });
-    btn.disabled = false;
-    if (error) {
-      // Supabase requires an aal2 session to change the password once MFA is enabled.
-      if (error.code === "insufficient_aal") {
-        markPasswordRecovery();
-        redirectToMfa();
-        return;
-      }
-      showAlert(`Kunne ikke oppdatere passord: ${error.message}`, "error");
-      return;
-    }
-    recoveryForm.reset();
-    recoveryPending = false;
-    clearPasswordRecovery();
-    await refreshSessionAndRender();
-    showAlert("Passordet er oppdatert.", "success");
-  });
-
   root.querySelectorAll<HTMLButtonElement>("[data-signout]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       await supabase.auth.signOut();
@@ -484,8 +163,7 @@ export function initMarkedPage() {
       currentProfile = null;
       allListings = [];
       adminActive = false;
-      recoveryPending = false;
-      clearPasswordRecovery();
+      auth.endRecovery();
       adminPanel.hidden = true;
       showAlert("");
       setOnlyView("auth");
@@ -507,24 +185,13 @@ export function initMarkedPage() {
     if (!session?.user) {
       currentUserId = null;
       currentProfile = null;
-      recoveryPending = false;
-      clearPasswordRecovery();
+      auth.endRecovery();
       setOnlyView("auth");
       return;
     }
 
     currentUserId = session.user.id;
-
-    // During a password reset only the code check Supabase itself requires applies,
-    // so an admin without an authenticator can still reset their password first.
-    if (recoveryPending) {
-      if (await mfaChallengePending()) {
-        redirectToMfa();
-        return;
-      }
-    } else if (await redirectIfMfaRequired(currentUserId)) {
-      return;
-    }
+    if (await auth.gate(currentUserId)) return;
     const aal = await getAal();
 
     const { data: profile, error } = await supabase
@@ -535,7 +202,7 @@ export function initMarkedPage() {
 
     // PASSWORD_RECOVERY fires right after the reset link's code is exchanged,
     // usually while the profile request above is still in flight.
-    if (recoveryPending) {
+    if (auth.recoveryPending) {
       setOnlyView("recovery");
       return;
     }
@@ -572,7 +239,7 @@ export function initMarkedPage() {
       } else {
         pendingTitle.textContent = "Venter på godkjenning";
         pendingText.textContent =
-          "Kontoen din er registrert og venter på godkjenning fra administrator i Hamar Pistolklubb. Så snart du er godkjent kan du se og legge ut annonser her.";
+          "Kontoen din er registrert og venter på godkjenning fra administrator i Hamar Pistolklubb. Når du er godkjent, setter du opp tofaktor-innlogging og kan se og legge ut annonser her.";
       }
       return;
     }
@@ -594,7 +261,7 @@ export function initMarkedPage() {
     await loadListings();
   }
 
-  // ---------- Two-factor (handled on the shared /mfa page) ----------
+  // ---------- Two-factor (handled on the shared /innstillinger page) ----------
   async function getAal() {
     const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     return error ? null : data;
@@ -1299,73 +966,10 @@ export function initMarkedPage() {
     }
   });
 
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") {
-      recoveryPending = true;
-      markPasswordRecovery();
-      // Defer: awaiting auth calls inside this callback can deadlock the auth lock.
-      setTimeout(() => void routeRecovery(), 0);
-    }
-  });
-
-  async function routeRecovery() {
-    if (await mfaChallengePending()) {
-      redirectToMfa();
-      return;
-    }
-    setOnlyView("recovery");
-  }
-
-  // ---------- Email link callbacks (PKCE) ----------
-  const AUTH_URL_PARAMS = ["code", "sb_flow_id", "error", "error_code", "error_description"];
-
-  function readAuthLinkProblem(initError: Error | null): string | null {
-    const url = new URL(window.location.href);
-    const hash = new URLSearchParams(url.hash.slice(1));
-    const get = (k: string) => url.searchParams.get(k) ?? hash.get(k);
-
-    if (get("error_code") === "otp_expired") {
-      return "Lenken er utløpt eller allerede brukt. Be om en ny lenke.";
-    }
-    if (initError || get("error") || hash.has("access_token")) {
-      return "Lenken er ugyldig eller fra en eldre e-post. Be om en ny lenke.";
-    }
-    // A successful exchange removes ?code= during initialization, so one that is
-    // still here could not be redeemed: the link was opened in a different browser
-    // than the one that requested it (even if another account is signed in here).
-    if (get("code")) {
-      return "Lenken må åpnes i samme nettleser som du ba om den fra. Har du bekreftet e-posten din, kan du logge inn nå. Glemt passord? Be om en ny lenke her.";
-    }
-    return null;
-  }
-
-  function stripAuthParamsFromUrl() {
-    const url = new URL(window.location.href);
-    const hash = new URLSearchParams(url.hash.slice(1));
-    let changed = false;
-    for (const key of AUTH_URL_PARAMS) {
-      if (url.searchParams.has(key)) {
-        url.searchParams.delete(key);
-        changed = true;
-      }
-    }
-    if (["access_token", "refresh_token", "error", "error_code", "type"].some((k) => hash.has(k))) {
-      url.hash = "";
-      changed = true;
-    }
-    if (changed) window.history.replaceState(window.history.state, "", url.toString());
-  }
-
   async function start() {
-    const { error: initError } = await supabase.auth.initialize();
-    const problem = readAuthLinkProblem(initError);
-    stripAuthParamsFromUrl();
-
+    const problem = await auth.handleEmailLink();
     await refreshSessionAndRender();
-    if (problem) {
-      if (!authView.hidden) showAuthMsg(problem, "error");
-      else showAlert(problem, "error");
-    }
+    if (problem) auth.showLinkProblem(problem);
   }
 
   start();
