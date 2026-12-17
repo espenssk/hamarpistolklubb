@@ -11,7 +11,14 @@ import {
   hasValidImageSignature,
   MAX_IMAGES_PER_POST,
 } from "./imageUpload";
-import { redirectIfMfaRequired } from "./mfaClient";
+import {
+  clearPasswordRecovery,
+  hasPendingPasswordRecovery,
+  markPasswordRecovery,
+  mfaChallengePending,
+  redirectIfMfaRequired,
+  redirectToMfa,
+} from "./mfaClient";
 import { loadTurnstileApi, TURNSTILE_SITE_KEY } from "./turnstile";
 
 interface PendingImage {
@@ -128,6 +135,10 @@ export function initMarkedPage() {
   let lightboxUrls: string[] = [];
   let lightboxIndex = 0;
   let detailListingId: string | null = null;
+  // Admin tools only unlock on an MFA-verified (aal2) session; private.is_admin() enforces the same rule.
+  let adminActive = false;
+  // A password reset may continue here after the code was entered on /mfa.
+  let recoveryPending = hasPendingPasswordRecovery();
 
   // Cloudflare Turnstile state
   let activeAuthTab: "login" | "register" = !registerForm.hidden ? "register" : "login";
@@ -450,12 +461,20 @@ export function initMarkedPage() {
     const { error } = await supabase.auth.updateUser({ password });
     btn.disabled = false;
     if (error) {
+      // Supabase requires an aal2 session to change the password once MFA is enabled.
+      if (error.code === "insufficient_aal") {
+        markPasswordRecovery();
+        redirectToMfa();
+        return;
+      }
       showAlert(`Kunne ikke oppdatere passord: ${error.message}`, "error");
       return;
     }
     recoveryForm.reset();
-    showAlert("Passordet er oppdatert.", "success");
+    recoveryPending = false;
+    clearPasswordRecovery();
     await refreshSessionAndRender();
+    showAlert("Passordet er oppdatert.", "success");
   });
 
   root.querySelectorAll<HTMLButtonElement>("[data-signout]").forEach((btn) => {
@@ -464,6 +483,10 @@ export function initMarkedPage() {
       currentUserId = null;
       currentProfile = null;
       allListings = [];
+      adminActive = false;
+      recoveryPending = false;
+      clearPasswordRecovery();
+      adminPanel.hidden = true;
       showAlert("");
       setOnlyView("auth");
     });
@@ -478,22 +501,44 @@ export function initMarkedPage() {
   // ---------- Profile & Data Loading ----------
   async function refreshSessionAndRender() {
     showAlert("");
+    adminActive = false;
     const { data: sessionData } = await supabase.auth.getSession();
     const session = sessionData.session;
     if (!session?.user) {
       currentUserId = null;
       currentProfile = null;
+      recoveryPending = false;
+      clearPasswordRecovery();
       setOnlyView("auth");
       return;
     }
 
     currentUserId = session.user.id;
-    if (!recoveryInProgress && (await redirectIfMfaRequired(currentUserId))) return;
+
+    // During a password reset only the code check Supabase itself requires applies,
+    // so an admin without an authenticator can still reset their password first.
+    if (recoveryPending) {
+      if (await mfaChallengePending()) {
+        redirectToMfa();
+        return;
+      }
+    } else if (await redirectIfMfaRequired(currentUserId)) {
+      return;
+    }
+    const aal = await getAal();
+
     const { data: profile, error } = await supabase
       .from("profiles")
       .select("*")
       .eq("id", currentUserId)
       .maybeSingle<Profile>();
+
+    // PASSWORD_RECOVERY fires right after the reset link's code is exchanged,
+    // usually while the profile request above is still in flight.
+    if (recoveryPending) {
+      setOnlyView("recovery");
+      return;
+    }
 
     if (error) {
       setOnlyView("pending");
@@ -532,12 +577,14 @@ export function initMarkedPage() {
       return;
     }
 
+    adminActive = profile.role === "admin" && aal?.currentLevel === "aal2";
+
     userSummary.textContent = `${profile.full_name || profile.email}${
       profile.role === "admin" ? " · Administrator" : ""
     }`;
     setOnlyView("board");
 
-    if (profile.role === "admin") {
+    if (adminActive) {
       adminPanel.hidden = false;
       await loadAdminUsers();
     } else {
@@ -545,6 +592,12 @@ export function initMarkedPage() {
     }
 
     await loadListings();
+  }
+
+  // ---------- Two-factor (handled on the shared /mfa page) ----------
+  async function getAal() {
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    return error ? null : data;
   }
 
   // ---------- Admin Approval Panel ----------
@@ -881,7 +934,7 @@ export function initMarkedPage() {
 
     detailBody.append(priceEl, title, meta, desc, seller);
 
-    const canManage = item.user_id === currentUserId || currentProfile?.role === "admin";
+    const canManage = item.user_id === currentUserId || adminActive;
     if (canManage) {
       const manage = document.createElement("section");
       manage.className = "mk-detail-section";
@@ -1246,14 +1299,74 @@ export function initMarkedPage() {
     }
   });
 
-  // A password-reset session must reach the recovery form, not the MFA redirect.
-  let recoveryInProgress = false;
   supabase.auth.onAuthStateChange((event) => {
     if (event === "PASSWORD_RECOVERY") {
-      recoveryInProgress = true;
-      setOnlyView("recovery");
+      recoveryPending = true;
+      markPasswordRecovery();
+      // Defer: awaiting auth calls inside this callback can deadlock the auth lock.
+      setTimeout(() => void routeRecovery(), 0);
     }
   });
 
-  refreshSessionAndRender();
+  async function routeRecovery() {
+    if (await mfaChallengePending()) {
+      redirectToMfa();
+      return;
+    }
+    setOnlyView("recovery");
+  }
+
+  // ---------- Email link callbacks (PKCE) ----------
+  const AUTH_URL_PARAMS = ["code", "sb_flow_id", "error", "error_code", "error_description"];
+
+  function readAuthLinkProblem(initError: Error | null): string | null {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    const get = (k: string) => url.searchParams.get(k) ?? hash.get(k);
+
+    if (get("error_code") === "otp_expired") {
+      return "Lenken er utløpt eller allerede brukt. Be om en ny lenke.";
+    }
+    if (initError || get("error") || hash.has("access_token")) {
+      return "Lenken er ugyldig eller fra en eldre e-post. Be om en ny lenke.";
+    }
+    // A successful exchange removes ?code= during initialization, so one that is
+    // still here could not be redeemed: the link was opened in a different browser
+    // than the one that requested it (even if another account is signed in here).
+    if (get("code")) {
+      return "Lenken må åpnes i samme nettleser som du ba om den fra. Har du bekreftet e-posten din, kan du logge inn nå. Glemt passord? Be om en ny lenke her.";
+    }
+    return null;
+  }
+
+  function stripAuthParamsFromUrl() {
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    let changed = false;
+    for (const key of AUTH_URL_PARAMS) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (["access_token", "refresh_token", "error", "error_code", "type"].some((k) => hash.has(k))) {
+      url.hash = "";
+      changed = true;
+    }
+    if (changed) window.history.replaceState(window.history.state, "", url.toString());
+  }
+
+  async function start() {
+    const { error: initError } = await supabase.auth.initialize();
+    const problem = readAuthLinkProblem(initError);
+    stripAuthParamsFromUrl();
+
+    await refreshSessionAndRender();
+    if (problem) {
+      if (!authView.hidden) showAuthMsg(problem, "error");
+      else showAlert(problem, "error");
+    }
+  }
+
+  start();
 }

@@ -1,6 +1,9 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import "../styles/members.css";
+
+const base = import.meta.env.BASE_URL;
+const mfaHref = `${base}mfa/?next=${encodeURIComponent(`${base}marked/`)}`;
 ---
 
 <Layout
@@ -116,7 +119,7 @@ import "../styles/members.css";
         <span class="mk-member-id" id="mk-user-summary"></span>
         <div class="mk-member-actions">
           <button type="button" class="button" id="mk-new-btn">+ Ny annonse</button>
-          <a class="mk-btn-outline" href={`${import.meta.env.BASE_URL}mfa/`}>Tofaktor</a>
+          <a class="mk-btn-outline" href={mfaHref}>Tofaktor</a>
           <button type="button" class="mk-btn-outline" data-signout>Logg ut</button>
         </div>
       </div>
@@ -357,7 +360,8 @@ import "../styles/members.css";
       if (
         location.hash.includes("access_token") ||
         location.hash.includes("type=recovery") ||
-        location.search.includes("code=")
+        location.search.includes("code=") ||
+        location.href.includes("error_code=")
       ) {
         return true;
       }

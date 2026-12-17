@@ -73,6 +73,9 @@ export interface ForumReply {
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
+    // PKCE: email links carry a one-time ?code= that only the browser which
+    // requested the link can redeem; token-bearing #access_token links are rejected.
+    flowType: "pkce",
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
