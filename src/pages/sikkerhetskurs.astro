@@ -88,8 +88,6 @@ const thanksUrl = Astro.site ? new URL(thanksPath, Astro.site).href : thanksPath
             required
             autocomplete="name"
             maxlength="100"
-            pattern="[A-Za-zÀ-ÖØ-öø-ÿ' \-]+"
-            title="Kun bokstaver, mellomrom, bindestrek og apostrof"
           />
         </div>
 
@@ -146,8 +144,6 @@ const thanksUrl = Astro.site ? new URL(thanksPath, Astro.site).href : thanksPath
               required
               autocomplete="address-level2"
               maxlength="60"
-              pattern="[A-Za-zÀ-ÖØ-öø-ÿ' \-]+"
-              title="Kun bokstaver, mellomrom, bindestrek og apostrof"
             />
           </div>
         </div>
