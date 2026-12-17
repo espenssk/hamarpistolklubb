@@ -636,7 +636,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   .nw-board {
     position: relative;
     z-index: 2;
-    width: min(450px, 100%);
+    width: min(476px, 100%);
     background: #fff;
     color: var(--ink);
     border-radius: 3px;
@@ -759,6 +759,19 @@ const upcomingEvents = (await getCollection("terminliste"))
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--red);
+  }
+
+  /* Desktop only: a bigger picture and more padding make the window ~25px taller. */
+  @media (min-width: 981px) {
+    .nwb-lead {
+      grid-template-columns: 180px 1fr;
+      padding-block: 1.75rem;
+    }
+
+    .nwb-thumb {
+      width: 180px;
+      height: 130px;
+    }
   }
 
   /* Samarbeidspartnere-stripe direkte under hero */
