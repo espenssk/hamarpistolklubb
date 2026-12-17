@@ -19,62 +19,12 @@ import {
   redirectIfMfaRequired,
   redirectToMfa,
 } from "./mfaClient";
+import { loadTurnstileApi, TURNSTILE_SITE_KEY } from "./turnstile";
 
 interface PendingImage {
   id: string;
   file: File;
   previewUrl: string;
-}
-
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGvxguKAmxyThw-t";
-
-interface TurnstileApi {
-  render: (
-    container: HTMLElement,
-    options: {
-      sitekey: string;
-      theme?: "light" | "dark" | "auto";
-      callback?: (token: string) => void;
-      "expired-callback"?: () => void;
-      "error-callback"?: () => void;
-    }
-  ) => string;
-  reset: (widgetId?: string) => void;
-  remove: (widgetId: string) => void;
-}
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
-let turnstileScriptPromise: Promise<TurnstileApi | null> | null = null;
-
-function loadTurnstileApi(): Promise<TurnstileApi | null> {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  if (turnstileScriptPromise) return turnstileScriptPromise;
-
-  turnstileScriptPromise = new Promise((resolve) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      "script[src*='challenges.cloudflare.com/turnstile']"
-    );
-    if (existing) {
-      existing.addEventListener("load", () => resolve(window.turnstile ?? null), { once: true });
-      existing.addEventListener("error", () => resolve(null), { once: true });
-      return;
-    }
-
-    const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    s.async = true;
-    s.defer = true;
-    s.onload = () => resolve(window.turnstile ?? null);
-    s.onerror = () => resolve(null);
-    document.head.appendChild(s);
-  });
-
-  return turnstileScriptPromise;
 }
 
 const TYPE_LABELS: Record<ListingType, string> = {
@@ -147,6 +97,7 @@ export function initMarkedPage() {
   const composerForm = document.getElementById("mk-composer-form") as HTMLFormElement;
   const composerType = document.getElementById("mk-post-type") as HTMLSelectElement;
   const priceGroup = document.getElementById("mk-price-group")!;
+  const priceInput = document.getElementById("mk-post-price") as HTMLInputElement;
   const photoInput = document.getElementById("mk-photo-input") as HTMLInputElement;
   const photoPreviews = document.getElementById("mk-photo-previews")!;
   const photoCountLabel = document.getElementById("mk-photo-count")!;
@@ -160,6 +111,11 @@ export function initMarkedPage() {
   const hideSoldCheckbox = document.getElementById("mk-hide-sold") as HTMLInputElement;
   const listingsGrid = document.getElementById("mk-listings-grid")!;
   const listingsEmpty = document.getElementById("mk-listings-empty")!;
+
+  // Listing detail dialog
+  const detailModal = document.getElementById("mk-detail-modal")!;
+  const detailBody = document.getElementById("mk-detail-body")!;
+  const detailCloseBtn = detailModal.querySelector<HTMLButtonElement>(".mk-icon-close")!;
 
   // Lightbox
   const lightbox = document.getElementById("mk-lightbox")!;
@@ -178,6 +134,7 @@ export function initMarkedPage() {
   let activeTypeFilter = "alle";
   let lightboxUrls: string[] = [];
   let lightboxIndex = 0;
+  let detailListingId: string | null = null;
   // Admin tools only unlock on an MFA-verified (aal2) session; private.is_admin() enforces the same rule.
   let adminActive = false;
   // A password reset may continue here after the code was entered on /mfa.
@@ -813,79 +770,111 @@ export function initMarkedPage() {
       const card = document.createElement("article");
       card.className = `mk-card${item.sold ? " is-sold" : ""}`;
 
-      const imgUrls = (item.images ?? [])
-        .map((p) => signedUrlMap.get(p))
-        .filter((u): u is string => Boolean(u));
-
       const media = document.createElement("div");
       media.className = "mk-card-media";
-
-      if (imgUrls.length > 0) {
-        const imgBtn = document.createElement("button");
-        imgBtn.type = "button";
-        imgBtn.className = "mk-card-imgbtn";
-        imgBtn.setAttribute("aria-label", `Se bilder for ${item.title}`);
-
+      const firstImg = listingImageUrls(item)[0];
+      if (firstImg) {
         const img = document.createElement("img");
-        img.src = imgUrls[0];
-        img.alt = item.title;
+        img.src = firstImg;
+        img.alt = "";
         img.loading = "lazy";
-        imgBtn.append(img);
-
-        if (imgUrls.length > 1) {
-          const countPill = document.createElement("span");
-          countPill.className = "mk-photo-badge";
-          countPill.textContent = `1 / ${imgUrls.length} bilder`;
-          imgBtn.append(countPill);
-        }
-
-        imgBtn.addEventListener("click", () => openLightbox(imgUrls, 0));
-        media.append(imgBtn);
+        img.decoding = "async";
+        media.append(img);
       } else {
         const placeholder = document.createElement("div");
         placeholder.className = "mk-card-noimg";
-        placeholder.textContent = TYPE_LABELS[item.type] ?? "Annonse";
+        placeholder.textContent = "Ingen bilde";
         media.append(placeholder);
       }
-
-      const badges = document.createElement("div");
-      badges.className = "mk-card-badges";
-
-      const typeTag = document.createElement("span");
-      typeTag.className = `mk-tag mk-tag-${item.type}`;
-      typeTag.textContent = item.sold ? "SOLGT" : TYPE_LABELS[item.type] ?? "Selges";
-      badges.append(typeTag);
-
-      const catTag = document.createElement("span");
-      catTag.className = "mk-tag mk-tag-cat";
-      catTag.textContent = item.category;
-      badges.append(catTag);
-
-      media.append(badges);
+      if (item.sold) {
+        const soldTag = document.createElement("span");
+        soldTag.className = "mk-tag mk-tag-sold";
+        soldTag.textContent = "Solgt";
+        media.append(soldTag);
+      }
 
       const body = document.createElement("div");
       body.className = "mk-card-body";
-
-      const topRow = document.createElement("div");
-      topRow.className = "mk-card-top";
 
       const priceEl = document.createElement("span");
       priceEl.className = "mk-price";
       priceEl.textContent = formatPrice(item);
 
-      const dateEl = document.createElement("time");
-      dateEl.className = "mk-date";
-      dateEl.dateTime = item.created_at;
-      dateEl.textContent = formatDate(item.created_at);
-
-      topRow.append(priceEl, dateEl);
-
       const h3 = document.createElement("h3");
-      h3.textContent = item.title;
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "mk-card-open";
+      openBtn.dataset.listingId = item.id;
+      openBtn.textContent = item.title;
+      openBtn.addEventListener("click", () => openDetail(item));
+      h3.append(openBtn);
 
-      const desc = document.createElement("p");
-      desc.className = "mk-desc";
-      desc.textContent = item.description;
+      body.append(priceEl, h3);
+      card.append(media, body);
+      listingsGrid.append(card);
+    }
+  }
+
+  function listingImageUrls(item: Listing): string[] {
+    return (item.images ?? [])
+      .map((p) => signedUrlMap.get(p))
+      .filter((u): u is string => Boolean(u));
+  }
+
+  // ---------- Listing Detail Dialog ----------
+  function buildContactLinks(item: Listing): HTMLElement {
+    const contacts = document.createElement("div");
+    contacts.className = "mk-seller-links";
+    if (item.profiles?.email && isValidEmail(item.profiles.email.trim().toLowerCase())) {
+      const cleanMail = item.profiles.email.trim().toLowerCase();
+      const mail = document.createElement("a");
+      mail.href = `mailto:${encodeURIComponent(cleanMail)}?subject=${encodeURIComponent(`HPK Marked: ${item.title}`)}`;
+      mail.textContent = cleanMail;
+      contacts.append(mail);
+    }
+    if (item.profiles?.phone) {
+      const dial = item.profiles.phone.replace(/[^0-9+]/g, "");
+      if (dial.length >= 5) {
+        const tel = document.createElement("a");
+        tel.href = `tel:${dial}`;
+        tel.textContent = item.profiles.phone;
+        contacts.append(tel);
+      }
+    }
+    if (!contacts.childElementCount) {
+      const none = document.createElement("span");
+      none.className = "mk-muted";
+      none.textContent = "Ingen kontaktinfo oppgitt.";
+      contacts.append(none);
+    }
+    return contacts;
+  }
+
+  function renderDetail(item: Listing) {
+    detailBody.replaceChildren();
+    const imgUrls = listingImageUrls(item);
+
+    if (imgUrls.length > 0) {
+      const gallery = document.createElement("div");
+      gallery.className = "mk-detail-gallery";
+
+      let current = 0;
+      const mainBtn = document.createElement("button");
+      mainBtn.type = "button";
+      mainBtn.className = "mk-detail-main";
+      const mainImg = document.createElement("img");
+      mainImg.alt = "";
+      mainBtn.append(mainImg);
+      mainBtn.addEventListener("click", () => openLightbox(imgUrls, current));
+      gallery.append(mainBtn);
+
+      const thumbs: HTMLButtonElement[] = [];
+      const show = (idx: number) => {
+        current = idx;
+        mainImg.src = imgUrls[idx];
+        mainBtn.setAttribute("aria-label", `Forstørr bilde ${idx + 1} av ${imgUrls.length}`);
+        thumbs.forEach((t, i) => t.setAttribute("aria-current", String(i === idx)));
+      };
 
       if (imgUrls.length > 1) {
         const strip = document.createElement("div");
@@ -897,71 +886,105 @@ export function initMarkedPage() {
           const tImg = document.createElement("img");
           tImg.src = u;
           tImg.alt = "";
-          tImg.loading = "lazy";
           tBtn.append(tImg);
-          tBtn.addEventListener("click", () => openLightbox(imgUrls, idx));
+          tBtn.addEventListener("click", () => show(idx));
+          thumbs.push(tBtn);
           strip.append(tBtn);
         });
-        body.append(topRow, h3, desc, strip);
-      } else {
-        body.append(topRow, h3, desc);
+        gallery.append(strip);
       }
+      show(0);
+      detailBody.append(gallery);
+    }
 
-      const foot = document.createElement("div");
-      foot.className = "mk-card-foot";
+    const priceEl = document.createElement("span");
+    priceEl.className = "mk-price mk-detail-price";
+    priceEl.textContent = formatPrice(item);
 
-      const seller = document.createElement("div");
-      seller.className = "mk-seller";
-      const sellerName = document.createElement("strong");
-      sellerName.textContent = item.profiles?.full_name || "Klubbmedlem";
-      seller.append(sellerName);
+    const title = document.createElement("h3");
+    title.id = "mk-detail-title";
+    title.className = "mk-detail-title";
+    title.textContent = item.title;
 
-      const contacts = document.createElement("div");
-      contacts.className = "mk-seller-links";
-      if (item.profiles?.email && isValidEmail(item.profiles.email.trim().toLowerCase())) {
-        const cleanMail = item.profiles.email.trim().toLowerCase();
-        const mail = document.createElement("a");
-        mail.href = `mailto:${encodeURIComponent(cleanMail)}?subject=${encodeURIComponent(`HPK Marked: ${item.title}`)}`;
-        mail.textContent = cleanMail;
-        contacts.append(mail);
-      }
-      if (item.profiles?.phone) {
-        const dial = item.profiles.phone.replace(/[^0-9+]/g, "");
-        if (dial.length >= 5) {
-          const tel = document.createElement("a");
-          tel.href = `tel:${dial}`;
-          tel.textContent = item.profiles.phone;
-          contacts.append(tel);
-        }
-      }
-      seller.append(contacts);
-      foot.append(seller);
+    const meta = document.createElement("div");
+    meta.className = "mk-detail-meta";
+    const typeTag = document.createElement("span");
+    typeTag.className = item.sold ? "mk-tag mk-tag-sold" : `mk-tag mk-tag-${item.type}`;
+    typeTag.textContent = item.sold ? "Solgt" : TYPE_LABELS[item.type] ?? "Selges";
+    const catTag = document.createElement("span");
+    catTag.className = "mk-tag mk-tag-cat";
+    catTag.textContent = item.category;
+    const dateEl = document.createElement("time");
+    dateEl.className = "mk-date";
+    dateEl.dateTime = item.created_at;
+    dateEl.textContent = `Lagt ut ${formatDate(item.created_at)}`;
+    meta.append(typeTag, catTag, dateEl);
 
-      const canManage = item.user_id === currentUserId || adminActive;
-      if (canManage) {
-        const manageRow = document.createElement("div");
-        manageRow.className = "mk-owner-actions";
+    const desc = document.createElement("p");
+    desc.className = "mk-desc";
+    desc.textContent = item.description;
 
-        const soldBtn = document.createElement("button");
-        soldBtn.type = "button";
-        soldBtn.className = "mk-btn-outline mk-btn-sm";
-        soldBtn.textContent = item.sold ? "Merk som aktiv" : "Marker solgt";
-        soldBtn.addEventListener("click", () => toggleSold(item));
+    const seller = document.createElement("section");
+    seller.className = "mk-detail-section";
+    const sellerHeading = document.createElement("h4");
+    sellerHeading.textContent = item.type === "onskes_kjopt" ? "Kontakt kjøper" : "Kontakt selger";
+    const sellerName = document.createElement("strong");
+    sellerName.textContent = item.profiles?.full_name || "Klubbmedlem";
+    seller.append(sellerHeading, sellerName, buildContactLinks(item));
 
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "mk-btn-outline mk-btn-sm mk-btn-danger";
-        delBtn.textContent = "Slett annonse";
-        delBtn.addEventListener("click", () => deleteListing(item));
+    detailBody.append(priceEl, title, meta, desc, seller);
 
-        manageRow.append(soldBtn, delBtn);
-        foot.append(manageRow);
-      }
+    const canManage = item.user_id === currentUserId || adminActive;
+    if (canManage) {
+      const manage = document.createElement("section");
+      manage.className = "mk-detail-section";
+      const manageHeading = document.createElement("h4");
+      manageHeading.textContent = item.user_id === currentUserId ? "Din annonse" : "Administrer";
 
-      card.append(media, body, foot);
-      listingsGrid.append(card);
+      const manageRow = document.createElement("div");
+      manageRow.className = "mk-owner-actions";
+
+      const soldBtn = document.createElement("button");
+      soldBtn.type = "button";
+      soldBtn.className = "mk-btn-outline mk-btn-sm";
+      soldBtn.textContent = item.sold ? "Merk som aktiv" : "Marker solgt";
+      soldBtn.addEventListener("click", () => toggleSold(item));
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "mk-btn-outline mk-btn-sm mk-btn-danger";
+      delBtn.textContent = "Slett annonse";
+      delBtn.addEventListener("click", () => deleteListing(item));
+
+      manageRow.append(soldBtn, delBtn);
+      manage.append(manageHeading, manageRow);
+      detailBody.append(manage);
     }
   }
+
+  function openDetail(item: Listing) {
+    detailListingId = item.id;
+    renderDetail(item);
+    detailModal.hidden = false;
+    detailBody.scrollTop = 0;
+    document.body.style.overflow = "hidden";
+    detailCloseBtn.focus();
+  }
+
+  function closeDetail() {
+    if (detailModal.hidden) return;
+    detailModal.hidden = true;
+    document.body.style.overflow = "";
+    const id = detailListingId;
+    detailListingId = null;
+    if (id) {
+      listingsGrid.querySelector<HTMLButtonElement>(`[data-listing-id="${CSS.escape(id)}"]`)?.focus();
+    }
+  }
+
+  detailModal.querySelectorAll("[data-detail-close]").forEach((el) => {
+    el.addEventListener("click", closeDetail);
+  });
 
   typeFilterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -987,6 +1010,7 @@ export function initMarkedPage() {
     }
     item.sold = !item.sold;
     renderListings();
+    if (detailListingId === item.id) renderDetail(item);
   }
 
   async function deleteListing(item: Listing) {
@@ -1003,6 +1027,7 @@ export function initMarkedPage() {
     }
 
     allListings = allListings.filter((l) => l.id !== item.id);
+    if (detailListingId === item.id) closeDetail();
     renderListings();
     showAlert("Annonsen er slettet.", "success");
   }
@@ -1033,6 +1058,11 @@ export function initMarkedPage() {
 
   composerType.addEventListener("change", () => {
     priceGroup.hidden = composerType.value === "gis_bort";
+  });
+
+  priceInput.addEventListener("input", () => {
+    const digits = priceInput.value.replace(/\D/g, "");
+    if (digits !== priceInput.value) priceInput.value = digits;
   });
 
   photoInput.addEventListener("change", async () => {
@@ -1207,7 +1237,8 @@ export function initMarkedPage() {
 
   function closeLightbox() {
     lightbox.hidden = true;
-    document.body.style.overflow = "";
+    // The detail dialog may still be open underneath and needs the scroll lock.
+    document.body.style.overflow = detailModal.hidden ? "" : "hidden";
   }
 
   function updateLightbox() {
@@ -1255,6 +1286,7 @@ export function initMarkedPage() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!lightbox.hidden) closeLightbox();
+      else if (!detailModal.hidden) closeDetail();
       else if (!composerModal.hidden) closeComposer();
     } else if (!lightbox.hidden && lightboxUrls.length > 1) {
       if (e.key === "ArrowLeft") {

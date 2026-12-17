@@ -315,7 +315,7 @@ const upcomingEvents = (await getCollection("terminliste"))
 
       <div class="regular">
         <b>Fast trening</b>
-        <span>Tirsdag 18:00–20:30 · Lørdag 13:00–16:30 · <a href={withBase("/skytebane/#kalender")} style="color: var(--gold);">Se åpne og stengte dager &rarr;</a></span>
+        <span>Tirsdag 18:00–20:30 · Lørdag 13:00–16:30 · <a href={withBase("/skytebane/#kalender")} style="color: var(--gold);">Se åpningstider &rarr;</a></span>
       </div>
     </div>
   </section>
@@ -558,7 +558,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   .hero-copy {
     position: relative;
     padding: clamp(1.8rem, 3.8vw, 3rem) clamp(1.5rem, 3.5vw, 3rem) clamp(1.8rem, 3.8vw, 3rem)
-      max(clamp(1rem, 4vw, 2rem), calc((100vw - var(--max)) / 2));
+      max(var(--gutter), calc((100vw - var(--max)) / 2));
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -646,7 +646,7 @@ const upcomingEvents = (await getCollection("terminliste"))
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    padding: 1.4rem max(clamp(1rem, 4vw, 2rem), calc((100vw - var(--max)) / 2)) 1.4rem 1.25rem;
+    padding: 1.4rem max(var(--gutter), calc((100vw - var(--max)) / 2)) 1.4rem 1.25rem;
   }
 
   /* Nyhetsvindu 02E: Hvitt Aktuelt-vindu */
@@ -695,11 +695,6 @@ const upcomingEvents = (await getCollection("terminliste"))
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--red);
-    text-decoration: none;
-  }
-
-  .nwb-all:hover {
-    text-decoration: underline;
   }
 
   .nwb-lead {
@@ -1015,11 +1010,6 @@ const upcomingEvents = (await getCollection("terminliste"))
     min-height: 38px;
     font-weight: 600;
     color: var(--red);
-    text-decoration: none;
-  }
-
-  .qr-docs a:hover {
-    text-decoration: underline;
   }
 
   .qr-foot {
@@ -1420,11 +1410,11 @@ const upcomingEvents = (await getCollection("terminliste"))
     }
 
     .hero-copy {
-      padding: 1.85rem clamp(1rem, 4vw, 2rem) 1rem;
+      padding: 1.85rem var(--gutter) 1rem;
     }
 
     .hero-media {
-      padding: 0.5rem clamp(1rem, 4vw, 2rem) 1.6rem;
+      padding: 0.5rem var(--gutter) 1.6rem;
       justify-content: stretch;
     }
 
@@ -1457,7 +1447,7 @@ const upcomingEvents = (await getCollection("terminliste"))
 
   @media (max-width: 640px) {
     .hero-copy {
-      padding: 1.05rem 1rem 0.7rem;
+      padding: 1.05rem var(--gutter) 0.7rem;
     }
 
     .hero h1 {
@@ -1497,7 +1487,7 @@ const upcomingEvents = (await getCollection("terminliste"))
     }
 
     .hero-media {
-      padding: 0.25rem 1rem 1.05rem;
+      padding: 0.25rem var(--gutter) 1.05rem;
     }
 
     .nwb-head {

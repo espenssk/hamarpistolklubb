@@ -23,9 +23,9 @@ const slides = [
 ];
 
 const schedule = getRangeSchedule();
-const closedDays = schedule.filter((d) => !d.open);
 const seasonIcsHref = buildOpenSeasonICS(schedule);
 
+// Group every season month (even fully closed ones) so month paging stays continuous; only open days are rendered.
 const monthsMap = new Map<string, { title: string; days: RangeDay[] }>();
 for (const d of schedule) {
   let group = monthsMap.get(d.monthKey);
@@ -33,14 +33,14 @@ for (const d of schedule) {
     group = { title: d.monthTitle, days: [] };
     monthsMap.set(d.monthKey, group);
   }
-  group.days.push(d);
+  if (d.open) group.days.push(d);
 }
 const monthGroups = [...monthsMap.entries()];
 ---
 
 <Layout
   title="Skytebane"
-  description="Åpningstider, stengte dager og fasiliteter på Hamar Pistolklubbs innendørsbane i Ankerskogen svømmehall."
+  description="Åpningstider og fasiliteter på Hamar Pistolklubbs innendørsbane i Ankerskogen svømmehall."
   eyebrow="Innendørsbane · Ankerskogen svømmehall"
   heading="Ankerskogen, Hamar"
   lead="Vår innendørsbane ligger i kjelleren på Ankerskogen svømmehall. Vi skyter fra slutten av august til slutten av april med kaliber fra .22LR til 9mm samt luftpistol."
@@ -54,7 +54,7 @@ const monthGroups = [...monthsMap.entries()];
 
   <section class="schedule-section" aria-labelledby="schedule-heading">
     <h2 class="h-section" id="schedule-heading">Faste treningstider</h2>
-    <p class="schedule-sub">Innesesong 25. august 2026 – 27. april 2027 (se kalenderen under for stengte dager).</p>
+    <p class="schedule-sub">Innesesong 25. august 2026 – 27. april 2027 (se kalenderen under for åpne treningsdager).</p>
 
     <table class="schedule-table">
       <caption class="sr-only">Treningstider på Ankerskogen</caption>
@@ -80,72 +80,52 @@ const monthGroups = [...monthsMap.entries()];
   <section class="cal-section" id="kalender" aria-labelledby="cal-heading">
     <div class="cal-head">
       <div>
-        <h2 class="h-section" id="cal-heading">Åpningstider &amp; stengte dager</h2>
-        <p class="schedule-sub">Sesongkalender ({SEASON_LABEL}) – tirsdager og lørdager på Ankerskogen.</p>
+        <h2 class="h-section" id="cal-heading">Åpningstider</h2>
+        <p class="schedule-sub">Sesongkalender ({SEASON_LABEL}) – åpne treninger tirsdager og lørdager på Ankerskogen.</p>
       </div>
       <a class="btn btn-black cal-ics-btn" href={seasonIcsHref} download="ankerskogen-treninger-2026-2027.ics">
         + Åpne treninger i kalender (.ics)
       </a>
     </div>
 
-    <aside class="closed-banner" id="closed-upcoming-banner" aria-label="Stengte treningsdager">
-      <div class="closed-banner-title">
-        <span class="closed-dot" aria-hidden="true"></span>
-        <strong id="closed-banner-heading">Stengte dager fremover (ingen ordinær trening)</strong>
-      </div>
-      <ul class="closed-chips" id="closed-chips-list">
-        {closedDays.map((d) => (
-          <li data-closed-iso={d.iso}>
-            <strong>{d.weekdayShort} {d.dayNum}. {d.monthShort}</strong>
-            <span>{d.closedReason}</span>
-          </li>
-        ))}
-      </ul>
-    </aside>
-
-    <div class="cal-toolbar" role="toolbar" aria-label="Filtrer sesongkalender">
-      <div class="cal-pills">
-        <button type="button" data-cal-filter="upcoming" aria-pressed="true">Kommende dager</button>
-        <button type="button" data-cal-filter="closed" aria-pressed="false">Kun stengte dager</button>
-        <button type="button" data-cal-filter="all" aria-pressed="false">Hele sesongen</button>
-      </div>
+    <div class="cal-nav" id="cal-nav" hidden>
+      <button type="button" class="cal-nav-btn" id="cal-prev" aria-label="Vis forrige måned">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        Forrige
+      </button>
+      <p class="cal-range" id="cal-range" aria-live="polite"></p>
+      <button type="button" class="cal-nav-btn" id="cal-next" aria-label="Vis neste måned">
+        Neste
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
     </div>
 
     <div class="cal-months" id="cal-months">
       {monthGroups.map(([monthKey, group]) => (
-        <section class="cal-month" data-month-key={monthKey}>
+        <section class="cal-month" data-month-key={monthKey} data-month-title={group.title}>
           <h3>{group.title}</h3>
-          <ul class="cal-days">
-            {group.days.map((d) => (
-              <li
-                class:list={["cal-day", d.open ? "is-open" : "is-closed"]}
-                data-day-iso={d.iso}
-                data-day-open={String(d.open)}
-              >
-                <div class="cal-date">
-                  <span class="cal-wd">{d.weekdayShort}</span>
-                  <strong class="cal-num">{d.dayNum}. {d.monthShort}</strong>
-                </div>
-                <div class="cal-info">
-                  {d.open ? (
-                    <>
-                      <strong class="cal-hours">{d.hours}</strong>
-                      <span class="cal-note">{d.entryNote}</span>
-                    </>
-                  ) : (
-                    <strong class="cal-reason">{d.closedReason}</strong>
-                  )}
-                </div>
-                <span class:list={["cal-badge", d.open ? "badge-open" : "badge-closed"]}>
-                  {d.open ? "Åpen" : "Stengt"}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {group.days.length > 0 ? (
+            <ul class="cal-days">
+              {group.days.map((d) => (
+                <li class="cal-day" data-day-iso={d.iso}>
+                  <div class="cal-date">
+                    <span class="cal-wd">{d.weekdayShort}</span>
+                    <strong class="cal-num">{d.dayNum}. {d.monthShort}</strong>
+                  </div>
+                  <div class="cal-info">
+                    <strong class="cal-hours">{d.hours}</strong>
+                    <span class="cal-note">{d.entryNote}</span>
+                  </div>
+                  <span class="cal-badge">Neste trening</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="cal-month-empty">Ingen åpne treninger denne måneden.</p>
+          )}
         </section>
       ))}
     </div>
-    <p class="card" id="cal-empty" hidden>Ingen dager å vise for valgt filter.</p>
   </section>
 
   <section class="media-section" aria-labelledby="find-heading">
@@ -206,73 +186,68 @@ const monthGroups = [...monthsMap.entries()];
     }
   }
 
+  const VISIBLE_MONTHS = 2;
+
   function initRangeCalendar() {
     const container = document.getElementById("cal-months");
-    if (!container) return;
+    const nav = document.getElementById("cal-nav");
+    const prevBtn = document.getElementById("cal-prev") as HTMLButtonElement | null;
+    const nextBtn = document.getElementById("cal-next") as HTMLButtonElement | null;
+    const rangeLabel = document.getElementById("cal-range");
+    if (!container || !nav || !prevBtn || !nextBtn || !rangeLabel) return;
+    if (container.dataset.calReady === "true") return;
+    container.dataset.calReady = "true";
+
+    const months = [...container.querySelectorAll<HTMLElement>(".cal-month")];
+    if (months.length === 0) return;
 
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
     const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const currentMonthKey = todayIso.slice(0, 7);
 
-    // Highlight next upcoming day & filter closed-upcoming chips to today onwards
     let nextMarked = false;
     container.querySelectorAll<HTMLElement>("[data-day-iso]").forEach((row) => {
       const iso = row.dataset.dayIso ?? "";
-      row.classList.remove("is-next");
-      if (!nextMarked && iso >= todayIso && row.dataset.dayOpen === "true") {
-        row.classList.add("is-next");
-        nextMarked = true;
+      const isNext = !nextMarked && iso >= todayIso;
+      row.classList.toggle("is-past", iso < todayIso);
+      row.classList.toggle("is-next", isNext);
+      if (isNext) nextMarked = true;
+    });
+
+    // Start at the current month; before the season use its first month, after it the last two.
+    const maxStart = Math.max(0, months.length - VISIBLE_MONTHS);
+    const currentIndex = months.findIndex((m) => (m.dataset.monthKey ?? "") >= currentMonthKey);
+    const minStart = currentIndex === -1 ? maxStart : Math.min(currentIndex, maxStart);
+    let start = minStart;
+
+    function render() {
+      months.forEach((m, i) => {
+        m.hidden = i < start || i >= start + VISIBLE_MONTHS;
+      });
+      prevBtn!.disabled = start <= minStart;
+      nextBtn!.disabled = start >= maxStart;
+      rangeLabel!.textContent = months
+        .slice(start, start + VISIBLE_MONTHS)
+        .map((m) => m.dataset.monthTitle ?? "")
+        .join(" – ");
+    }
+
+    prevBtn.addEventListener("click", () => {
+      if (start > minStart) {
+        start--;
+        render();
+      }
+    });
+    nextBtn.addEventListener("click", () => {
+      if (start < maxStart) {
+        start++;
+        render();
       }
     });
 
-    const chips = document.querySelectorAll<HTMLElement>("[data-closed-iso]");
-    let upcomingClosedCount = 0;
-    chips.forEach((chip) => {
-      const upcoming = (chip.dataset.closedIso ?? "") >= todayIso;
-      chip.hidden = !upcoming;
-      if (upcoming) upcomingClosedCount++;
-    });
-    if (upcomingClosedCount === 0) {
-      // If viewing after the season ended, show all closed days in the banner for reference
-      chips.forEach((chip) => (chip.hidden = false));
-      const heading = document.getElementById("closed-banner-heading");
-      if (heading) heading.textContent = "Stengte dager i sesongen (ingen ordinær trening)";
-    }
-
-    const filterBtns = document.querySelectorAll<HTMLButtonElement>("[data-cal-filter]");
-    const emptyEl = document.getElementById("cal-empty");
-
-    function applyCalFilter(mode: string) {
-      filterBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.calFilter === mode)));
-      let totalVisible = 0;
-
-      container!.querySelectorAll<HTMLElement>(".cal-month").forEach((monthSec) => {
-        let monthVisible = 0;
-        monthSec.querySelectorAll<HTMLElement>("[data-day-iso]").forEach((row) => {
-          const iso = row.dataset.dayIso ?? "";
-          const isOpen = row.dataset.dayOpen === "true";
-          let show = true;
-          if (mode === "upcoming") show = iso >= todayIso;
-          else if (mode === "closed") show = !isOpen;
-          row.hidden = !show;
-          if (show) monthVisible++;
-        });
-        monthSec.hidden = monthVisible === 0;
-        totalVisible += monthVisible;
-      });
-
-      if (emptyEl) emptyEl.hidden = totalVisible > 0;
-    }
-
-    // Default to "upcoming" while within the season, otherwise "all"
-    const defaultMode = todayIso <= "2027-04-27" ? "upcoming" : "all";
-    applyCalFilter(defaultMode);
-
-    filterBtns.forEach((btn) => {
-      if (btn.dataset.calBound === "true") return;
-      btn.dataset.calBound = "true";
-      btn.addEventListener("click", () => applyCalFilter(btn.dataset.calFilter ?? "all"));
-    });
+    nav.hidden = false;
+    render();
   }
 
   function setupSkytebane() {
@@ -321,7 +296,7 @@ const monthGroups = [...monthsMap.entries()];
 
   .cal-section {
     margin-bottom: 3rem;
-    scroll-margin-top: 90px;
+    scroll-margin-top: 120px;
   }
 
   .cal-head {
@@ -342,96 +317,59 @@ const monthGroups = [...monthsMap.entries()];
     padding: 0.65rem 1rem;
   }
 
-  .closed-banner {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-left: 6px solid var(--red);
-    border-radius: var(--radius);
-    padding: 1.1rem 1.25rem;
-    margin-bottom: 1.4rem;
-  }
-
-  .closed-banner-title {
+  .cal-nav {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
-    font: 700 1rem/1.2 var(--cond);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #991b1b;
-    margin-bottom: 0.75rem;
-  }
-
-  .closed-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--red);
-    flex: none;
-  }
-
-  .closed-chips {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 0.55rem;
-  }
-
-  .closed-chips li {
-    background: #fff;
-    border: 1px solid #fecaca;
-    border-radius: 3px;
-    padding: 0.5rem 0.75rem;
-    display: grid;
-    gap: 0.1rem;
-  }
-
-  .closed-chips li[hidden] {
-    display: none;
-  }
-
-  .closed-chips strong {
-    font: 700 0.95rem/1.2 var(--cond);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--red-dark);
-  }
-
-  .closed-chips span {
-    font-size: 0.84rem;
-    color: #555;
-  }
-
-  .cal-toolbar {
+    justify-content: space-between;
+    gap: 0.75rem;
     margin-bottom: 1.25rem;
   }
 
-  .cal-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+  .cal-nav[hidden] {
+    display: none;
   }
 
-  .cal-pills button {
+  .cal-nav-btn {
     appearance: none;
-    border: 1px solid var(--line);
-    background: var(--stone);
-    color: var(--ink);
-    min-height: 40px;
-    padding: 0 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 2px solid var(--ink);
     border-radius: 3px;
-    font: 700 0.86rem/1 var(--cond);
+    background: #fff;
+    color: var(--ink);
+    font: 700 0.9rem/1 var(--cond);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
   }
 
-  .cal-pills button[aria-pressed="true"] {
+  .cal-nav-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .cal-nav-btn:hover:not(:disabled) {
     background: var(--black);
     border-color: var(--black);
     color: #fff;
+  }
+
+  .cal-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .cal-range {
+    margin: 0;
+    text-align: center;
+    font: 700 1.05rem/1.2 var(--cond);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .cal-months {
@@ -449,8 +387,7 @@ const monthGroups = [...monthsMap.entries()];
     overflow: hidden;
   }
 
-  .cal-month[hidden],
-  .cal-day[hidden] {
+  .cal-month[hidden] {
     display: none;
   }
 
@@ -487,9 +424,14 @@ const monthGroups = [...monthsMap.entries()];
     border-left: 4px solid #16a34a;
   }
 
-  .cal-day.is-closed {
-    background: #fef2f2;
-    border-left: 4px solid var(--red);
+  .cal-day.is-past {
+    opacity: 0.45;
+  }
+
+  .cal-month-empty {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    color: var(--gray);
   }
 
   .cal-date {
@@ -526,12 +468,6 @@ const monthGroups = [...monthsMap.entries()];
     color: var(--gray);
   }
 
-  .cal-reason {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #991b1b;
-  }
-
   .cal-badge {
     font: 700 0.72rem/1 var(--cond);
     letter-spacing: 0.12em;
@@ -539,16 +475,12 @@ const monthGroups = [...monthsMap.entries()];
     padding: 0.28rem 0.52rem;
     border-radius: 2px;
     white-space: nowrap;
-  }
-
-  .badge-open {
     background: #dcfce7;
     color: #166534;
   }
 
-  .badge-closed {
-    background: var(--red);
-    color: #fff;
+  .cal-day:not(.is-next) .cal-badge {
+    display: none;
   }
 
   @media (max-width: 900px) {
