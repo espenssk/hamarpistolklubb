@@ -45,7 +45,8 @@ export type ForumCategory = "generelt" | "arrangementer";
 
 export interface ForumThread {
   id: string;
-  user_id: string;
+  /** null when the author's account has been deleted (shown as «Tidligere medlem»). */
+  user_id: string | null;
   author_name: string;
   category: ForumCategory;
   title: string;
@@ -64,7 +65,8 @@ export interface ForumReply {
   id: string;
   thread_id: string;
   parent_id: string | null;
-  user_id: string;
+  /** null when the author's account has been deleted (shown as «Tidligere medlem»). */
+  user_id: string | null;
   author_name: string;
   body: string;
   created_at: string;
