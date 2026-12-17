@@ -55,6 +55,15 @@ function formatDate(iso: string): string {
   }
 }
 
+// Mirrors the Supabase Auth password policy (min. 12 characters, letters and digits).
+const PASSWORD_RULE = "Passordet må ha minst 12 tegn og inneholde både bokstaver (a–z) og tall.";
+
+function passwordProblem(password: string): string | null {
+  if (password.length > 72) return "Passordet kan være maks 72 tegn.";
+  if (password.length < 12 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return PASSWORD_RULE;
+  return null;
+}
+
 export function initMarkedPage() {
   const root = document.getElementById("marked-app");
   if (!root || root.dataset.ready === "true") return;
@@ -363,11 +372,9 @@ export function initMarkedPage() {
       markInvalid(phoneInput, "Ugyldig telefonnummer – bruk kun tall, mellomrom og evt. +47.");
       return;
     }
-    if (password.length < 8 || password.length > 72) {
-      markInvalid(
-        passwordInput,
-        password.length < 8 ? "Passordet må være minst 8 tegn." : "Passordet kan være maks 72 tegn."
-      );
+    const passwordError = passwordProblem(password);
+    if (passwordError) {
+      markInvalid(passwordInput, passwordError);
       return;
     }
     if (turnstileLoadedOk && !captchaToken) {
@@ -392,7 +399,10 @@ export function initMarkedPage() {
       });
 
       if (error) {
-        showAuthMsg(`Kunne ikke opprette bruker: ${error.message}`, "error");
+        showAuthMsg(
+          error.code === "weak_password" ? PASSWORD_RULE : `Kunne ikke opprette bruker: ${error.message}`,
+          "error"
+        );
         return;
       }
 
@@ -449,11 +459,9 @@ export function initMarkedPage() {
     e.preventDefault();
     const fd = new FormData(recoveryForm);
     const password = String(fd.get("password") ?? "");
-    if (password.length < 8 || password.length > 72) {
-      showAlert(
-        password.length < 8 ? "Passordet må være minst 8 tegn." : "Passordet kan være maks 72 tegn.",
-        "error"
-      );
+    const passwordError = passwordProblem(password);
+    if (passwordError) {
+      showAlert(passwordError, "error");
       return;
     }
     const btn = recoveryForm.querySelector("button[type='submit']") as HTMLButtonElement;
@@ -467,7 +475,10 @@ export function initMarkedPage() {
         redirectToMfa();
         return;
       }
-      showAlert(`Kunne ikke oppdatere passord: ${error.message}`, "error");
+      showAlert(
+        error.code === "weak_password" ? PASSWORD_RULE : `Kunne ikke oppdatere passord: ${error.message}`,
+        "error"
+      );
       return;
     }
     recoveryForm.reset();
@@ -572,7 +583,7 @@ export function initMarkedPage() {
       } else {
         pendingTitle.textContent = "Venter på godkjenning";
         pendingText.textContent =
-          "Kontoen din er registrert og venter på godkjenning fra administrator i Hamar Pistolklubb. Så snart du er godkjent kan du se og legge ut annonser her.";
+          "Kontoen din er registrert og venter på godkjenning fra administrator i Hamar Pistolklubb. Når du er godkjent, setter du opp tofaktor-innlogging og kan se og legge ut annonser her.";
       }
       return;
     }

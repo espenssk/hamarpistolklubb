@@ -64,7 +64,8 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}ma
 
       <form class="mk-form" id="mk-register-form" novalidate hidden>
         <p class="mk-hint">
-          Nye kontoer godkjennes av administrator før du får tilgang til annonser.
+          Nye kontoer godkjennes av administrator før du får tilgang til annonser. Når kontoen er godkjent,
+          må du sette opp tofaktor-innlogging med en autentiseringsapp på mobilen.
         </p>
         <label class="mk-field">
           <span>Fullt navn *</span>
@@ -79,8 +80,8 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}ma
           <input type="tel" name="phone" autocomplete="tel" maxlength="25" pattern="[0-9+ ()\-]*" placeholder="900 00 000" />
         </label>
         <label class="mk-field">
-          <span>Passord * (8–72 tegn)</span>
-          <input type="password" name="password" autocomplete="new-password" required minlength="8" maxlength="72" placeholder="Minst 8 tegn" />
+          <span>Passord * (minst 12 tegn, med bokstaver og tall)</span>
+          <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="72" placeholder="Minst 12 tegn" />
         </label>
         <div class="mk-turnstile" id="mk-register-turnstile"></div>
         <div class="mk-form-actions">
@@ -94,8 +95,8 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}ma
       <h2>Velg nytt passord</h2>
       <form class="mk-form" id="mk-recovery-form">
         <label class="mk-field">
-          <span>Nytt passord (8–72 tegn)</span>
-          <input type="password" name="password" autocomplete="new-password" required minlength="8" maxlength="72" />
+          <span>Nytt passord (minst 12 tegn, med bokstaver og tall)</span>
+          <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="72" />
         </label>
         <button type="submit" class="button">Lagre nytt passord</button>
       </form>
