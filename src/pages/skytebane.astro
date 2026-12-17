@@ -25,7 +25,7 @@ const slides = [
 const schedule = getRangeSchedule();
 const seasonIcsHref = buildOpenSeasonICS(schedule);
 
-// Group every season month (even fully closed ones) so month paging stays continuous; only open days are rendered.
+// Group every season month so month paging stays continuous; closed days are shown in red.
 const monthsMap = new Map<string, { title: string; days: RangeDay[] }>();
 for (const d of schedule) {
   let group = monthsMap.get(d.monthKey);
@@ -33,14 +33,14 @@ for (const d of schedule) {
     group = { title: d.monthTitle, days: [] };
     monthsMap.set(d.monthKey, group);
   }
-  if (d.open) group.days.push(d);
+  group.days.push(d);
 }
 const monthGroups = [...monthsMap.entries()];
 ---
 
 <Layout
   title="Skytebane"
-  description="Åpningstider og fasiliteter på Hamar Pistolklubbs innendørsbane i Ankerskogen svømmehall."
+  description="Åpningstider, stengte dager og fasiliteter på Hamar Pistolklubbs innendørsbane i Ankerskogen svømmehall."
   eyebrow="Innendørsbane · Ankerskogen svømmehall"
   heading="Ankerskogen, Hamar"
   lead="Vår innendørsbane ligger i kjelleren på Ankerskogen svømmehall. Vi skyter fra slutten av august til slutten av april med kaliber fra .22LR til 9mm samt luftpistol."
@@ -54,7 +54,7 @@ const monthGroups = [...monthsMap.entries()];
 
   <section class="schedule-section" aria-labelledby="schedule-heading">
     <h2 class="h-section" id="schedule-heading">Faste treningstider</h2>
-    <p class="schedule-sub">Innesesong 25. august 2026 – 27. april 2027 (se kalenderen under for åpne treningsdager).</p>
+    <p class="schedule-sub">Innesesong 25. august 2026 – 27. april 2027 (se kalenderen under for åpne og stengte dager).</p>
 
     <table class="schedule-table">
       <caption class="sr-only">Treningstider på Ankerskogen</caption>
@@ -81,7 +81,7 @@ const monthGroups = [...monthsMap.entries()];
     <div class="cal-head">
       <div>
         <h2 class="h-section" id="cal-heading">Åpningstider</h2>
-        <p class="schedule-sub">Sesongkalender ({SEASON_LABEL}) – åpne treninger tirsdager og lørdager på Ankerskogen.</p>
+        <p class="schedule-sub">Sesongkalender ({SEASON_LABEL}) – treninger tirsdager og lørdager på Ankerskogen. Stengte dager er markert med rødt.</p>
       </div>
       <a class="btn btn-black cal-ics-btn" href={seasonIcsHref} download="ankerskogen-treninger-2026-2027.ics">
         + Åpne treninger i kalender (.ics)
@@ -107,16 +107,30 @@ const monthGroups = [...monthsMap.entries()];
           {group.days.length > 0 ? (
             <ul class="cal-days">
               {group.days.map((d) => (
-                <li class="cal-day" data-day-iso={d.iso}>
+                <li
+                  class:list={["cal-day", !d.open && "is-closed"]}
+                  data-day-iso={d.iso}
+                  data-day-open={String(d.open)}
+                >
                   <div class="cal-date">
                     <span class="cal-wd">{d.weekdayShort}</span>
                     <strong class="cal-num">{d.dayNum}. {d.monthShort}</strong>
                   </div>
                   <div class="cal-info">
-                    <strong class="cal-hours">{d.hours}</strong>
-                    <span class="cal-note">{d.entryNote}</span>
+                    {d.open ? (
+                      <>
+                        <strong class="cal-hours">{d.hours}</strong>
+                        <span class="cal-note">{d.entryNote}</span>
+                      </>
+                    ) : (
+                      <strong class="cal-reason">{d.closedReason}</strong>
+                    )}
                   </div>
-                  <span class="cal-badge">Neste trening</span>
+                  {d.open ? (
+                    <span class="cal-badge badge-next">Neste trening</span>
+                  ) : (
+                    <span class="cal-badge badge-closed">Stengt</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -209,7 +223,7 @@ const monthGroups = [...monthsMap.entries()];
     let nextMarked = false;
     container.querySelectorAll<HTMLElement>("[data-day-iso]").forEach((row) => {
       const iso = row.dataset.dayIso ?? "";
-      const isNext = !nextMarked && iso >= todayIso;
+      const isNext = !nextMarked && iso >= todayIso && row.dataset.dayOpen === "true";
       row.classList.toggle("is-past", iso < todayIso);
       row.classList.toggle("is-next", isNext);
       if (isNext) nextMarked = true;
@@ -424,6 +438,11 @@ const monthGroups = [...monthsMap.entries()];
     border-left: 4px solid #16a34a;
   }
 
+  .cal-day.is-closed {
+    background: #fef2f2;
+    border-left: 4px solid var(--red);
+  }
+
   .cal-day.is-past {
     opacity: 0.45;
   }
@@ -468,6 +487,12 @@ const monthGroups = [...monthsMap.entries()];
     color: var(--gray);
   }
 
+  .cal-reason {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #991b1b;
+  }
+
   .cal-badge {
     font: 700 0.72rem/1 var(--cond);
     letter-spacing: 0.12em;
@@ -475,12 +500,20 @@ const monthGroups = [...monthsMap.entries()];
     padding: 0.28rem 0.52rem;
     border-radius: 2px;
     white-space: nowrap;
+  }
+
+  .badge-next {
     background: #dcfce7;
     color: #166534;
   }
 
-  .cal-day:not(.is-next) .cal-badge {
+  .cal-day:not(.is-next) .badge-next {
     display: none;
+  }
+
+  .badge-closed {
+    background: var(--red);
+    color: #fff;
   }
 
   @media (max-width: 900px) {
