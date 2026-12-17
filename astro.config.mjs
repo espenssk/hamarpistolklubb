@@ -47,6 +47,7 @@ export default defineConfig({
         !page.includes("/mockups/") &&
         !page.includes("/marked") &&
         !page.includes("/forum") &&
+        !page.includes("/mfa/") &&
         !page.replace(/\/$/, "").endsWith("/kontakt/takk") &&
         !page.replace(/\/$/, "").endsWith("/search.json"),
     }),
