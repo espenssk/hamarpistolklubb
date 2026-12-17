@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import MemberAuth from "../components/MemberAuth.astro";
 import "../styles/members.css";
 
 const base = import.meta.env.BASE_URL;
@@ -22,85 +23,8 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}ma
       <p class="mk-muted">Laster medlemstorget…</p>
     </section>
 
-    <!-- 2. Login / Registration view -->
-    <section class="card mk-auth-card" id="mk-auth" hidden>
-      <div class="mk-auth-tabs" role="tablist" aria-label="Innlogging eller registrering">
-        <button
-          type="button"
-          role="tab"
-          aria-selected="true"
-          class="is-active"
-          data-auth-tab="login"
-        >
-          Logg inn
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          data-auth-tab="register"
-        >
-          Opprett bruker
-        </button>
-      </div>
-
-      <p class="mk-alert" id="mk-auth-msg" role="alert" hidden></p>
-
-      <form class="mk-form" id="mk-login-form" novalidate>
-        <label class="mk-field">
-          <span>E-post</span>
-          <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="navn@eksempel.no" />
-        </label>
-        <label class="mk-field">
-          <span>Passord</span>
-          <input type="password" name="password" autocomplete="current-password" required maxlength="72" placeholder="••••••••" />
-        </label>
-        <div class="mk-turnstile" id="mk-login-turnstile"></div>
-        <div class="mk-form-actions">
-          <button type="submit" class="button">Logg inn</button>
-          <button type="button" class="mk-link-btn" id="mk-forgot-btn">Glemt passord?</button>
-        </div>
-      </form>
-
-      <form class="mk-form" id="mk-register-form" novalidate hidden>
-        <p class="mk-hint">
-          Nye kontoer godkjennes av administrator før du får tilgang til annonser. Når kontoen er godkjent,
-          må du sette opp tofaktor-innlogging med en autentiseringsapp på mobilen.
-        </p>
-        <label class="mk-field">
-          <span>Fullt navn *</span>
-          <input type="text" name="full_name" autocomplete="name" required minlength="2" maxlength="80" placeholder="Ola Nordmann" />
-        </label>
-        <label class="mk-field">
-          <span>E-post *</span>
-          <input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="navn@eksempel.no" />
-        </label>
-        <label class="mk-field">
-          <span>Telefon (valgfritt – vises kun på dine annonser)</span>
-          <input type="tel" name="phone" autocomplete="tel" maxlength="25" pattern="[0-9+ ()\-]*" placeholder="900 00 000" />
-        </label>
-        <label class="mk-field">
-          <span>Passord * (minst 12 tegn, med bokstaver og tall)</span>
-          <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="72" placeholder="Minst 12 tegn" />
-        </label>
-        <div class="mk-turnstile" id="mk-register-turnstile"></div>
-        <div class="mk-form-actions">
-          <button type="submit" class="button">Send forespørsel om bruker</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- 2b. Password recovery view -->
-    <section class="card mk-auth-card" id="mk-recovery" hidden>
-      <h2>Velg nytt passord</h2>
-      <form class="mk-form" id="mk-recovery-form">
-        <label class="mk-field">
-          <span>Nytt passord (minst 12 tegn, med bokstaver og tall)</span>
-          <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="72" />
-        </label>
-        <button type="submit" class="button">Lagre nytt passord</button>
-      </form>
-    </section>
+    <!-- 2. Login / registration and new password (shared with the forum) -->
+    <MemberAuth />
 
     <!-- 3. Pending / Rejected approval state -->
     <section class="card mk-center-card" id="mk-pending" hidden>
@@ -347,92 +271,13 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}ma
 </Layout>
 
 <script>
-  let clientPromise: Promise<{ initMarkedPage: () => void }> | null = null;
+  import { bootstrapMemberPage } from "../utils/memberBootstrap";
 
-  function loadMarked() {
-    if (!clientPromise) {
-      clientPromise = import("../utils/markedClient");
-    }
-    return clientPromise.then((m) => m.initMarkedPage());
-  }
-
-  function hasSavedSessionOrCallback(): boolean {
-    try {
-      if (
-        location.hash.includes("access_token") ||
-        location.hash.includes("type=recovery") ||
-        location.search.includes("code=") ||
-        location.href.includes("error_code=")
-      ) {
-        return true;
-      }
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i) ?? "";
-        if (key.startsWith("sb-") && key.endsWith("-auth-token")) return true;
-      }
-    } catch {}
-    return false;
-  }
-
-  function bootstrapMarked() {
-    const root = document.getElementById("marked-app");
-    if (!root || root.dataset.ready === "true" || root.dataset.bootstrapped === "true") return;
-
-    if (hasSavedSessionOrCallback()) {
-      root.dataset.bootstrapped = "true";
-      loadMarked();
-      return;
-    }
-
-    // Logged-out fast path: reveal login/signup instantly (0ms spinner, 0KB Supabase download)
-    // and load the Supabase SDK chunk as soon as the user interacts with the card.
-    root.dataset.bootstrapped = "true";
-    const loadingView = document.getElementById("mk-loading");
-    const authView = document.getElementById("mk-auth");
-    const loginForm = document.getElementById("mk-login-form") as HTMLFormElement | null;
-    const registerForm = document.getElementById("mk-register-form") as HTMLFormElement | null;
-    if (loadingView) loadingView.hidden = true;
-    if (authView) authView.hidden = false;
-
-    const tabs = root.querySelectorAll<HTMLButtonElement>("[data-auth-tab]");
-    tabs.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (root.dataset.ready === "true") return;
-        const isReg = btn.dataset.authTab === "register";
-        tabs.forEach((b) => {
-          const active = (b.dataset.authTab === "register") === isReg;
-          b.setAttribute("aria-selected", String(active));
-          b.classList.toggle("is-active", active);
-        });
-        if (loginForm) loginForm.hidden = isReg;
-        if (registerForm) registerForm.hidden = !isReg;
-        loadMarked();
-      });
-    });
-
-    const triggerLoad = () => {
-      loadMarked();
-    };
-    root.addEventListener("focusin", triggerLoad, { once: true });
-    root.addEventListener("pointerdown", triggerLoad, { once: true });
-    // Also warm up after first paint so Cloudflare Turnstile solves in the background
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(triggerLoad, { timeout: 900 });
-    } else {
-      setTimeout(triggerLoad, 350);
-    }
-
-    [loginForm, registerForm].forEach((form) => {
-      form?.addEventListener("submit", async (e) => {
-        if (root.dataset.ready === "true") return;
-        e.preventDefault();
-        await loadMarked();
-        form.requestSubmit();
-      });
-    });
-  }
-
-  bootstrapMarked();
+  bootstrapMemberPage({
+    rootId: "marked-app",
+    loadingId: "mk-loading",
+    load: () => import("../utils/markedClient").then((m) => m.initMarkedPage()),
+  });
 </script>
 
 <style is:global>
@@ -444,33 +289,6 @@ const settingsHref = `${base}innstillinger/?next=${encodeURIComponent(`${base}ma
     margin-bottom: 0.35rem;
   }
 
-  .mk-auth-tabs {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.35rem;
-    padding: 0.3rem;
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    margin-bottom: 1.15rem;
-  }
-
-  .mk-auth-tabs button {
-    appearance: none;
-    border: 0;
-    background: transparent;
-    color: var(--color-muted);
-    font: inherit;
-    font-weight: 600;
-    min-height: 42px;
-    border-radius: calc(var(--radius) - 3px);
-    cursor: pointer;
-  }
-
-  .mk-auth-tabs button.is-active {
-    background: var(--color-primary);
-    color: #fff;
-  }
 
   /* Admin panel */
   .mk-admin-card {
