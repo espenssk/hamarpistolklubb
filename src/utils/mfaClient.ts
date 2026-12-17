@@ -1,12 +1,12 @@
 import { supabase } from "./supabase";
 
 const base = import.meta.env.BASE_URL;
-const MFA_PATH = `${base}mfa/`;
+const MFA_PATH = `${base}innstillinger/`;
 const DEFAULT_NEXT = `${base}marked/`;
 const AUTH_URL_PARAMS = ["code", "sb_flow_id", "error", "error_code", "error_description"];
 
 // PASSWORD_RECOVERY fires only once (when the reset link is exchanged), so the
-// reset intent is kept in sessionStorage to survive the round trip to /mfa.
+// reset intent is kept in sessionStorage to survive the round trip to /innstillinger.
 const RECOVERY_KEY = "hpk-password-recovery";
 const RECOVERY_TTL_MS = 15 * 60 * 1000;
 
@@ -49,7 +49,7 @@ export async function mfaChallengePending(): Promise<boolean> {
 }
 
 /**
- * Sends the user to /mfa when the session must be upgraded to aal2: anyone with a
+ * Sends the user to /innstillinger when the session must be upgraded to aal2: anyone with a
  * verified authenticator who only signed in with a password, and admins, who must
  * always use two-factor (private.is_admin() requires aal2). Returns true when a
  * redirect was started.
@@ -65,7 +65,7 @@ export async function redirectIfMfaRequired(userId: string): Promise<boolean> {
       .select("role")
       .eq("id", userId)
       .maybeSingle<{ role: string }>();
-    // Fail closed: if the role can't be read, let /mfa check it again.
+    // Fail closed: if the role can't be read, let /innstillinger check it again.
     required = Boolean(profileError) || profile?.role === "admin";
   }
   if (required) redirectToMfa();
