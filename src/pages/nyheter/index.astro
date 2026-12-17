@@ -82,7 +82,7 @@ const archive = [...archiveMap.entries()]
         <section class="sidebar-widget">
           <h2>Kategorier</h2>
           <div class="cat-pills">
-            <a href={withBase("/nyheter/")}>Alle</a>
+            <a href={withBase("/nyheter/")} data-filter-all>Alle</a>
             {categories.map((category) => (
               <a href={`?kategori=${encodeURIComponent(category)}`} data-filter-category={category}>
                 {category}
@@ -150,6 +150,11 @@ const archive = [...archiveMap.entries()]
 
   .nyheter-item:hover {
     box-shadow: 0 12px 28px -18px rgba(14, 14, 16, 0.35);
+  }
+
+  /* `display: grid` above would otherwise override the hidden attribute set by the filter. */
+  .nyheter-item[hidden] {
+    display: none;
   }
 
   .nyheter-item.has-thumb {
@@ -286,6 +291,16 @@ const archive = [...archiveMap.entries()]
     color: #fff;
   }
 
+  /* Hint that clicking the active filter again removes it. */
+  .cat-pills a.is-active[data-filter-category]::after,
+  .sidebar-widget ul a.is-active::after {
+    content: "\00d7";
+    content: "\00d7" / "";
+    margin-left: 0.45rem;
+    font-size: 1.1em;
+    line-height: 1;
+  }
+
   .sidebar-widget ul {
     list-style: none;
     margin: 0;
@@ -359,14 +374,33 @@ const archive = [...archiveMap.entries()]
       if (visible) visibleCount++;
     });
 
+    const listUrl = `${import.meta.env.BASE_URL}nyheter/`;
+    // Clicking the active filter again removes just that filter and keeps the other one.
+    const withoutParam = (name: string) => {
+      const rest = new URLSearchParams(params);
+      rest.delete(name);
+      const query = rest.toString();
+      return query ? `${listUrl}?${query}` : listUrl;
+    };
     document
       .querySelectorAll<HTMLAnchorElement>("[data-filter-category], [data-filter-archive]")
       .forEach((link) => {
-        const isActive =
-          (link.dataset.filterCategory && link.dataset.filterCategory === category) ||
-          (link.dataset.filterArchive && link.dataset.filterArchive === archive);
-        link.classList.toggle("is-active", Boolean(isActive));
+        const isCategory = Boolean(link.dataset.filterCategory);
+        const isActive = isCategory
+          ? link.dataset.filterCategory === category
+          : link.dataset.filterArchive === archive;
+        link.classList.toggle("is-active", isActive);
+        if (isActive) {
+          link.href = withoutParam(isCategory ? "kategori" : "arkiv");
+          link.title = "Fjern filter";
+          link.setAttribute("aria-current", "true");
+        }
       });
+    const allLink = document.querySelector<HTMLAnchorElement>("[data-filter-all]");
+    if (allLink) {
+      allLink.classList.toggle("is-active", !category);
+      if (!category) allLink.setAttribute("aria-current", "true");
+    }
 
     const status = document.getElementById("filter-status");
     if (status) {
@@ -376,7 +410,7 @@ const archive = [...archiveMap.entries()]
         if (category) status.append(" i «", category, "»");
         status.append(". ");
         const link = document.createElement("a");
-        link.href = `${import.meta.env.BASE_URL}nyheter/`;
+        link.href = listUrl;
         link.textContent = "Vis alle innlegg";
         status.append(link);
         status.hidden = false;
