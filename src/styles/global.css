@@ -363,6 +363,7 @@ h3 {
   align-items: center;
   gap: 0.3rem;
   position: relative;
+  white-space: nowrap;
 }
 
 .nav-links > li > a:hover,
@@ -472,7 +473,8 @@ h3 {
   display: none;
 }
 
-@media (max-width: 900px) {
+/* The full desktop menu needs about 1030px; below this the menu collapses into the hamburger. */
+@media (max-width: 1080px) {
   .nav-toggle {
     display: inline-grid;
   }
@@ -958,7 +960,7 @@ td:first-child {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  grid-template-columns: 1.4fr repeat(4, 1fr);
   gap: 2rem;
 }
 
@@ -1031,6 +1033,11 @@ td:first-child {
 
   .footer-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  /* Logo block on its own row so the four link columns form a 2×2 grid. */
+  .footer-grid > :first-child {
+    grid-column: 1 / -1;
   }
 }
 
