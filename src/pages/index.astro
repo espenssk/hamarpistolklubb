@@ -390,13 +390,13 @@ const upcomingEvents = (await getCollection("terminliste"))
             <p id="qr-text"></p>
             <ul class="qr-docs" id="qr-docs"></ul>
           </div>
-          <div class="qr-foot">
-            <div class="qr-nav">
-              <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
-              <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
-            </div>
-            <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
+        </div>
+        <div class="qr-foot">
+          <div class="qr-nav">
+            <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
+            <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
           </div>
+          <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
         </div>
       </div>
     </div>
@@ -433,6 +433,7 @@ const upcomingEvents = (await getCollection("terminliste"))
     const text = document.getElementById("qr-text")!;
     const docs = document.getElementById("qr-docs")!;
     const link = document.getElementById("qr-link") as HTMLAnchorElement;
+    const scroller = modal.querySelector<HTMLElement>(".qr-scroll");
     const closeBtn = modal.querySelector<HTMLButtonElement>(".qr-close");
 
     let cur = 0;
@@ -463,12 +464,14 @@ const upcomingEvents = (await getCollection("terminliste"))
         })
       );
       link.href = it.url;
+      if (scroller) scroller.scrollTop = 0;
     }
 
     function open(index: number) {
       lastFocus = document.activeElement as HTMLElement | null;
-      render(index);
+      // Unhide first: scrollTop set in render() is ignored on a display:none element
       modal!.hidden = false;
+      render(index);
       document.body.style.overflow = "hidden";
       closeBtn?.focus();
     }
@@ -861,7 +864,8 @@ const upcomingEvents = (await getCollection("terminliste"))
   .qr-dialog {
     position: relative;
     width: min(620px, 100%);
-    max-height: min(86dvh, 720px);
+    /* Fixed (not max) height so the sheet doesn't jump when stepping between articles */
+    height: min(86dvh, 720px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -974,6 +978,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   }
 
   .qr-foot {
+    flex: none;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -982,6 +987,7 @@ const upcomingEvents = (await getCollection("terminliste"))
     padding: 0.95rem 1.4rem calc(0.95rem + env(safe-area-inset-bottom));
     background: var(--stone);
     border-top: 1px solid var(--line);
+    touch-action: none;
   }
 
   .qr-nav {
@@ -1504,7 +1510,7 @@ const upcomingEvents = (await getCollection("terminliste"))
 
     .qr-dialog {
       width: 100%;
-      max-height: 88dvh;
+      height: 88dvh;
       border-radius: 14px 14px 0 0;
     }
 
