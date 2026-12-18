@@ -192,7 +192,7 @@ const loginHref = `${base}marked/`;
     color: var(--color-text);
     background: var(--color-bg);
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 0.62rem 0.8rem;
     min-height: 44px;
   }
@@ -212,8 +212,6 @@ const loginHref = `${base}marked/`;
 
   .mfa-actions .button {
     border: 0;
-    font: inherit;
-    font-weight: 600;
     min-height: 44px;
     display: inline-flex;
     align-items: center;
@@ -229,8 +227,9 @@ const loginHref = `${base}marked/`;
     border-radius: var(--radius);
     padding: 0.55rem 1rem;
     min-height: 44px;
-    font: inherit;
-    font-weight: 600;
+    font: 700 0.98rem/1 var(--cond);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
@@ -256,7 +255,7 @@ const loginHref = `${base}marked/`;
     padding: 0.5rem;
     background: #fff;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
   }
 
   .mfa-secret {
