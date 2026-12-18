@@ -377,24 +377,26 @@ const upcomingEvents = (await getCollection("terminliste"))
           <span id="qr-meta"></span>
           <button class="qr-close" type="button" data-qr-close aria-label="Lukk hurtigleser">&times;</button>
         </div>
-        <img
-          class="qr-img"
-          id="qr-img"
-          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-          alt=""
-          decoding="async"
-        />
-        <div class="qr-body">
-          <h2 id="qr-title"></h2>
-          <p id="qr-text"></p>
-          <ul class="qr-docs" id="qr-docs"></ul>
-        </div>
-        <div class="qr-foot">
-          <div class="qr-nav">
-            <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
-            <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
+        <div class="qr-scroll" tabindex="0" role="region" aria-label="Sakens innhold">
+          <img
+            class="qr-img"
+            id="qr-img"
+            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+            alt=""
+            decoding="async"
+          />
+          <div class="qr-body">
+            <h2 id="qr-title"></h2>
+            <p id="qr-text"></p>
+            <ul class="qr-docs" id="qr-docs"></ul>
           </div>
-          <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
+          <div class="qr-foot">
+            <div class="qr-nav">
+              <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
+              <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
+            </div>
+            <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
+          </div>
         </div>
       </div>
     </div>
@@ -852,14 +854,17 @@ const upcomingEvents = (await getCollection("terminliste"))
     background: rgba(10, 10, 14, 0.72);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
+    /* iOS ignores body overflow: hidden, so stop drags here from scrolling the page behind */
+    touch-action: none;
   }
 
   .qr-dialog {
     position: relative;
     width: min(620px, 100%);
     max-height: min(86dvh, 720px);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: #fff;
     color: var(--ink);
     border-top: 6px solid var(--red);
@@ -868,15 +873,28 @@ const upcomingEvents = (await getCollection("terminliste"))
   }
 
   .qr-top {
-    position: sticky;
-    top: 0;
-    z-index: 1;
+    flex: none;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0.75rem 1.15rem;
     background: var(--black);
     color: #fff;
+    touch-action: none;
+  }
+
+  /* Only the content scrolls; no rubber-band bounce and no scroll chaining to the page */
+  .qr-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .qr-scroll:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: -3px;
   }
 
   .qr-top span {
