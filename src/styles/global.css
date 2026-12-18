@@ -438,6 +438,14 @@ h3 {
   color: #fff;
 }
 
+.nav-step {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-right: 0.35em;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
 .nav-account {
   margin-top: 0.4rem;
   padding-top: 0.4rem;

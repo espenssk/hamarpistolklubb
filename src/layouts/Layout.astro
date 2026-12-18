@@ -46,7 +46,7 @@ const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 const norm = (p: string) => (p === "/" ? "/" : p.replace(/\/$/, ""));
 
-type NavItem = { href: string; label: string; external?: boolean; authOnly?: boolean };
+type NavItem = { href: string; label: string; external?: boolean; authOnly?: boolean; step?: number };
 
 const skytingMenu: NavItem[] = [
   { href: "/skytebane", label: "Skytebane" },
@@ -55,9 +55,9 @@ const skytingMenu: NavItem[] = [
 
 // Public pages, in the order people go through them: course, membership/fee, weapon application.
 const membershipMenu: NavItem[] = [
-  { href: "/sikkerhetskurs", label: "Sikkerhetskurs" },
-  { href: "https://app.rubic.no/", label: "Kontingent (RUBIC)", external: true },
-  { href: "/vapensoknad", label: "Våpensøknad" },
+  { href: "/sikkerhetskurs", label: "Sikkerhetskurs", step: 1 },
+  { href: "https://app.rubic.no/", label: "Kontingent (RUBIC)", external: true, step: 2 },
+  { href: "/vapensoknad", label: "Våpensøknad", step: 3 },
 ];
 
 // Login-only member tools.
@@ -68,7 +68,7 @@ const membersMenu: NavItem[] = [
 ];
 
 const aboutMenu: NavItem[] = [
-  { href: "/om-klubben", label: "Om klubben" },
+  { href: "/om-klubben", label: "Historie og miljø" },
   { href: "/styreinfo", label: "Styreinfo" },
   { href: "/kontakt", label: "Kontakt oss" },
 ];
@@ -213,10 +213,12 @@ const fontFaceCss = `
                   <li>
                     {item.external ? (
                       <a href={item.href} target="_blank" rel="noopener">
+                        {item.step && <span class="nav-step">{item.step}.</span>}
                         {item.label}<span aria-hidden="true"> ↗</span><span class="sr-only"> (åpnes i ny fane)</span>
                       </a>
                     ) : (
                       <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
+                        {item.step && <span class="nav-step">{item.step}.</span>}
                         {item.label}
                       </a>
                     )}
@@ -262,7 +264,7 @@ const fontFaceCss = `
                 aria-controls="members-menu"
                 aria-current={membersMenu.some((item) => isMatch(item.href)) ? "page" : undefined}
               >
-                For medlemmer
+                Medlemsområde
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <ul class="nav-dropdown-menu" id="members-menu" aria-labelledby="members-menu-toggle">
@@ -384,7 +386,7 @@ const fontFaceCss = `
         <div>
           <h3>Klubben</h3>
           <ul>
-            <li><a href={withBase("/om-klubben")}>Om klubben</a></li>
+            <li><a href={withBase("/om-klubben")}>Historie og miljø</a></li>
             <li><a href={withBase("/styreinfo")}>Styreinfo</a></li>
             <li><a href={withBase("/kontakt")}>Kontakt oss</a></li>
           </ul>
@@ -398,7 +400,7 @@ const fontFaceCss = `
           </ul>
         </div>
         <div>
-          <h3>For medlemmer</h3>
+          <h3>Medlemsområde</h3>
           <ul>
             <li><a href={withBase("/forum")}>Forum</a></li>
             <li><a href={withBase("/marked")}>Kjøp og salg</a></li>
