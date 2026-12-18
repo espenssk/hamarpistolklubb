@@ -52,3 +52,6 @@ Once this is set up, day-to-day maintainers do **not** need to touch any
 of this - they just add/edit files in the repository (see the maintainer
 guide) and push/merge to `master`. The GitHub Action handles the rest
 automatically.
+
+For the contact forms (Web3Forms) and the member area (Supabase), see
+[INTEGRATIONS.md](./INTEGRATIONS.md).
