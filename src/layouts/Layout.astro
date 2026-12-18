@@ -51,6 +51,7 @@ type NavItem = { href: string; label: string; external?: boolean; authOnly?: boo
 const skytingMenu: NavItem[] = [
   { href: "/skytebane", label: "Skytebane" },
   { href: "/terminliste", label: "Terminliste" },
+  { href: "https://app.skyting.no/", label: "Påmelding stevner (SkytterAdmin)", external: true },
 ];
 
 // Public pages, in the order people go through them: course, membership/fee, weapon application.
@@ -64,12 +65,13 @@ const membershipMenu: NavItem[] = [
 const membersMenu: NavItem[] = [
   { href: "/forum", label: "Forum" },
   { href: "/marked", label: "Kjøp og salg" },
+  { href: "https://www.facebook.com/groups/423546947796062", label: "Facebook-gruppa", external: true, authOnly: true },
   { href: "/innstillinger", label: "Innstillinger", authOnly: true },
 ];
 
 const aboutMenu: NavItem[] = [
   { href: "/om-klubben", label: "Historie og miljø" },
-  { href: "/styreinfo", label: "Styreinfo" },
+  { href: "/styreinfo", label: "Årsmøter og referater" },
   { href: "/kontakt", label: "Kontakt oss" },
 ];
 
@@ -159,7 +161,6 @@ const fontFaceCss = `
         <nav aria-label="Snarveier">
           <a href="https://app.skyting.no/" target="_blank" rel="noopener">SkytterAdmin</a>
           <a href="https://app.rubic.no/" target="_blank" rel="noopener">RUBIC</a>
-          <a data-authenticated-only hidden href="https://www.facebook.com/groups/423546947796062" target="_blank" rel="noopener">Facebook</a>
         </nav>
       </div>
     </div>
@@ -188,9 +189,15 @@ const fontFaceCss = `
               <ul class="nav-dropdown-menu" id="skyting-menu" aria-labelledby="skyting-menu-toggle">
                 {skytingMenu.map((item) => (
                   <li>
-                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
-                      {item.label}
-                    </a>
+                    {item.external ? (
+                      <a href={item.href} target="_blank" rel="noopener">
+                        {item.label}<span aria-hidden="true"> ↗</span><span class="sr-only"> (åpnes i ny fane)</span>
+                      </a>
+                    ) : (
+                      <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
+                        {item.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -268,9 +275,15 @@ const fontFaceCss = `
               <ul class="nav-dropdown-menu" id="members-menu" aria-labelledby="members-menu-toggle">
                 {membersMenu.map((item) => (
                   <li data-authenticated-only={item.authOnly ? "" : undefined} hidden={item.authOnly}>
-                    <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
-                      {item.label}
-                    </a>
+                    {item.external ? (
+                      <a href={item.href} target="_blank" rel="noopener">
+                        {item.label}<span aria-hidden="true"> ↗</span><span class="sr-only"> (åpnes i ny fane)</span>
+                      </a>
+                    ) : (
+                      <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
+                        {item.label}
+                      </a>
+                    )}
                   </li>
                 ))}
                 <li class="nav-account" data-authenticated-only hidden>
@@ -385,7 +398,7 @@ const fontFaceCss = `
           <h3>Klubben</h3>
           <ul>
             <li><a href={withBase("/om-klubben")}>Historie og miljø</a></li>
-            <li><a href={withBase("/styreinfo")}>Styreinfo</a></li>
+            <li><a href={withBase("/styreinfo")}>Årsmøter og referater</a></li>
             <li><a href={withBase("/kontakt")}>Kontakt oss</a></li>
           </ul>
         </div>

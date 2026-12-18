@@ -68,7 +68,7 @@ const staticPages = [
   },
   {
     url: withBase("/styreinfo"),
-    title: "Styreinfo",
+    title: "Årsmøter og referater",
     text: "styreinfo referat fra styremøte årsmøte protokoll årsregnskap saksdokumenter lovnorm klubbens lover dokumenter",
   },
   {
