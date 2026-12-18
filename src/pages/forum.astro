@@ -79,7 +79,8 @@ import "../styles/members.css";
         <div class="fm-replies" id="fm-replies"></div>
 
         <p class="fm-locked-note" id="fm-locked-note" hidden>
-          🔒 Denne tråden er låst av administrator. Nye svar er ikke mulig.
+          <svg class="fm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="1" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+          Denne tråden er låst av administrator. Nye svar er ikke mulig.
         </p>
 
         <form class="card mk-form fm-reply-form" id="fm-reply-form">
@@ -180,7 +181,7 @@ import "../styles/members.css";
     color: var(--color-text);
     background: var(--color-bg);
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 0.55rem 0.8rem;
     min-height: 42px;
   }
@@ -227,11 +228,11 @@ import "../styles/members.css";
   }
 
   .fm-thread.is-pinned {
-    background: #fffbeb;
+    background: rgba(245, 197, 66, 0.1);
   }
 
   .fm-thread.is-pinned:hover {
-    background: #fef3c7;
+    background: rgba(245, 197, 66, 0.2);
   }
 
   .fm-badge {
@@ -325,11 +326,14 @@ import "../styles/members.css";
   }
 
   .fm-tag {
-    font: 700 0.72rem/1 var(--body);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font: 700 0.8rem/1 var(--cond);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.3rem 0.55rem;
-    border-radius: 999px;
+    letter-spacing: 0.08em;
+    padding: 0.28rem 0.55rem;
+    border-radius: 3px;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     color: var(--color-text);
@@ -342,15 +346,34 @@ import "../styles/members.css";
   }
 
   .fm-tag-pinned {
-    background: #fef3c7;
-    border-color: #fde68a;
-    color: #92400e;
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink);
   }
 
   .fm-tag-locked {
-    background: #fee2e2;
-    border-color: #fecaca;
-    color: #991b1b;
+    background: rgba(225, 31, 35, 0.1);
+    border-color: rgba(225, 31, 35, 0.35);
+    color: var(--red-dark);
+  }
+
+  .fm-icon {
+    width: 1em;
+    height: 1em;
+    flex: none;
+    vertical-align: -0.125em;
+  }
+
+  .fm-flag {
+    display: inline-flex;
+    margin-right: 0.35rem;
+    color: var(--gray);
+    vertical-align: -0.05em;
+  }
+
+  .fm-badge .fm-icon {
+    width: 1.35rem;
+    height: 1.35rem;
   }
 
   /* Thread view */
@@ -405,6 +428,16 @@ import "../styles/members.css";
     background: var(--color-surface);
     border-radius: 0 var(--radius) var(--radius) 0;
     font-weight: 600;
+  }
+
+  .fm-event-box > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .fm-event-box .fm-icon {
+    color: var(--red);
   }
 
   .fm-body {
@@ -563,7 +596,7 @@ import "../styles/members.css";
     font: inherit;
     font-size: 1rem;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 0.6rem 0.8rem;
     min-height: 100px;
     resize: vertical;
@@ -580,13 +613,24 @@ import "../styles/members.css";
   }
 
   .fm-locked-note {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
     margin: 1rem 0 0;
     padding: 0.75rem 1rem;
-    border-radius: var(--radius);
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #991b1b;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--stone);
+    border-left: 4px solid var(--red);
+    color: var(--ink);
     font-weight: 600;
+  }
+
+  .fm-locked-note[hidden] {
+    display: none;
+  }
+
+  .fm-locked-note .fm-icon {
+    color: var(--red);
   }
 
   .fm-reply-form {
@@ -608,7 +652,7 @@ import "../styles/members.css";
 
   .fm-event-fields {
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 0.75rem 0.9rem 0.9rem;
     margin: 0;
     display: grid;
