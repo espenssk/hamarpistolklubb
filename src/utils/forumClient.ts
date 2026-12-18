@@ -100,6 +100,35 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Monochrome stroke icons (24×24, currentColor) used instead of OS emojis.
+const ICON_PATHS = {
+  pin: ["M12 17v5", "M9 3h6l-1 6 3 3v2H7v-2l3-3z"],
+  lock: ["M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4"],
+  comment: ["M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"],
+  calendar: ["M4 5h16v16H4z", "M4 10h16", "M8 3v4", "M16 3v4"],
+  location: ["M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z", "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"],
+} as const;
+
+function icon(name: keyof typeof ICON_PATHS): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "fm-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of ICON_PATHS[name]) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 /** Renders user text as DOM text nodes, turning http(s) URLs into safe links. */
 function renderRichText(container: HTMLElement, text: string) {
   container.replaceChildren();
@@ -388,9 +417,12 @@ export function initForumPage() {
         el("span", { className: "fm-badge-month", text: d.toLocaleDateString("nb-NO", { month: "short" }).replace(".", "") }),
       ]);
     }
+    if (t.category === "arrangementer") {
+      return el("span", { className: "fm-badge", attrs: { "aria-hidden": "true" } }, [icon("calendar")]);
+    }
     return el("span", {
       className: "fm-badge",
-      text: t.category === "arrangementer" ? "📅" : initials(t.author_name),
+      text: initials(t.author_name),
       attrs: { "aria-hidden": "true" },
     });
   }
@@ -400,7 +432,10 @@ export function initForumPage() {
     if (t.pinned) classes.push("is-pinned");
     if (t.event_starts_at && isPastEvent(t.event_starts_at)) classes.push("is-past");
 
-    const flags = [t.pinned ? "📌 " : "", t.locked ? "🔒 " : ""].join("");
+    const flags = [
+      t.pinned ? el("span", { className: "fm-flag", attrs: { title: "Festet" } }, [icon("pin")]) : null,
+      t.locked ? el("span", { className: "fm-flag", attrs: { title: "Låst" } }, [icon("lock")]) : null,
+    ];
     const meta = `${CATEGORY_LABELS[t.category]} · ${t.author_name} · ${relativeTime(t.created_at)}`;
     const eventLine =
       t.category === "arrangementer" && (t.event_starts_at || t.event_location)
@@ -413,16 +448,16 @@ export function initForumPage() {
     const link = el("a", { className: classes.join(" "), attrs: { href: `?trad=${t.id}` } }, [
       renderBadge(t),
       el("div", { className: "fm-thread-main" }, [
-        el("h3", { text: `${flags}${t.title}` }),
+        el("h3", {}, [...flags, t.title]),
         eventLine,
         el("p", { className: "fm-meta", text: meta }),
       ]),
       el("div", { className: "fm-stats" }, [
-        el("span", {
-          className: "fm-count",
-          text: `💬 ${t.reply_count}`,
-          attrs: { "aria-label": `${t.reply_count} svar` },
-        }),
+        el(
+          "span",
+          { className: "fm-count", attrs: { "aria-label": `${t.reply_count} svar` } },
+          [icon("comment"), String(t.reply_count)]
+        ),
         el("span", { text: `Aktiv ${relativeTime(t.last_activity_at)}` }),
       ]),
     ]);
@@ -483,8 +518,8 @@ export function initForumPage() {
 
     threadTags.replaceChildren(
       el("span", { className: `fm-tag fm-tag-${t.category}`, text: CATEGORY_LABELS[t.category] }),
-      ...(t.pinned ? [el("span", { className: "fm-tag fm-tag-pinned", text: "📌 Festet" })] : []),
-      ...(t.locked ? [el("span", { className: "fm-tag fm-tag-locked", text: "🔒 Låst" })] : [])
+      ...(t.pinned ? [el("span", { className: "fm-tag fm-tag-pinned" }, [icon("pin"), "Festet"])] : []),
+      ...(t.locked ? [el("span", { className: "fm-tag fm-tag-locked" }, [icon("lock"), "Låst"])] : [])
     );
     threadTitle.textContent = t.title;
     const edited = t.updated_at && Date.parse(t.updated_at) - Date.parse(t.created_at) > 60_000;
@@ -499,8 +534,8 @@ export function initForumPage() {
     if (t.category === "arrangementer" && (t.event_starts_at || t.event_location)) {
       threadEvent.hidden = false;
       threadEvent.replaceChildren(
-        ...(t.event_starts_at ? [el("span", { text: `📅 ${formatEventDate(t.event_starts_at)}` })] : []),
-        ...(t.event_location ? [el("span", { text: `📍 ${t.event_location}` })] : [])
+        ...(t.event_starts_at ? [el("span", {}, [icon("calendar"), formatEventDate(t.event_starts_at)])] : []),
+        ...(t.event_location ? [el("span", {}, [icon("location"), t.event_location])] : [])
       );
     } else {
       threadEvent.hidden = true;
