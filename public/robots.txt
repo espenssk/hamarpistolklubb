@@ -24,4 +24,7 @@ User-agent: Amazonbot
 User-agent: PerplexityBot
 Disallow: /
 
-Sitemap: https://hamarpistolklubb.no/sitemap-index.xml
+# Sitemap: TBD - add "Sitemap: https://<domain>/sitemap-index.xml" once a
+# custom domain is pointed at the site (see DEPLOYMENT.md). Crawlers only read
+# robots.txt from the root of a host, so it has no effect on the GitHub Pages
+# project URL anyway.
