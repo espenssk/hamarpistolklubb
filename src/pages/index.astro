@@ -390,13 +390,13 @@ const upcomingEvents = (await getCollection("terminliste"))
             <p id="qr-text"></p>
             <ul class="qr-docs" id="qr-docs"></ul>
           </div>
-          <div class="qr-foot">
-            <div class="qr-nav">
-              <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
-              <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
-            </div>
-            <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
+        </div>
+        <div class="qr-foot">
+          <div class="qr-nav">
+            <button type="button" data-qr-step="-1">&lsaquo; Forrige sak</button>
+            <button type="button" data-qr-step="1">Neste sak &rsaquo;</button>
           </div>
+          <a class="btn btn-red" id="qr-link" href={leadItem.url}>Åpne hele saken &rarr;</a>
         </div>
       </div>
     </div>
@@ -469,8 +469,9 @@ const upcomingEvents = (await getCollection("terminliste"))
 
     function open(index: number) {
       lastFocus = document.activeElement as HTMLElement | null;
-      render(index);
+      // Unhide first: scrollTop set in render() is ignored on a display:none element
       modal!.hidden = false;
+      render(index);
       document.body.style.overflow = "hidden";
       closeBtn?.focus();
     }
@@ -890,15 +891,9 @@ const upcomingEvents = (await getCollection("terminliste"))
   .qr-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .qr-scroll > * {
-    flex: none;
   }
 
   .qr-scroll:focus-visible {
@@ -983,7 +978,7 @@ const upcomingEvents = (await getCollection("terminliste"))
   }
 
   .qr-foot {
-    margin-top: auto;
+    flex: none;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -992,6 +987,7 @@ const upcomingEvents = (await getCollection("terminliste"))
     padding: 0.95rem 1.4rem calc(0.95rem + env(safe-area-inset-bottom));
     background: var(--stone);
     border-top: 1px solid var(--line);
+    touch-action: none;
   }
 
   .qr-nav {
