@@ -321,8 +321,8 @@ import "../styles/members.css";
     min-width: 1.6rem;
     height: 1.6rem;
     padding: 0 0.45rem;
-    border-radius: 999px;
-    background: #dc2626;
+    border-radius: 3px;
+    background: var(--red);
     color: #fff;
     font-size: 0.8rem;
     font-weight: 700;
@@ -354,7 +354,7 @@ import "../styles/members.css";
     gap: 0.65rem 1rem;
     padding: 0.75rem 0.9rem;
     border: 1px solid var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--color-surface);
   }
 
@@ -375,42 +375,44 @@ import "../styles/members.css";
 
   .mk-status-pill {
     display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 700;
+    font: 700 0.78rem/1.1 var(--cond);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 0.14rem 0.48rem;
-    border-radius: 999px;
+    letter-spacing: 0.08em;
+    padding: 0.18rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 3px;
     vertical-align: middle;
   }
 
   .mk-status-pending {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--gold);
+    color: var(--ink);
   }
 
   .mk-status-approved {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--black);
+    color: #fff;
   }
 
   .mk-status-rejected {
-    background: #fee2e2;
-    color: #991b1b;
+    background: rgba(225, 31, 35, 0.1);
+    border-color: rgba(225, 31, 35, 0.35);
+    color: var(--red-dark);
   }
 
   .mk-status-admin {
-    background: #e0f2fe;
-    color: #075985;
+    background: transparent;
+    border-color: var(--ink);
+    color: var(--ink);
   }
 
   /* Legal disclaimer */
   .mk-legal {
     padding: 0.75rem 1rem;
-    border-radius: var(--radius);
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    color: #78350f;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--stone);
+    border-left: 4px solid var(--gold);
+    color: var(--ink);
     font-size: 0.88rem;
     margin-bottom: 1.15rem;
   }
@@ -480,7 +482,7 @@ import "../styles/members.css";
   .mk-card-media {
     position: relative;
     aspect-ratio: 4 / 3;
-    background: #e9eeeb;
+    background: rgba(14, 14, 16, 0.06);
     overflow: hidden;
   }
 
@@ -556,21 +558,22 @@ import "../styles/members.css";
     text-transform: uppercase;
     letter-spacing: 0.08em;
     padding: 0.22rem 0.55rem;
-    border-radius: 999px;
+    border-radius: 3px;
     background: var(--color-primary);
     color: #fff;
   }
 
   .mk-tag-onskes_kjopt {
-    background: #1d4ed8;
+    background: var(--black);
   }
 
   .mk-tag-gis_bort {
-    background: #15803d;
+    background: var(--gold);
+    color: var(--ink);
   }
 
   .mk-tag-sold {
-    background: #374151;
+    background: var(--gray);
   }
 
   .mk-tag-cat {
@@ -617,7 +620,7 @@ import "../styles/members.css";
     width: 100%;
     aspect-ratio: 4 / 3;
     max-height: min(52dvh, 440px);
-    border-radius: 8px;
+    border-radius: var(--radius);
     overflow: hidden;
     background: #111;
     cursor: zoom-in;
@@ -643,7 +646,7 @@ import "../styles/members.css";
     padding: 0;
     width: 56px;
     height: 56px;
-    border-radius: 6px;
+    border-radius: 3px;
     overflow: hidden;
     cursor: pointer;
     background: var(--color-bg);
@@ -717,7 +720,7 @@ import "../styles/members.css";
     justify-content: center;
     min-height: 48px;
     border: 2px dashed var(--color-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-primary);
     font-weight: 600;
@@ -753,7 +756,7 @@ import "../styles/members.css";
   .mk-preview-item {
     position: relative;
     aspect-ratio: 1;
-    border-radius: 8px;
+    border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--color-border);
   }
@@ -771,7 +774,7 @@ import "../styles/members.css";
     right: 4px;
     width: 28px;
     height: 28px;
-    border-radius: 50%;
+    border-radius: 3px;
     border: 0;
     background: rgba(15, 23, 21, 0.82);
     color: #fff;
@@ -806,7 +809,7 @@ import "../styles/members.css";
   .mk-lightbox-stage img {
     max-width: 100%;
     max-height: 80dvh;
-    border-radius: 8px;
+    border-radius: var(--radius);
     object-fit: contain;
     background: #111;
   }
@@ -817,7 +820,7 @@ import "../styles/members.css";
     translate: 0 -50%;
     width: 44px;
     height: 44px;
-    border-radius: 50%;
+    border-radius: 3px;
     border: 0;
     background: rgba(15, 23, 21, 0.78);
     color: #fff;
