@@ -46,7 +46,7 @@ const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 const norm = (p: string) => (p === "/" ? "/" : p.replace(/\/$/, ""));
 
-type NavItem = { href: string; label: string; external?: boolean; authOnly?: boolean; step?: number };
+type NavItem = { href: string; label: string; external?: boolean; authOnly?: boolean };
 
 const skytingMenu: NavItem[] = [
   { href: "/skytebane", label: "Skytebane" },
@@ -55,9 +55,9 @@ const skytingMenu: NavItem[] = [
 
 // Public pages, in the order people go through them: course, membership/fee, weapon application.
 const membershipMenu: NavItem[] = [
-  { href: "/sikkerhetskurs", label: "Sikkerhetskurs", step: 1 },
-  { href: "https://app.rubic.no/", label: "Kontingent (RUBIC)", external: true, step: 2 },
-  { href: "/vapensoknad", label: "Våpensøknad", step: 3 },
+  { href: "/sikkerhetskurs", label: "Sikkerhetskurs" },
+  { href: "https://app.rubic.no/", label: "Kontingent (RUBIC)", external: true },
+  { href: "/vapensoknad", label: "Våpensøknad" },
 ];
 
 // Login-only member tools.
@@ -213,12 +213,10 @@ const fontFaceCss = `
                   <li>
                     {item.external ? (
                       <a href={item.href} target="_blank" rel="noopener">
-                        {item.step && <span class="nav-step">{item.step}.</span>}
                         {item.label}<span aria-hidden="true"> ↗</span><span class="sr-only"> (åpnes i ny fane)</span>
                       </a>
                     ) : (
                       <a href={withBase(item.href)} aria-current={isMatch(item.href) ? "page" : undefined}>
-                        {item.step && <span class="nav-step">{item.step}.</span>}
                         {item.label}
                       </a>
                     )}
