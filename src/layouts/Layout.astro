@@ -731,15 +731,23 @@ const fontFaceCss = `
           btn.dataset.ready = "true";
           btn.addEventListener("click", async () => {
             btn.disabled = true;
+            let failure: string | null = null;
             try {
               const [{ supabase }, { clearPasswordRecovery }] = await Promise.all([
                 import("../utils/supabase"),
                 import("../utils/mfaClient"),
               ]);
-              await supabase.auth.signOut();
-              clearPasswordRecovery();
-            } finally {
-              btn.disabled = false;
+              // signOut() reports server/network failures via `error` and then keeps the session.
+              const { error } = await supabase.auth.signOut();
+              if (error) failure = error.message;
+              else clearPasswordRecovery();
+            } catch (err) {
+              failure = err instanceof Error ? err.message : String(err);
+            }
+            btn.disabled = false;
+            if (failure) {
+              window.alert(`Kunne ikke logge ut (${failure}). Sjekk nettforbindelsen og prøv igjen.`);
+              return;
             }
             const base = import.meta.env.BASE_URL;
             // Member pages reload into their login view; /innstillinger has nothing to show signed out.
