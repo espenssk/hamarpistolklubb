@@ -1,4 +1,5 @@
-Contact: https://hamarpistolklubb.no/kontakt
+# Custom domain TBD (see DEPLOYMENT.md): when one is pointed at the site, move
+# Contact to it and add "Canonical: https://<domain>/.well-known/security.txt".
+Contact: https://espenssk.github.io/hamarpistolklubb/kontakt
 Expires: 2027-09-09T00:00:00.000Z
 Preferred-Languages: no, en
-Canonical: https://hamarpistolklubb.no/.well-known/security.txt

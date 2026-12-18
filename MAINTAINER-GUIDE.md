@@ -6,9 +6,10 @@ programmering.
 
 Alt innhold på siden ligger i vanlige tekstfiler i dette GitHub-repoet.
 Når en endring lagres ("committes") og havner på `master`-grenen, bygger
-og publiserer siden seg selv automatisk til hamarpistolklubb.no i løpet
-av ett-to minutter. Du trenger ikke FTP, WordPress eller noe teknisk
-verktøy.
+og publiserer siden seg selv automatisk til
+https://espenssk.github.io/hamarpistolklubb/ i løpet av ett-to minutter
+(eget domene, f.eks. hamarpistolklubb.no, er TBD - se `DEPLOYMENT.md`).
+Du trenger ikke FTP, WordPress eller noe teknisk verktøy.
 
 ## Hvordan gjøre en endring, kort fortalt
 
