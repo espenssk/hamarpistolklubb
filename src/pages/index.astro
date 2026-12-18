@@ -377,7 +377,7 @@ const upcomingEvents = (await getCollection("terminliste"))
           <span id="qr-meta"></span>
           <button class="qr-close" type="button" data-qr-close aria-label="Lukk hurtigleser">&times;</button>
         </div>
-        <div class="qr-scroll">
+        <div class="qr-scroll" tabindex="0" role="region" aria-label="Sakens innhold">
           <img
             class="qr-img"
             id="qr-img"
@@ -890,6 +890,11 @@ const upcomingEvents = (await getCollection("terminliste"))
     overflow-y: auto;
     overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .qr-scroll:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: -3px;
   }
 
   .qr-top span {
