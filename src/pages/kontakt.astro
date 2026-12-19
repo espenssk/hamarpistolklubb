@@ -49,6 +49,7 @@ const base = import.meta.env.BASE_URL;
         <option value="Medlemskap">Medlemskap</option>
         <option value="Banetider / utleie av bane">Banetider / utleie av bane</option>
         <option value="Våpensøknad">Våpensøknad</option>
+        <option value="Personvern">Personvern (innsyn, retting eller sletting)</option>
         <option value="Annet">Annet</option>
       </select>
     </div>
@@ -92,20 +93,10 @@ const base = import.meta.env.BASE_URL;
       <textarea id="message" name="Melding" rows="5" required maxlength="4000"></textarea>
     </div>
 
-    <div class="field field-checkbox">
-      <label>
-        <input
-          type="checkbox"
-          id="samtykke"
-          name="Samtykke"
-          value="Ja"
-          required
-          data-required-message="Du må samtykke før du kan sende meldingen."
-        />
-        Jeg samtykker til at Hamar Pistolklubb lagrer og behandler
-        opplysningene jeg oppgir her, for å kunne svare på henvendelsen. *
-      </label>
-    </div>
+    <p class="form-privacy">
+      Vi bruker opplysningene bare til å svare på henvendelsen. Les mer i
+      <a href={`${base}personvern/`}>personvernerklæringen</a>.
+    </p>
 
     {/*
       hCaptcha via Web3Forms' free, zero-config proxy - no separate
@@ -181,8 +172,16 @@ const base = import.meta.env.BASE_URL;
     Medlemskap: "Ny henvendelse - Medlemskap",
     "Banetider / utleie av bane": "Ny henvendelse - Banetider/utleie",
     "Våpensøknad": "Ny henvendelse - Våpensøknad",
+    Personvern: "Ny henvendelse - Personvern",
     Annet: "Ny henvendelse - Annet",
   };
+
+  // Preselect the topic when linked as /kontakt?emne=<topic> (e.g. from the privacy page).
+  function preselectTopic() {
+    const select = document.getElementById("emne") as HTMLSelectElement | null;
+    const topic = new URLSearchParams(location.search).get("emne");
+    if (select && topic && subjectByTopic[topic]) select.value = topic;
+  }
 
   function initContactForm() {
     bindWeb3Form(document.getElementById("contact-form") as HTMLFormElement | null, {
@@ -201,6 +200,7 @@ const base = import.meta.env.BASE_URL;
     });
   }
 
+  preselectTopic();
   initContactForm();
 </script>
 

@@ -164,6 +164,10 @@ const monthGroups = [...monthsMap.entries()];
               Åpne i Google Maps &nearr;
             </a>
           </div>
+          <p class="map-note">
+            Kartet lastes fra Google. Når du viser det, får Google IP-adressen din og kan sette informasjonskapsler.
+            Se <a href={`${import.meta.env.BASE_URL}personvern/#pv-kapsler`}>personvern</a>.
+          </p>
         </div>
         <iframe
           id="range-map-iframe"
@@ -561,6 +565,12 @@ const monthGroups = [...monthsMap.entries()];
 
   .map-placeholder p {
     margin: 0;
+  }
+
+  .map-placeholder .map-note {
+    max-width: 42ch;
+    font-size: 0.85rem;
+    color: var(--gray);
   }
 
   .map-placeholder-actions {

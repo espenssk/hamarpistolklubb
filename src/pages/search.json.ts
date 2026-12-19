@@ -76,6 +76,11 @@ const staticPages = [
     title: "Nyheter",
     text: "nyheter arkiv nytt fra klubben",
   },
+  {
+    url: withBase("/personvern"),
+    title: "Personvern",
+    text: "personvern personvernerklæring personopplysninger GDPR informasjonskapsler cookies innsyn sletting slette konto Datatilsynet",
+  },
 ];
 
 export const GET: APIRoute = async () => {

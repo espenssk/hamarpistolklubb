@@ -1,0 +1,99 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const base = import.meta.env.BASE_URL;
+const withBase = (path: string) => base + path.replace(/^\//, "");
+const contactHref = `${withBase("/kontakt")}?emne=Personvern`;
+---
+
+<Layout
+  title="Personvern"
+  description="Slik bruker Hamar Pistolklubb personopplysningene dine."
+  eyebrow="Om klubben · Personvern"
+  heading="Personvern"
+  lead="Slik bruker Hamar Pistolklubb personopplysningene dine."
+>
+  <div class="pv">
+    <p>
+      <strong>Hamar Pistolklubb</strong> (org.nr. 919 817 518) er ansvarlig for opplysningene som samles inn på denne
+      nettsiden. Har du spørsmål, send oss en melding via <a href={contactHref}>kontaktskjemaet</a> og velg emnet
+      «Personvern».
+    </p>
+
+    <h2>Hva vi samler inn</h2>
+    <ul>
+      <li>
+        <strong>Kontaktskjemaet:</strong> navn, e-post, telefon og meldingen din, for å svare deg. Slettes senest 12
+        måneder etter siste kontakt.
+      </li>
+      <li>
+        <strong>Påmelding til sikkerhetskurs:</strong> navn, fødselsdato, adresse, e-post og telefon, for å gjennomføre
+        kurset og utstede kursbevis. Slettes senest 12 måneder etter kurset. Kursavgiften betales med Vipps, og
+        betalingsbilag oppbevares i 5 år etter bokføringsloven.
+      </li>
+      <li>
+        <strong>Medlemskonto for Forum og Kjøp og salg:</strong> navn, e-post, telefon (valgfritt) og det du legger ut.
+        Andre godkjente medlemmer ser navnet ditt, og e-post og telefon på annonsene dine. Innlogging krever tofaktor.
+        Kontoen slettes når du ber om det, eller etter 2 år uten bruk. Da slettes også annonsene og bildene dine, mens
+        foruminnleggene blir stående som «Tidligere medlem».
+      </li>
+    </ul>
+    <p>
+      Vi bruker opplysningene fordi det trengs for å svare deg eller levere det du har bedt om (personvernforordningen
+      art. 6 nr. 1 bokstav b og f). Vi selger dem aldri og bruker dem ikke til markedsføring.
+    </p>
+    <p>
+      Medlemskap og kontingent håndteres i RUBIC, se
+      <a href="https://www.idrettsforbundet.no/om-nif/personvern-i-idretten/Personvernerklering/" target="_blank" rel="noopener">Norges idrettsforbunds personvernerklæring<span class="sr-only"> (åpnes i ny fane)</span></a>.
+    </p>
+
+    <h2>Leverandører</h2>
+    <p>
+      Vi bruker Supabase (medlemskontoer, lagret i EU), Web3Forms (sender skjemaene til styret på e-post), GitHub
+      (drifter nettsiden) og hCaptcha og Cloudflare (stopper spam). Noen av dem er amerikanske, og overføring til USA
+      skjer etter EUs regler (standardavtaler eller EU–USA-rammeverket for personvern).
+    </p>
+
+    <h2 id="pv-kapsler">Informasjonskapsler</h2>
+    <p>
+      Vi bruker ikke informasjonskapsler til analyse eller markedsføring. Det som lagres i nettleseren, trengs bare for
+      innlogging og spambeskyttelse i skjemaene. Kartet på <a href={withBase("/skytebane")}>Skytebane</a>-siden lastes
+      fra Google først når du trykker på det.
+    </p>
+
+    <h2>Dine rettigheter</h2>
+    <p>
+      Du kan be om innsyn i, retting av og sletting av opplysningene dine, få en kopi av dem, og protestere mot eller be
+      oss begrense bruken. Send en melding via <a href={contactHref}>kontaktskjemaet</a>, så svarer vi innen en måned.
+      Er du ikke fornøyd, kan du
+      <a href="https://www.datatilsynet.no/om-datatilsynet/kontakt-oss/klage-til-datatilsynet/" target="_blank" rel="noopener">klage til Datatilsynet<span class="sr-only"> (åpnes i ny fane)</span></a>.
+    </p>
+
+    <p class="pv-updated">Sist oppdatert 17. desember 2026.</p>
+  </div>
+</Layout>
+
+<style>
+  .pv {
+    max-width: 72ch;
+  }
+
+  .pv h2 {
+    font: 700 1.35rem/1.15 var(--cond);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 2rem 0 0.6rem;
+  }
+
+  .pv ul {
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .pv-updated {
+    margin-top: 2rem;
+    color: var(--gray);
+    font-size: 0.9rem;
+  }
+</style>

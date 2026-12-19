@@ -1,6 +1,7 @@
 ---
 // Shared login / sign-up card and new-password form for the member pages (Forum, Kjøp og salg).
 // The behaviour lives in src/utils/authClient.ts; IDs are fixed, so use it once per page.
+const privacyHref = `${import.meta.env.BASE_URL}personvern/`;
 ---
 
 <section class="card mk-auth-card" id="auth-view" hidden>
@@ -36,7 +37,8 @@
   <form class="mk-form" id="auth-register-form" novalidate hidden>
     <p class="mk-hint">
       Nye kontoer godkjennes av administrator før du får tilgang. Når kontoen er godkjent, må du sette opp
-      tofaktor-innlogging med en autentiseringsapp på mobilen.
+      tofaktor-innlogging med en autentiseringsapp på mobilen. Les hvordan vi behandler opplysningene i
+      <a href={privacyHref}>personvernerklæringen</a>.
     </p>
     <label class="mk-field">
       <span>Fullt navn *</span>
