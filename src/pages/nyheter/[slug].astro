@@ -88,6 +88,11 @@ const eyebrow = post.data.category ? `${post.data.category} · ${formattedDate}`
     margin: 2rem 0 0.85rem;
   }
 
+  /* Long URLs in the text must wrap instead of running off the screen on phones */
+  .article-prose {
+    overflow-wrap: anywhere;
+  }
+
   .article-prose :global(h3) {
     font: 700 1.25rem/1.2 var(--cond);
     text-transform: uppercase;

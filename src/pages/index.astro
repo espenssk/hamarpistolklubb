@@ -390,6 +390,7 @@ const upcomingEvents = (await getCollection("terminliste"))
             <p id="qr-text"></p>
             <ul class="qr-docs" id="qr-docs"></ul>
           </div>
+          <div class="qr-more" aria-hidden="true"><span>Mer nedenfor &darr;</span></div>
         </div>
         <div class="qr-foot">
           <div class="qr-nav">
@@ -436,6 +437,19 @@ const upcomingEvents = (await getCollection("terminliste"))
     const scroller = modal.querySelector<HTMLElement>(".qr-scroll");
     const closeBtn = modal.querySelector<HTMLButtonElement>(".qr-close");
 
+    function updateMoreHint() {
+      if (!scroller) return;
+      const hasMore = scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 8;
+      scroller.classList.toggle("has-more", hasMore);
+    }
+
+    if (scroller) {
+      scroller.addEventListener("scroll", updateMoreHint, { passive: true });
+      const observer = new ResizeObserver(updateMoreHint);
+      observer.observe(scroller);
+      scroller.querySelectorAll(".qr-body, .qr-img").forEach((el) => observer.observe(el));
+    }
+
     let cur = 0;
     let lastFocus: HTMLElement | null = null;
 
@@ -465,6 +479,7 @@ const upcomingEvents = (await getCollection("terminliste"))
       );
       link.href = it.url;
       if (scroller) scroller.scrollTop = 0;
+      updateMoreHint();
     }
 
     function open(index: number) {
@@ -901,6 +916,36 @@ const upcomingEvents = (await getCollection("terminliste"))
     outline-offset: -3px;
   }
 
+  /* Fade + label pinned to the bottom of the text while there is more to scroll to */
+  .qr-more {
+    position: sticky;
+    bottom: 0;
+    height: 72px;
+    margin-top: -72px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 0.6rem;
+    background: linear-gradient(rgba(255, 255, 255, 0), #fff 70%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .qr-scroll.has-more .qr-more {
+    opacity: 1;
+  }
+
+  .qr-more span {
+    background: var(--black);
+    color: #fff;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    font: 700 0.72rem/1 var(--cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
   .qr-top span {
     font: 700 0.82rem/1 var(--cond);
     letter-spacing: 0.14em;
@@ -946,7 +991,9 @@ const upcomingEvents = (await getCollection("terminliste"))
   .qr-body {
     padding: 1.3rem 1.4rem 1.4rem;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.7rem;
+    overflow-wrap: anywhere;
   }
 
   .qr-body h2 {
@@ -1464,7 +1511,7 @@ const upcomingEvents = (await getCollection("terminliste"))
     .nwb-lead {
       grid-template-columns: 96px 1fr;
       gap: 0.8rem;
-      padding: 0.8rem 0.85rem;
+      padding: 1.1rem 0.85rem;
     }
 
     .nwb-thumb {
@@ -1475,11 +1522,11 @@ const upcomingEvents = (await getCollection("terminliste"))
     .nwb-lead h3 {
       font-size: 1rem;
       line-height: 1.22;
-      margin-top: 0.2rem;
+      margin-top: 0.35rem;
     }
 
     .nwb-open {
-      margin-top: 0.15rem;
+      margin-top: 0.5rem;
       font-size: 0.72rem;
     }
 
