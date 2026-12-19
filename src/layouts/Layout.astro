@@ -202,6 +202,11 @@ const fontFaceCss = `
                 ))}
               </ul>
             </li>
+            <li>
+              <a href={withBase("/nyheter")} aria-current={isMatch("/nyheter") ? "page" : undefined}>
+                Nyheter
+              </a>
+            </li>
             <li class="nav-dropdown">
               <button
                 class="nav-dropdown-toggle"
@@ -230,11 +235,6 @@ const fontFaceCss = `
                   </li>
                 ))}
               </ul>
-            </li>
-            <li>
-              <a href={withBase("/nyheter")} aria-current={isMatch("/nyheter") ? "page" : undefined}>
-                Nyheter
-              </a>
             </li>
             <li class="nav-dropdown">
               <button
