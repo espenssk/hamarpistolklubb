@@ -2,8 +2,6 @@
 title: "Ny hjemmeside – nå med forum og kjøp og salg"
 date: 2026-12-17
 summary: "Klubben har fått ny hjemmeside, og medlemmene har nå eget forum og egen side for kjøp og salg. Vi tar gjerne imot tilbakemeldinger."
-image: "../../assets/images/Logo_Hamar_Pistolklubb_Horisontal_Farge_SKJERM.png"
-imageFit: "contain"
 category: "Info"
 ---
 
