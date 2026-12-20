@@ -9,7 +9,7 @@ category: "Årsmøte"
 
 Dokumenter:
 
-- [Signert årsmøteprotokoll](/documents/2026-02-19-aarsmote-Protokoll-signert.pdf)
-- [Årsregnskap](/documents/2026-02-19-aars-regnskap.pdf)
 - [Oppdatert lovnorm for Hamar Pistolklubb](/documents/lovnorm-for-Hamar-Pistolklubb.pdf)
-- [Saksdokumentene til årsmøtet, samlet i et dokument](/documents/2026-02-19-aarsmote-saksdokumenter.pdf)
+
+Signert årsmøteprotokoll, årsregnskap og saksdokumentene til årsmøtet ligger under
+[Årsmøter og referater](/styreinfo/) og kan åpnes av innloggede medlemmer.

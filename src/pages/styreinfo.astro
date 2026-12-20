@@ -4,23 +4,25 @@ import Layout from "../layouts/Layout.astro";
 const base = import.meta.env.BASE_URL;
 const withBase = (path: string) => base + path.replace(/^\//, "");
 
+// Members only: `file` is the object name in the private Supabase Storage bucket
+// "styredokumenter" (see supabase/styredokumenter.sql), not a public URL.
 const arsmote = [
-  { date: "2026-02-19", label: "Protokoll fra årsmøtet", file: "/documents/2026-02-19-aarsmote-Protokoll-signert.pdf" },
-  { date: "2026-02-19", label: "Årsregnskap", file: "/documents/2026-02-19-aars-regnskap.pdf" },
-  { date: "2026-02-19", label: "Saksdokumenter til årsmøtet", file: "/documents/2026-02-19-aarsmote-saksdokumenter.pdf" },
-  { date: "2022-02-17", label: "Protokoll fra årsmøtet", file: "/documents/styredok-2022-02-17-arsmote-protokoll.pdf" },
-  { date: "2021-05-06", label: "Protokoll fra årsmøtet", file: "/documents/styredok-2021-05-06-arsmote-protokoll.pdf" },
+  { date: "2026-02-19", label: "Protokoll fra årsmøtet", file: "2026-02-19-aarsmote-Protokoll-signert.pdf" },
+  { date: "2026-02-19", label: "Årsregnskap", file: "2026-02-19-aars-regnskap.pdf" },
+  { date: "2026-02-19", label: "Saksdokumenter til årsmøtet", file: "2026-02-19-aarsmote-saksdokumenter.pdf" },
+  { date: "2022-02-17", label: "Protokoll fra årsmøtet", file: "styredok-2022-02-17-arsmote-protokoll.pdf" },
+  { date: "2021-05-06", label: "Protokoll fra årsmøtet", file: "styredok-2021-05-06-arsmote-protokoll.pdf" },
 ];
 
 const styremoter = [
-  { date: "2025-08-20", file: "/documents/styredok-2025-08-20-styremote.pdf" },
-  { date: "2025-03-18", file: "/documents/styredok-2025-03-18-styremote.pdf" },
-  { date: "2024-10-10", file: "/documents/styredok-2024-10-10-styremote.pdf" },
-  { date: "2024-04-16", file: "/documents/styredok-2024-04-16-styremote.pdf" },
-  { date: "2023-11-29", file: "/documents/styredok-2023-11-29-styremote.pdf" },
-  { date: "2023-08-03", file: "/documents/styredok-2023-08-03-styremote.pdf" },
-  { date: "2022-05-19", file: "/documents/styredok-2022-05-19-styremote.pdf" },
-  { date: "2021-06-15", file: "/documents/styredok-2021-06-15-styremote.pdf" },
+  { date: "2025-08-20", file: "styredok-2025-08-20-styremote.pdf" },
+  { date: "2025-03-18", file: "styredok-2025-03-18-styremote.pdf" },
+  { date: "2024-10-10", file: "styredok-2024-10-10-styremote.pdf" },
+  { date: "2024-04-16", file: "styredok-2024-04-16-styremote.pdf" },
+  { date: "2023-11-29", file: "styredok-2023-11-29-styremote.pdf" },
+  { date: "2023-08-03", file: "styredok-2023-08-03-styremote.pdf" },
+  { date: "2022-05-19", file: "styredok-2022-05-19-styremote.pdf" },
+  { date: "2021-06-15", file: "styredok-2021-06-15-styremote.pdf" },
 ];
 
 const lover = [
@@ -35,21 +37,29 @@ const lover = [
   description="Referater fra styremøter, årsmøteprotokoller og klubbens lover i Hamar Pistolklubb."
   eyebrow="Om klubben · Dokumenter og lover"
   heading="Årsmøter og referater"
-  lead="Her finner du protokoller fra årsmøtene, referater fra styremøter og klubbens gjeldende lover (PDF)."
+  lead="Her finner du protokoller fra årsmøtene, referater fra styremøter og klubbens gjeldende lover (PDF). Protokoller, regnskap og referater er bare for medlemmer."
 >
   <div class="doc-sections">
+    <div class="members-note">
+      <p>
+        Årsmøtedokumenter og styrereferater kan bare åpnes av godkjente medlemmer som er logget inn med
+        tofaktor. <a href={withBase("/marked/")}>Logg inn på medlemssidene</a>, og kom tilbake hit.
+      </p>
+    </div>
+    <p id="doc-status" class="doc-status" role="status" aria-live="polite" hidden></p>
+
     <section aria-labelledby="arsmote-heading">
       <h2 class="h-section" id="arsmote-heading">Årsmøter</h2>
       <ul class="doc-list">
         {arsmote.map((doc) => (
           <li>
-            <a href={withBase(doc.file)}>
+            <button type="button" data-doc={doc.file}>
               <span>
                 <time>{doc.date}</time>
                 <strong>{doc.label}</strong>
               </span>
-              <span class="pdf-badge">PDF</span>
-            </a>
+              <span class="pdf-badge">PDF · Medlem</span>
+            </button>
           </li>
         ))}
       </ul>
@@ -60,13 +70,13 @@ const lover = [
       <ul class="doc-list">
         {styremoter.map((doc) => (
           <li>
-            <a href={withBase(doc.file)}>
+            <button type="button" data-doc={doc.file}>
               <span>
                 <time>{doc.date}</time>
                 <strong>Referat fra styremøte</strong>
               </span>
-              <span class="pdf-badge">PDF</span>
-            </a>
+              <span class="pdf-badge">PDF · Medlem</span>
+            </button>
           </li>
         ))}
       </ul>
@@ -95,10 +105,97 @@ const lover = [
   </p>
 </Layout>
 
+<script>
+  // Signed URLs expire quickly so a copied link stops working soon after.
+  const SIGNED_URL_TTL_SECONDS = 60;
+  const LOGIN_URL = `${import.meta.env.BASE_URL}marked/`;
+  const statusEl = document.getElementById("doc-status") as HTMLElement;
+
+  /** Shows the message right below the clicked document, optionally with a login link. */
+  function showStatus(button: HTMLButtonElement, message: string, { isError = false, loginLink = false } = {}) {
+    button.closest("li")?.append(statusEl);
+    statusEl.textContent = message;
+    if (loginLink) {
+      const link = document.createElement("a");
+      link.href = LOGIN_URL;
+      link.textContent = "Logg inn på medlemssidene";
+      statusEl.append(" ", link);
+    }
+    statusEl.hidden = !message;
+    statusEl.classList.toggle("is-error", isError);
+  }
+
+  async function openDocument(button: HTMLButtonElement) {
+    const path = button.dataset.doc;
+    if (!path) return;
+    button.disabled = true;
+    showStatus(button, "Åpner dokumentet …");
+    try {
+      const [{ supabase, BOARD_DOCS_BUCKET }, { redirectIfMfaRequired }] = await Promise.all([
+        import("../utils/supabase"),
+        import("../utils/mfaClient"),
+      ]);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const user = sessionData.session?.user;
+      if (!user) {
+        showStatus(button, "Du må være logget inn som medlem for å åpne dokumentet.", { isError: true, loginLink: true });
+        return;
+      }
+      // Approved members are sent to /innstillinger for two-factor and brought back here.
+      if (await redirectIfMfaRequired(user.id)) return;
+
+      const { data, error } = await supabase.storage
+        .from(BOARD_DOCS_BUCKET)
+        .createSignedUrl(path, SIGNED_URL_TTL_SECONDS);
+      if (error || !data?.signedUrl) {
+        // Storage reports a denied read the same way as a missing file.
+        showStatus(
+          button,
+          "Fant ikke dokumentet, eller kontoen din har ikke tilgang. Dokumentene er bare for godkjente medlemmer.",
+          { isError: true },
+        );
+        return;
+      }
+      showStatus(button, "");
+      location.assign(data.signedUrl);
+    } catch (err) {
+      showStatus(button, `Kunne ikke åpne dokumentet (${err instanceof Error ? err.message : String(err)}).`, {
+        isError: true,
+      });
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  document.querySelectorAll<HTMLButtonElement>(".doc-list button[data-doc]").forEach((button) => {
+    button.addEventListener("click", () => openDocument(button));
+  });
+</script>
+
 <style>
   .doc-sections {
     display: grid;
     gap: 2.5rem;
+  }
+
+  .members-note {
+    padding: 1rem 1.1rem;
+    background: var(--stone);
+    border-left: 4px solid var(--red);
+  }
+
+  .members-note p {
+    margin: 0;
+  }
+
+  .doc-status {
+    margin: 0;
+    padding: 0 0.65rem 0.85rem;
+    font-weight: 600;
+  }
+
+  .doc-status.is-error {
+    color: var(--red);
   }
 
   .doc-list {
@@ -112,18 +209,34 @@ const lover = [
     border-bottom: 1px solid var(--line);
   }
 
-  .doc-list a {
+  .doc-list a,
+  .doc-list button {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
+    width: 100%;
     padding: 0.85rem 0.65rem;
     color: var(--ink);
     text-decoration: none;
     transition: background 0.15s;
   }
 
-  .doc-list a:hover {
+  .doc-list button {
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .doc-list button:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+
+  .doc-list a:hover,
+  .doc-list button:hover {
     background: var(--stone);
     color: var(--red);
   }
@@ -152,7 +265,8 @@ const lover = [
     color: var(--ink);
   }
 
-  .doc-list a:hover .pdf-badge {
+  .doc-list a:hover .pdf-badge,
+  .doc-list button:hover .pdf-badge {
     background: var(--red);
     border-color: var(--red);
     color: #fff;
