@@ -161,6 +161,23 @@ Kontoene administreres i Supabase-dashbordet (supabase.com → prosjektet
   Profilen, annonsene og annonsebildene slettes automatisk. Foruminnlegg blir
   stående, men vises som «Tidligere medlem».
 
+## Årsmøtedokumenter og styrereferater (bare for medlemmer)
+
+Protokoller, regnskap, saksdokumenter og styrereferater skal **ikke** legges i
+`public/documents/`. Alt der kan lastes ned av hvem som helst, og repoet er offentlig.
+De ligger i stedet i den private Storage-bøtta `styredokumenter` i Supabase
+(oppsett: `supabase/styredokumenter.sql`). Bare godkjente medlemmer med tofaktor kan åpne dem.
+
+Slik legger du ut et nytt dokument:
+
+1. Fjern personopplysninger som ikke skal deles (f.eks. personnummer og adresser).
+2. Supabase-dashbordet → Storage → `styredokumenter` → Upload file. Bruk et filnavn som
+   `styredok-ÅÅÅÅ-MM-DD-styremote.pdf`.
+3. Legg til en linje med samme filnavn i `arsmote` eller `styremoter` øverst i
+   `src/pages/styreinfo.astro`.
+
+Lover, maler og skjemaer som alle skal kunne lese, kan fortsatt ligge i `public/documents/`.
+
 ## Sikkerhet: bruk gjerne "pull request" i stedet for å committe rett på master
 
 Dette repoet er privat og på gratisplanen, så GitHub kan ikke håndheve

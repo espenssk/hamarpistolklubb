@@ -11,6 +11,7 @@ export const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable_EyHGBW-qm60Vr27BqXWRJg_LVPLQHUn";
 
 export const LISTING_BUCKET = "marked-images";
+export const BOARD_DOCS_BUCKET = "styredokumenter";
 
 export type ProfileStatus = "pending" | "approved" | "rejected";
 export type ProfileRole = "member" | "admin";
