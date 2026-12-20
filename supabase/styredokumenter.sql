@@ -4,8 +4,10 @@
 -- The PDFs live in the private Storage bucket "styredokumenter" instead of
 -- public/documents/, which anyone could download. The site asks for a short-lived
 -- signed URL, which Storage only issues when the SELECT policy below allows it.
--- Only approved members and admins (both require aal2, see admin-mfa.sql) can read;
--- the restrictive "MFA required for storage objects" policy in mfa.sql also applies.
+-- Only approved members and admins can read. Two-factor is enforced inside the helpers:
+-- private.is_approved_member() (mfa.sql) and private.is_admin() (admin-mfa.sql) both
+-- require aal2. Permissive policies are ORed, so no other storage.objects policy may
+-- match this bucket; the existing ones are scoped to bucket_id = 'marked-images'.
 --
 -- Upload files in the dashboard (Storage → styredokumenter) using the same file name
 -- as in src/pages/styreinfo.astro. The admin write policies only matter if the site
